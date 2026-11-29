@@ -748,6 +748,16 @@
   scrollbar-width: none;
 }
 
+/* Tablet and up, every category shows: the words wrap to a second line instead of scrolling out of sight (CEO
+   2026-11-30). Phones keep the one swipeable line. */
+@media (min-width: 640px) {
+  .booking :global([data-layout="online"] nav[aria-label="Service categories"]) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    overflow-x: visible;
+  }
+}
+
 .booking :global([data-layout="online"] [data-part="menu-category"]) {
   min-height: 48px;
   border-width: 0 0 2px;
@@ -824,7 +834,9 @@
 .booking :global([data-layout="online"] [data-part="menu-tile"] > span:nth-child(2)) {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The name never gets narrower than its longest word; a long price ("For quote · est. ... · per panel") wraps
+     instead of running over the name (CEO 2026-11-30). */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: center;
   column-gap: 24px;
   padding: 0;
@@ -856,6 +868,12 @@
   margin: 0;
   padding: 0;
   gap: 18px;
+}
+
+/* A price that wraps reads in even lines, flush right against the add button. */
+.booking :global([data-layout="online"] [data-part="menu-tile"] > span:nth-child(2) > span:last-child > span:first-child) {
+  text-align: right;
+  text-wrap: balance;
 }
 
 /* Laptops: the menu fits the screen with no page scroll. The services and their extras sit side by side; a category
