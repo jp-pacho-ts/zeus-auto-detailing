@@ -33,14 +33,16 @@ export function migrateDatabase(url: string): void {
 // P1-10 M1: provision the runtime role in a test database exactly as an operator does, with the
 // owner running prisma/sql/runtime-role.sql. The loopback test cluster lets zeus_app log in
 // without a password; a deployed role gets one interactively.
-export function provisionRuntimeRole(ownerUrl: string): void {
-  const run = runRuntimeRoleScript(ownerUrl);
+// `file`: another copy of the script, only for a test that recreates an earlier release (P1-71 repair).
+export function provisionRuntimeRole(ownerUrl: string, file = RUNTIME_ROLE_SQL): void {
+  const run = runRuntimeRoleScript(ownerUrl, file);
   assert.equal(run.status, 0, run.output);
 }
 // The same run, returning its exit status and output, for the cases where it must refuse.
-export function runRuntimeRoleScript(ownerUrl: string): { status: number | null; output: string } {
+const RUNTIME_ROLE_SQL = path.join(process.cwd(), "prisma", "sql", "runtime-role.sql");
+export function runRuntimeRoleScript(ownerUrl: string, file = RUNTIME_ROLE_SQL): { status: number | null; output: string } {
   const run = spawnSync(process.execPath, [path.join(process.cwd(), "node_modules", "prisma", "build", "index.js"), "db", "execute",
-    "--file", path.join(process.cwd(), "prisma", "sql", "runtime-role.sql"), "--url", ownerUrl], { cwd: process.cwd(), encoding: "utf8" });
+    "--file", file, "--url", ownerUrl], { cwd: process.cwd(), encoding: "utf8" });
   return { status: run.status, output: run.stdout + run.stderr };
 }
 export function runtimeRoleUrl(ownerUrl: string): string {

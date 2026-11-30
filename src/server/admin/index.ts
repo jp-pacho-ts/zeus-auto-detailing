@@ -26,5 +26,6 @@ export { getAnalytics } from "./analytics";
 export { getShopSettings, setShopSettings, setEmailSwitch } from "./shop-settings";
 export { listUsers, createUser, updateUser, resetUserPassword } from "./users";
 export { listAdminServices, updateAdminService, createAdminService, toggleAdminService } from "./services";
+export { getServiceMedia, addServicePhoto, removeServicePhoto, setServicePhotoCaption, orderServiceGallery, MAX_SERVICE_PHOTO_BODY_BYTES } from "./service-media";
 export { getWeeklyPayroll, savePayrollAdjustment, setPayrollPaid } from "./payroll";
 export { getAdminNotifications } from "./notifications";

@@ -58,7 +58,9 @@ before(async () => {
   // would instead leave the script's owner default privileges on every later table, which live never had: its tables predate the role.)
   await createDatabase(root, dataUrl);
   deploy(dataUrl, LAST_BEFORE_REPAIR);
-  provisionRuntimeRole(dataUrl);
+  // The role script as this test was written against it (byte copy from 9073dac, unchanged on dev through de69505): a later script lists
+  // objects from later migrations and, by design, refuses a database where they are still missing (20261130000000 was the first such).
+  provisionRuntimeRole(dataUrl, path.join(process.cwd(), "src", "server", "admin", "p1-71-runtime-role.fixture.sql"));
   await db.$executeRawUnsafe(`GRANT SELECT (phone, revision, "createdAt", "removedAt") ON public.staff TO zeus_app`);
   await db.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE ON public.staff_payroll_adjustments TO zeus_app`);
   const detailer = await db.staff.create({ data: { name: "P171 Detailer", email: "p171-detailer@example.test", phone: "+639170000171", role: "DETAILER" } });

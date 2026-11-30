@@ -72,6 +72,9 @@ export async function updateAdminService(
         );
         await setPickupPrices(tx, actor, serviceId, input.offers);
         await setSizeCommissions(tx, actor, serviceId, input);
+        // Same transaction; left alone when the request does not mention it (20261130000000).
+        if (input.longDescription !== undefined)
+          await tx.$executeRaw`SELECT admin_service_set_long_description(${actor.staffId}, ${serviceId}, ${input.longDescription})`;
         return { ok: true, serviceId };
       } catch (error) {
         const text = error instanceof Error ? error.message : "";

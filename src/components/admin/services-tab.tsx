@@ -20,12 +20,15 @@ import {
 import type {
   AdminServiceList,
   AdminServiceItem,
+  AdminServiceMedia,
   AdminServiceOfferInput,
 } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
 import type { CatalogServiceKind, PriceUnit } from "@/types/catalog-contracts";
 import { adminRequest, AdminRequestError } from "./bookings/client";
 import { useAdminResource } from "./bookings/use-admin-resource";
+import { ServiceMediaEditor } from "./service-media-editor";
+import { MAX_LONG_DESCRIPTION } from "@/lib/service-photos";
 
 interface ServicesTabProps {
   role: UserRole;
@@ -236,6 +239,11 @@ export function ServicesTab({ role }: ServicesTabProps) {
   const [editSizes, setEditSizes] = React.useState<SizeValues>({});
   const [editSaving, setEditSaving] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
+  // Photos and the long description load separately; the long description is sent only once it has loaded.
+  const [editMedia, setEditMedia] = React.useState<AdminServiceMedia | null>(null);
+  const [editMediaError, setEditMediaError] = React.useState<string | null>(null);
+  const [editLongDesc, setEditLongDesc] = React.useState("");
+  const editServiceId = React.useRef<string | null>(null); // a late load for a dialog since closed or switched is dropped
 
   // Create modal state
   const [createOpen, setCreateOpen] = React.useState(false);
@@ -260,8 +268,25 @@ export function ServicesTab({ role }: ServicesTabProps) {
   // Toggle active state
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
 
+  const loadEditMedia = React.useCallback(async (serviceId: string, keepText: boolean) => {
+    try {
+      const media = await adminRequest<AdminServiceMedia>(`/api/admin/services/${serviceId}/photos`);
+      if (editServiceId.current !== serviceId) return;
+      setEditMedia(media);
+      if (!keepText) setEditLongDesc(media.longDescription ?? "");
+      setEditMediaError(null);
+    } catch (err) {
+      if (editServiceId.current === serviceId) setEditMediaError(err instanceof Error ? err.message : "Photos could not be loaded.");
+    }
+  }, []);
+
   const initEditModal = (svc: AdminServiceItem) => {
     setEditService(svc);
+    editServiceId.current = svc.id;
+    setEditMedia(null);
+    setEditMediaError(null);
+    setEditLongDesc("");
+    void loadEditMedia(svc.id, false);
     setEditName(svc.name);
     setEditDesc(svc.description ?? "");
     setEditCategory(svc.category);
@@ -391,6 +416,7 @@ export function ServicesTab({ role }: ServicesTabProps) {
         body: {
           name: editName,
           description: editDesc || null,
+          ...(editMedia ? { longDescription: editLongDesc } : {}),
           category: editCategory,
           ...commissionBody(editCommissionMode, editCommissionRate, editSizes),
           offers: offersPayload,
@@ -976,6 +1002,37 @@ export function ServicesTab({ role }: ServicesTabProps) {
                   className="mt-1 w-full rounded border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
+
+              <div>
+                <label htmlFor="edit-long-description" className="block text-xs font-semibold text-muted-foreground">
+                  Long description <span className="font-normal">(website &quot;View details&quot;; blank lines start a new paragraph)</span>
+                </label>
+                <textarea
+                  id="edit-long-description"
+                  rows={6}
+                  value={editLongDesc}
+                  maxLength={MAX_LONG_DESCRIPTION}
+                  disabled={!editMedia}
+                  onChange={(e) => setEditLongDesc(e.target.value)}
+                  placeholder={editMedia ? "What the service involves, how long it lasts, how to care for it after..." : "Loading..."}
+                  aria-describedby="edit-long-description-count"
+                  className="mt-1 w-full rounded border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
+                />
+                <p id="edit-long-description-count" className="mt-1 text-right text-[11px] text-muted-foreground">
+                  {editLongDesc.length} / {MAX_LONG_DESCRIPTION}
+                </p>
+              </div>
+
+              {editMediaError && (
+                <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-400">
+                  {editMediaError}{" "}
+                  <button type="button" className="underline" onClick={() => void loadEditMedia(editService.id, false)}>Try again</button>
+                </p>
+              )}
+              {editMedia && (
+                <ServiceMediaEditor serviceId={editService.id} serviceName={editService.name} media={editMedia}
+                  onReload={() => loadEditMedia(editService.id, true)} />
+              )}
 
               {/* Pricing & Discounts per size */}
               <div className="space-y-3 border-t border-border pt-4">

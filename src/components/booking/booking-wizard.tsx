@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   AlertCircle,
   ArrowRight,
@@ -706,7 +707,12 @@ export function BookingWizard({
       <li key={s.id} className={nested ? undefined : "lg:contents"}>
         <label className={optionCard(Boolean(pick)) + " min-h-[80px]"}>
           <div className="flex items-start gap-3.5">
-            {!nested && (
+            {/* The admin's cover photo when there is one (decorative: the name is right beside it), else the discipline icon. */}
+            {!nested && s.coverPhoto && (
+              <Image src={s.coverPhoto.src} alt="" width={s.coverPhoto.width} height={s.coverPhoto.height} sizes="56px"
+                className="mt-0.5 h-14 w-14 shrink-0 rounded-xl border border-border object-cover" />
+            )}
+            {!nested && !s.coverPhoto && (
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-muted">
                 <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               </div>

@@ -121,6 +121,9 @@ BEGIN
     'admin_service_update(text, text, text, text, text, jsonb, integer)', 'admin_service_create(text, text, text, text, text, text, jsonb, integer)',
     -- Commission per car size (20261118000000).
     'admin_service_set_size_commissions(text, text, text, jsonb)', 'commission_line_eligible(text, text)',
+    -- Service photos and long descriptions (20261130000000): the five ADMIN writers. The text rule and trigger functions are executable by nobody but their owner.
+    'admin_service_photo_add(text, text, text, text, text, integer, integer, text, bytea)', 'admin_service_photo_remove(text, text)',
+    'admin_service_photo_caption(text, text, text)', 'admin_service_gallery_order(text, text, text[])', 'admin_service_set_long_description(text, text, text)',
     -- Weekly payroll (20261112080000; P1-71): the two ADMIN writers. staff_payroll_adjustments is read only (below).
     'admin_payroll_save_adjustment(text, text, date, integer, bigint, text)', 'admin_payroll_set_paid(text, text, date, boolean)'
   ] LOOP
@@ -189,6 +192,8 @@ BEGIN
     ['expense_categories', 'SELECT'], ['expenses', 'SELECT'], ['expense_events', 'SELECT'], ['expense_category_events', 'SELECT'],
     -- Settings (P1-42): read only. The one write is an owner-run function; shop_settings_audit_events gets nothing at all.
     ['shop_settings', 'SELECT'],
+    -- Service photos (20261130000000): read only, the customer pages show them. Every write is an owner-run function; service_media_audit_events gets nothing at all.
+    ['service_photos', 'SELECT'],
     -- Weekly payroll (P1-71): read only. Every write is admin_payroll_save_adjustment or admin_payroll_set_paid.
     ['staff_payroll_adjustments', 'SELECT'],
 
@@ -213,7 +218,8 @@ END $$;
 -- catalog_hold_segments, booking_assignments, slot_capacity_overrides, commission_payouts,
 -- inventory_items, inventory_transactions, service_recipes, booking_delete_tokens (P1-29, written only
 -- by delete_booking()), admin_audit_events (P1-37, written only by the admin functions and the accrual
--- trigger), user_audit_events (P1-41, written only by user management functions), staff_profiles (P1-64, read and written only by the admin functions), and EXECUTE on publish_catalog.
+-- trigger), user_audit_events (P1-41, written only by user management functions), staff_profiles (P1-64, read and written only by the admin functions), service_media_audit_events (written only by the
+-- service photo functions), and EXECUTE on publish_catalog.
 
 -- Owner default privileges for future tables (S-06). Each migration that adds a table revokes
 -- these and grants its exact list; this script, run after it, is the final word.
