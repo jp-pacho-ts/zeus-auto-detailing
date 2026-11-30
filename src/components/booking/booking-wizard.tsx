@@ -32,7 +32,7 @@ import { ManagementCode } from "@/components/booking/management-code";
 import { PaymentInstructions } from "@/components/booking/payment-instructions";
 import { bookingStatusWords } from "@/components/booking/manage-booking";
 import { reveal } from "@/components/booking/reveal";
-import { landingPhoto } from "@/components/landing/landing-photos";
+import { landingPhoto, servicePhoto } from "@/components/landing/landing-photos";
 import { HERO_POSTER_FILES } from "@/components/home/hero-video";
 import {
   CATEGORY_NAMES,
@@ -813,7 +813,8 @@ export function BookingWizard({
   const renderKioskTile = (s: ServicePackage) => {
     const pick = picked(s.id);
     const offer = offerLabel(s, vehicleId, pick?.quantity ?? 1);
-    const photo = landingPhoto(s.slug) ?? landingPhoto(KIOSK_CATEGORY_PHOTO[s.category] ?? "");
+    // The admin-uploaded cover first (20261130000000), then the shop photo for the service, then its category.
+    const photo = servicePhoto(s) ?? landingPhoto(KIOSK_CATEGORY_PHOTO[s.category] ?? "");
     const Icon = getServiceDisciplineIcon(s.category);
     const detail = serviceDetail(s);
     return (

@@ -29,7 +29,8 @@ export function checkSameOrigin(request: Request, env: Env = process.env): void 
 }
 
 // A sent body must be application/json and at most 16 KiB (403 otherwise); malformed JSON is 400.
-export async function readAdminJson(request: Request, { allowEmpty = false } = {}): Promise<unknown> {
+// maxBytes: only the service photo upload passes a larger cap (its base64 image).
+export async function readAdminJson(request: Request, { allowEmpty = false, maxBytes = MAX_BODY_BYTES } = {}): Promise<unknown> {
   const reader = request.body?.getReader();
   const chunks: Uint8Array[] = [];
   let bytes = 0;
@@ -39,7 +40,7 @@ export async function readAdminJson(request: Request, { allowEmpty = false } = {
         const { done, value } = await reader.read();
         if (done) break;
         bytes += value.byteLength;
-        if (bytes > MAX_BODY_BYTES) { await reader.cancel(); throw new StaffAuthError("FORBIDDEN"); }
+        if (bytes > maxBytes) { await reader.cancel(); throw new StaffAuthError("FORBIDDEN"); }
         chunks.push(value);
       }
     } finally { reader.releaseLock(); }

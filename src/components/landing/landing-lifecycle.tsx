@@ -100,7 +100,7 @@ export function LandingLifecycle() {
     });
     // Desktop scenes use native scroll geometry. Phones get the bounded title reveal.
     media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      const lenis = new Lenis({ duration: .85, smoothWheel: true, syncTouch: false, autoRaf: false, prevent: (node) => !!node.closest(".landing-menu, select") });
+      const lenis = new Lenis({ duration: .85, smoothWheel: true, syncTouch: false, autoRaf: false, prevent: (node) => !!node.closest(".landing-menu, dialog, select") });
       const tick = (seconds: number) => lenis.raf(seconds * 1000);
       lenis.on("scroll", ScrollTrigger.update); gsap.ticker.add(tick);
       const hero = root.querySelector(".landing-hero");

@@ -9,7 +9,8 @@ import type { LandingStatus } from "@/server/landing/status";
 import { bookingAction, bookingHref, estimateLabels, money, pruneSelection, quoteFailure, selectionKey, serviceArrow, type QuoteAnswer } from "./landing-model";
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
-import { landingPhoto, type LandingPhoto } from "./landing-photos";
+import { LandingDetails } from "./landing-details";
+import { landingPhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
 
 export type DisplayCatalog = Omit<BookingCatalog, "catalogReleaseId" | "catalogVersion">;
 const CATEGORIES = ["WASH", "DETAILING", "GRAPHENE", "TINT", "PPF", "REPAINT"] as const;
@@ -90,6 +91,7 @@ export function LandingServices({ catalog, phone, messenger, status }: { catalog
       {picked && service.unit === "PANEL" && <label className="landing-panels">Panels, 1 to 20<input aria-label={`Panels, 1 to 20, for ${service.name}`} type="number" min="1" max="20" value={picked.quantity} onChange={(e) => { edit(); setLines(lines.map((l) => l.serviceId === service.id ? { ...l, quantity: Math.max(1, Math.min(20, Math.trunc(Number(e.target.value) || 1))) } : l)); }} /></label>}
       {service.description && <p className="landing-card-text">{service.description}</p>}
       {service.inclusions.length > 0 && <details><summary>What&apos;s included</summary><ul>{service.inclusions.map((item) => <li key={item}>{item}</li>)}</ul></details>}
+      <LandingDetails service={service} />
     </LandingCard>;
   };
   const getEstimate = async () => {
@@ -138,7 +140,7 @@ export function LandingServices({ catalog, phone, messenger, status }: { catalog
         const photographed: ReactElement[] = [];
         const compact: ReactElement[] = [];
         for (const service of catalog.services.filter((s) => s.category === c)) {
-          const photo = landingPhoto(service.slug);
+          const photo = servicePhoto(service); // an admin-uploaded cover (20261130000000) also makes a photographed card
           (photo ? photographed : compact).push(card(service, photo));
         }
         return <div key={c} id={`services-${c}`} className="landing-panel" role={enhanced ? "tabpanel" : undefined} aria-labelledby={enhanced ? `tab-${c}` : undefined} hidden={enhanced && category !== c}>
@@ -167,7 +169,7 @@ export function LandingServices({ catalog, phone, messenger, status }: { catalog
           </div>
           <div className="landing-compare-packages">{compared.map((s) => {
             const action = serviceArrow(catalog, size, s, status, phone);
-            const photo = landingPhoto(s.slug);
+            const photo = servicePhoto(s);
             const duration = durationFor(s);
             return <article className="landing-compare-package" key={s.id}>
               <div className="landing-compare-poster">

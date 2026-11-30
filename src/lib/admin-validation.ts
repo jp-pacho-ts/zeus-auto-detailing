@@ -6,6 +6,7 @@ import { percentToBasisPoints } from "./commission";
 import { MAX_STOCK, pesosToCentavos } from "./supplies";
 import { expensePesosToCentavos, isReservedCategoryName } from "./expenses";
 import { LocalDateSchema } from "./validation";
+import { MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
 
 const Id = z
   .string()
@@ -495,10 +496,33 @@ const SizeCommissionFields = {
   sizeCommissions: z.array(SizeCommissionSchema).max(5).optional(),
 };
 
+// Service photos and long descriptions (20261130000000). The same rules as service_media_text_ok in the database:
+// trimmed, an empty box is "none", no control character (the long description keeps line breaks and tabs).
+const SINGLE_LINE_CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+const MULTI_LINE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+export const LongDescriptionSchema = z.string().transform((s) => s.replace(/\r\n?/g, "\n").trim())
+  .refine((s) => s.length <= MAX_LONG_DESCRIPTION, `Keep the long description to ${MAX_LONG_DESCRIPTION} characters or fewer.`)
+  .refine((s) => !MULTI_LINE_CONTROL.test(s), "Remove the special characters from the long description.")
+  .transform((s) => s || null).nullable();
+const PhotoCaptionSchema = z.string().trim()
+  .max(MAX_PHOTO_CAPTION, `Keep the caption to ${MAX_PHOTO_CAPTION} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), "Use one line of plain text for the caption.")
+  .transform((s) => s || null).nullable();
+export const ServicePhotoKindSchema = z.enum(["COVER", "GALLERY"]);
+export const ServicePhotoUploadSchema = z.object({
+  kind: ServicePhotoKindSchema,
+  caption: PhotoCaptionSchema.optional().default(null),
+  image: z.string().min(1, "Choose a photo.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Choose a JPEG, PNG or WebP photo."),
+}).strict();
+export const ServicePhotoCaptionSchema = z.object({ caption: PhotoCaptionSchema }).strict();
+export const ServiceGalleryOrderSchema = z.object({ photoIds: z.array(Id).max(MAX_GALLERY_PHOTOS) }).strict();
+
 export const ServiceUpdateSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a service name.").max(120),
     description: z.string().trim().max(1000).nullable().optional().default(null),
+    // Left out: the long description is not changed.
+    longDescription: LongDescriptionSchema.optional(),
     category: CatalogServiceKindSchema,
     commissionRatePercent: Percent.nullable().optional(),
     ...SizeCommissionFields,

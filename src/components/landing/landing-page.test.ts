@@ -133,3 +133,17 @@ test("CEO rule A on the page: services cards and coatings summaries say 'Price d
   assert.equal(html.match(/<p class="landing-price"[^>]*>Price depends on size<\/p>/g)?.length, 2);
   assert.doesNotMatch(text(html), /from ₱11,700/);
 });
+
+test("admin media on the cards: an uploaded cover replaces the frame, and View details opens the gallery and long description", () => {
+  const photo = (id: string, caption: string | null) => ({ src: `/api/services/photos/${id}`, caption, width: 1600, height: 1200 });
+  const withMedia = { ...service("wash", "Basic Wash", "WASH"), coverPhoto: photo("c0", "Blue sedan, roof drying"), gallery: [photo("g1", "Toyota Fortuner, 35% shade")],
+    longDescription: "First paragraph.\n\nSecond paragraph." } as unknown as ServicePackage;
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services: [withMedia, service("plain", "Plain Wash", "WASH")] } as unknown as BookingCatalog, status: "OPEN" }));
+  const services = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
+  assert.match(services, /alt="Blue sedan, roof drying"[^>]*src="\/_next\/image\?url=%2Fapi%2Fservices%2Fphotos%2Fc0/);
+  assert.equal(services.match(/aria-haspopup="dialog"[^>]*>View details · 1 photo</g)?.length, 1, "only the service with media has the button");
+  assert.match(services, /<dialog class="landing-details" aria-labelledby="landing-details-wash">/);
+  assert.match(services, /<figcaption>Toyota Fortuner, 35% shade<\/figcaption>/);
+  assert.match(services, /<p>First paragraph\.<\/p><p>Second paragraph\.<\/p>/);
+  assert.equal(services.match(/landing-service-card--compact/g)?.length, 1, "the service without a cover stays a compact price row");
+});

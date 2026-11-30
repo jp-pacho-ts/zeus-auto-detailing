@@ -9,7 +9,7 @@ const vehicleCategories: VehicleCategory[] = SIZES.map(([code, name], i) => ({ i
 function service(n: number, slug: string, name: string, category: CatalogServiceKind, description: string, prices: ([number, number | null] | null)[], inclusions: string[] = []): ServicePackage {
   return {
     id: `00000000-0000-4000-9000-0000000000${String(n).padStart(2, "0")}`, slug, name, description, category, type: "BASE", unit: "VEHICLE", inclusions,
-    productName: null, hardness: null, warrantyMonths: null, referenceUnitPriceCentavos: null,
+    productName: null, hardness: null, warrantyMonths: null, referenceUnitPriceCentavos: null, longDescription: null, coverPhoto: null, gallery: [],
     offers: vehicleCategories.map((size, i) => {
       const p = prices[i], common = { id: `${size.id.slice(0, -2)}${n}${i}`, vehicleCategoryId: size.id, duration: { kind: "TIMED" as const, minutes: 60 } };
       if (!p) return { ...common, onlineBooking: "UNAVAILABLE" as const, state: "NOT_OFFERED" as const, bookingMode: "QUOTE_REQUIRED" as const, unitPriceCentavos: null, compareAtCentavos: null };

@@ -722,6 +722,22 @@ export interface AdminServiceList {
   }[];
 }
 
+// Service photos and long description (20261130000000). `src` is the public photo URL; photos are public on the customer pages.
+export interface AdminServicePhoto {
+  id: string;
+  kind: "COVER" | "GALLERY";
+  position: number;
+  caption: string | null;
+  width: number;
+  height: number;
+  src: string;
+}
+export interface AdminServiceMedia {
+  longDescription: string | null;
+  cover: AdminServicePhoto | null;
+  gallery: AdminServicePhoto[];
+}
+
 export interface AdminServiceOfferInput {
   sizeCode: string;
   state: "OFFERED" | "NOT_OFFERED" | "UNCONFIRMED";
