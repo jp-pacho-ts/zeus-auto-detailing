@@ -160,8 +160,11 @@ BEGIN
       EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC', fn);
       EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO zeus_app', fn);
     END LOOP;
-  ELSIF migrated AND EXISTS(SELECT 1 FROM public._prisma_migrations WHERE migration_name = '20261130000000_service_photos' AND rolled_back_at IS NULL) THEN
-    RAISE EXCEPTION 'table service_photos is missing: run this after prisma migrate deploy completes';
+  ELSIF migrated THEN
+    -- Nested: on an empty database _prisma_migrations does not exist, so it must not be read.
+    IF EXISTS(SELECT 1 FROM public._prisma_migrations WHERE migration_name = '20261130000000_service_photos' AND rolled_back_at IS NULL) THEN
+      RAISE EXCEPTION 'table service_photos is missing: run this after prisma migrate deploy completes';
+    END IF;
   END IF;
   FOREACH g SLICE 1 IN ARRAY ARRAY[
     -- Catalog and schedule: read (schedule writes follow).
