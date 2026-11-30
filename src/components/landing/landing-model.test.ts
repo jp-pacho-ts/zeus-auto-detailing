@@ -71,6 +71,8 @@ test("LuxAuto lifecycle keeps motion desktop-only and cleans up smooth scrolling
   assert.match(lifecycle, /gsap\.ticker\.remove\(tick\); lenis\.destroy\(\)/);
   assert.match(lifecycle, /media\.revert\(\)/);
   assert.doesNotMatch(lifecycle, /pin:\s*true|document\.body\.style\.overflow/);
+  // Lenis scrolls by script, which ignores overflow:hidden: an open View details dialog must keep the wheel (20261130000000).
+  assert.match(lifecycle, /prevent: \(node\) => !!node\.closest\("[^"]*\bdialog\b[^"]*"\)/);
 });
 
 test("LuxAuto closing band uses document flow on every screen and never reintroduces doors or sticky traps", () => {
