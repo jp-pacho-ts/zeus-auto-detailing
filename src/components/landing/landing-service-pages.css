@@ -50,7 +50,44 @@
 .lsp-notice a{display:inline-flex;align-items:center;gap:6px;color:var(--fg)}
 .lsp-notice svg{width:16px;height:16px}
 
+/* Hero facts: price and time above the booking bar. */
+.lsp-hero-facts{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;margin-bottom:14px}
+.lsp-hero-facts .landing-price{margin:0;color:var(--gold-hover);font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:clamp(18px,1.6vw,24px);font-weight:600;letter-spacing:.02em}
+.landing .lsp-hero-time{margin:0;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:rgb(245 245 244 / .82)}
+.lsp-word{display:inline-block}
+/* Without the cinematic scene the pin wrapper is invisible to layout: the landing hero grid applies as is. */
+.lsp-hero-pin{display:contents}
+/* Cinematic hero (desktop): the section is tall, its content pins, and the scroll shrinks the cover into a frame. */
+.lsp-hero.is-cinematic{display:block;height:230svh;min-height:0;overflow:visible}
+.is-cinematic .lsp-hero-pin{position:sticky;top:0;display:grid;align-items:end;height:100svh;overflow:clip}
+.is-cinematic .landing-hero-art{will-change:clip-path}
+/* The title's line clips its rising words; room on the right keeps the spread words (3.2vw each) and the dot inside. */
+.is-cinematic h1>.landing-hero-line:first-child{padding-right:14vw}
+
+/* Steps: the landing's workshop stage. Static (phones, reduced motion): a numbered two-column list, no photos. */
+.lsp-steps .landing-stage-names{margin:0;padding:0;list-style:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}
+.lsp-steps:not(.is-motion-scene) .landing-step{display:block;padding:20px 0;border-bottom:1px solid var(--line)}
+.lsp-steps:not(.is-motion-scene) .landing-step-photo{display:none}
+.lsp-steps:not(.is-motion-scene) .landing-step h3{margin:0;font-size:clamp(18px,1.7vw,26px);line-height:1.15}
+.lsp-step-index{display:block;margin-bottom:8px;color:var(--gold-hover);font-size:12px;font-weight:500;letter-spacing:.12em}
+.lsp-steps.is-motion-scene{height:calc(var(--steps) * 70svh + 100svh)}
+.is-motion-scene.lsp-steps .landing-step h3{max-width:18ch;font-size:clamp(44px,6.4vw,104px);line-height:.95}
+.is-motion-scene.lsp-steps .lsp-step-index{margin-bottom:clamp(12px,2svh,22px);font-size:clamp(13px,1vw,16px)}
+
+/* Gallery slide (desktop): the section pins and the photos travel sideways. */
+.lsp-slide-counter{display:none}
+.lsp-gallery.is-slide{height:calc(var(--slides) * 75svh + 100svh);padding:0}
+.is-slide .lsp-slide-viewport{position:sticky;top:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(24px,4svh,44px);height:100svh;overflow:clip;padding-inline:var(--edge)}
+.is-slide .landing-section-heading{margin:0;align-items:flex-end}
+.is-slide .lsp-slide-counter{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--mfg);font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:13px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.is-slide .lsp-slide-counter b{color:var(--gold-hover);font-weight:600}
+.is-slide .landing-gallery-grid{display:flex;gap:clamp(16px,2vw,32px);width:max-content;will-change:transform}
+.is-slide .landing-gallery-grid figure,.is-slide .landing-gallery-grid figure:nth-child(n){flex:none;width:min(62vw,1080px);height:min(62svh,640px);aspect-ratio:auto;margin:0}
+.is-slide .landing-gallery-grid img{transform-origin:50% 50%}
+.is-slide .landing-gallery-grid figcaption{padding:90px clamp(20px,2.4vw,36px) clamp(20px,2.4vw,32px);font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:clamp(20px,2.1vw,34px);font-weight:600;text-transform:uppercase;line-height:1.05}
+
 @media(max-width:767px){
+.lsp-steps .landing-stage-names{grid-template-columns:minmax(0,1fr)}
 .lsp-included ul{grid-template-columns:minmax(0,1fr)}
 .lsp-gallery .landing-gallery-grid figure:nth-child(n){margin-top:0}
 .lsp-price-list li{grid-template-columns:minmax(0,1fr)}

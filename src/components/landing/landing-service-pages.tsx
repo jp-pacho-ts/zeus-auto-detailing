@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { brandConfig } from "@/config/brand";
@@ -57,23 +57,55 @@ function Shell({ children }: { children: ReactNode }) {
 
 // The landing's poster hero: photo behind, the title and its tracked service line bottom-left, booking in the bar
 // under it and a scroll cue bottom-right.
-function Hero({ photo, title, line, crumbs, book, cue }: {
-  photo?: LandingPhoto; title: string; line: string; crumbs?: ReactNode; book: { href: string; label: string }; cue: { href: string; label: string };
+// The title's words are separate spans so the cinematic hero (landing-service-motion) can spread them apart.
+function Hero({ photo, title, line, crumbs, facts, book, cue }: {
+  photo?: LandingPhoto; title: string; line: string; crumbs?: ReactNode; facts?: ReactNode; book: { href: string; label: string }; cue: { href: string; label: string };
 }) {
+  const words = title.split(/\s+/).filter(Boolean);
   return <section id="top" className="landing-hero lsp-hero" aria-labelledby="lsp-title">
-    {photo && <div className="landing-hero-art"><div className="landing-hero-photo"><div className={photo.contain ? "landing-video-frame lsp-frame-contain" : "landing-video-frame"}>{photoImage(photo, "100vw", true)}</div></div></div>}
-    <div className="landing-wrap landing-hero-copy">
-      {crumbs}
-      <h1 id="lsp-title">
-        <span className="landing-hero-line"><span>{title}<span className="landing-gold-dot">.</span></span></span>{" "}
-        <span className="landing-hero-line landing-hero-sub"><span>{line}</span></span>
-      </h1>
-      <a className="landing-scroll-cue" href={cue.href}><span>{cue.label}</span><ArrowDown aria-hidden="true" /></a>
-      <div className="landing-hero-bar">
-        <div id="landing-hero-actions" className="landing-actions">
-          <LandingHeroAction href={book.href} label={book.label} />
-          <a className="landing-hero-manage" href={brandConfig.facebookMessengerUrl}>Message us<ArrowUpRight aria-hidden="true" /></a>
+    <div className="lsp-hero-pin">
+      {photo && <div className="landing-hero-art"><div className="landing-hero-photo"><div className={photo.contain ? "landing-video-frame lsp-frame-contain" : "landing-video-frame"}>{photoImage(photo, "100vw", true)}</div></div></div>}
+      <div className="landing-wrap landing-hero-copy">
+        {crumbs}
+        <h1 id="lsp-title">
+          <span className="landing-hero-line"><span>{words.map((word, i) => <span key={i} className="lsp-word">{word}{i === words.length - 1 && <span className="landing-gold-dot">.</span>}{i < words.length - 1 && " "}</span>)}</span></span>{" "}
+          <span className="landing-hero-line landing-hero-sub"><span>{line}</span></span>
+        </h1>
+        <a className="landing-scroll-cue" href={cue.href}><span>{cue.label}</span><ArrowDown aria-hidden="true" /></a>
+        <div className="landing-hero-bar">
+          {facts && <div className="lsp-hero-facts">{facts}</div>}
+          <div id="landing-hero-actions" className="landing-actions">
+            <LandingHeroAction href={book.href} label={book.label} />
+            <a className="landing-hero-manage" href={brandConfig.facebookMessengerUrl}>Message us<ArrowUpRight aria-hidden="true" /></a>
+          </div>
         </div>
+      </div>
+    </div>
+  </section>;
+}
+
+// The landing's workshop stage, one shot per included item: on desktop it pins and cuts from shot to shot
+// (mountCareScene); elsewhere it is a numbered list.
+function Steps({ service, photos }: { service: ServicePackage; photos: LandingPhoto[] }) {
+  const steps = service.inclusions;
+  const count = String(steps.length).padStart(2, "0");
+  return <section id="process" className="landing-section landing-wrap landing-stage lsp-steps" style={{ "--steps": steps.length } as CSSProperties} aria-labelledby="lsp-steps-title">
+    <div className="landing-stage-viewport">
+      <div className="landing-section-heading">
+        <div><p className="landing-eyebrow">What&apos;s included</p><h2 id="lsp-steps-title">How we do it<span className="landing-gold-dot">.</span></h2></div>
+        <p className="landing-muted">{steps.length} steps in every {service.name}.</p>
+      </div>
+      <div className="landing-stage-track"><ol className="landing-stage-names">{steps.map((step, i) => {
+        const photo = photos[i % photos.length];
+        return <li key={step} className="landing-step">
+          {photo && <div className="landing-step-photo" aria-hidden="true">{photoImage(photo, "100vw")}</div>}
+          {/* The number sits inside the title: the scene cuts each title in and out, so nothing else may stay on screen. */}
+          <div className="landing-step-copy"><h3 className="landing-step-name"><span className="lsp-step-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{step}</h3></div>
+        </li>;
+      })}</ol></div>
+      <div className="landing-stage-progress" aria-hidden="true">
+        <span className="landing-stage-progress-line"><i /></span>
+        <span className="landing-stage-counter"><b data-workshop-shot>01</b><span>/</span>{count}</span>
       </div>
     </div>
   </section>;
@@ -140,8 +172,13 @@ export function ServiceDetailPage({ catalog, service, status }: { catalog: Booki
     <li><a href={`${SERVICES_HOME}#${categoryAnchor(service.category)}`}>{label}</a></li>
     <li aria-current="page">{service.name}</li>
   </ol></nav>;
+  // Two or more included items get the workshop scene; its shots are the service's own photos, then the shop's.
+  const showSteps = service.inclusions.length >= 2;
+  const stepPhotos = [cover, ...service.gallery.map((p): LandingPhoto => ({ src: p.src, alt: "" })), landingPhoto(CATEGORY_PHOTO[service.category]), landingPhoto("full-detailing"), landingPhoto("exterior-detailing")]
+    .filter((p, i, all): p is LandingPhoto => !!p && all.findIndex((q) => q?.src === p.src) === i);
+  const facts = <><PriceTag service={service} />{duration && <p className="lsp-hero-time">{duration}</p>}</>;
   return <Shell>
-    <Hero photo={cover} title={service.name} line={service.description ?? label} crumbs={crumbs}
+    <Hero photo={cover} title={service.name} line={service.description ?? label} crumbs={crumbs} facts={facts}
       book={{ href: book.href, label: status === "PAUSED" ? "Call to book" : "Book this service" }} cue={{ href: "#prices", label: "See prices" }} />
 
     {/* The landing's About block: a photo frame carrying the title, the lead in the display face, the story in the body face, spec lines. */}
@@ -162,19 +199,25 @@ export function ServiceDetailPage({ catalog, service, status }: { catalog: Booki
           <div><dt>Time</dt><dd>{duration ?? "Ask the shop"}</dd></div>
           <div><dt>Service</dt><dd>{service.type === "ADD_ON" ? `${label} add-on` : label}</dd></div>
         </dl>
-        {service.inclusions.length > 0 && <div className="lsp-included">
+        {service.inclusions.length > 0 && !showSteps && <div className="lsp-included">
           <h3 className="landing-eyebrow">What&apos;s included</h3>
           <ul>{service.inclusions.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>}
       </div>
     </section>
 
-    {service.gallery.length > 0 && <section id="gallery" className="landing-section landing-wrap landing-gallery lsp-gallery" aria-labelledby="landing-gallery-title">
-      <div className="landing-section-heading"><div><p className="landing-eyebrow">A closer look</p><h2 id="landing-gallery-title">{service.name} in the shop<span className="landing-gold-dot">.</span></h2></div></div>
-      <div className="landing-gallery-grid">{service.gallery.map((photo) => <figure key={photo.src}>
-        <Image src={photo.src} alt={photo.caption ?? service.name} width={photo.width} height={photo.height} sizes="(max-width: 767px) 100vw, 50vw" />
-        {photo.caption && <figcaption>{photo.caption}</figcaption>}
-      </figure>)}</div>
+    {showSteps && <Steps service={service} photos={stepPhotos} />}
+
+    {/* On desktop the gallery pins and slides sideways (landing-service-motion adds is-slide); elsewhere the landing's staggered grid. */}
+    {service.gallery.length > 0 && <section id="gallery" className="landing-section landing-wrap landing-gallery lsp-gallery" style={{ "--slides": service.gallery.length } as CSSProperties} aria-labelledby="landing-gallery-title">
+      <div className="lsp-slide-viewport">
+        <div className="landing-section-heading"><div><p className="landing-eyebrow">A closer look</p><h2 id="landing-gallery-title">{service.name} in the shop<span className="landing-gold-dot">.</span></h2></div>
+          <p className="lsp-slide-counter" aria-hidden="true"><b data-slide>01</b><span>/</span>{String(service.gallery.length).padStart(2, "0")}</p></div>
+        <div className="landing-gallery-grid">{service.gallery.map((photo) => <figure key={photo.src}>
+          <Image src={photo.src} alt={photo.caption ?? service.name} width={photo.width} height={photo.height} sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 62vw" />
+          {photo.caption && <figcaption>{photo.caption}</figcaption>}
+        </figure>)}</div>
+      </div>
     </section>}
 
     <section id="prices" className="landing-section landing-wrap landing-ground-muted lsp-prices" aria-labelledby="lsp-prices-title">
