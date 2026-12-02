@@ -37,7 +37,7 @@ test("durationRange and paragraphs", () => {
 
 test("the list groups services by category and links each to its page", () => {
   const html = renderToStaticMarkup(createElement(ServicesListPage, { catalog, status: "OPEN" }));
-  assert.match(html, /<h1 id="lsp-title"><span class="lsp-line"><span>Our services/);
+  assert.match(html, /<h1 id="lsp-title"><span class="landing-hero-line"><span>Our services<span class="landing-gold-dot">\.<\/span><\/span><\/span> <span class="landing-hero-line landing-hero-sub"><span>Car &amp; motorcycle care in Tacloban City/, "the landing hero title and its tracked line");
   assert.ok(html.indexOf('id="category-wash"') < html.indexOf('id="category-graphene"'), "categories in order");
   assert.doesNotMatch(html, /category-tint/, "empty categories are left out");
   for (const s of [wash, wax, coat]) assert.match(html, new RegExp(`href="/services/${s.slug}"`));
@@ -52,17 +52,18 @@ test("the list says when the catalog is unavailable", () => {
 
 test("a service page shows its cover, long description, gallery, prices per size, inclusions and add-ons", () => {
   const html = renderToStaticMarkup(createElement(ServiceDetailPage, { catalog, service: wash, status: "OPEN" }));
-  assert.match(html, /<h1 id="lsp-title"><span class="lsp-line"><span>Basic Wash/);
+  assert.match(html, /<h1 id="lsp-title"><span class="landing-hero-line"><span>Basic Wash.*?landing-hero-sub"><span>Basic Wash line</, "title, then the description as the tracked line");
   assert.match(html, /aria-current="page">Basic Wash/);
   assert.match(html, /url=%2Fapi%2Fservices%2Fphotos%2Fc0/, "cover hero");
-  assert.match(html, /<div class="lsp-text"><p>Our signature hand wash.<\/p><p>We rinse, foam\nand dry.<\/p><\/div>/, "two paragraphs; the single line break stays");
+  assert.match(html, /<p class="landing-about-lead">Our signature hand wash.<\/p><p>We rinse, foam\nand dry.<\/p>/, "the first paragraph is the display lead, the rest the story; a single line break stays");
+  assert.match(html, /<dt>Time<\/dt><dd>About 45–60 min<\/dd>/);
   assert.match(html, /alt="Hand drying"/);
   assert.match(html, /<figcaption>Hand drying<\/figcaption>/);
   assert.match(html, /alt="Basic Wash"/, "an uncaptioned photo is described by the service name");
   assert.equal((html.match(/<figcaption>/g) ?? []).length, 1);
   assert.match(html, /Small<\/p><p class="lsp-size-note">Sedans/);
   assert.match(html, /₱700/, "the Medium price");
-  assert.match(html, /<li><svg[^>]*>.*?<\/svg>Foam wash<\/li>/);
+  assert.match(html, /class="lsp-included">.*?<li>Foam wash<\/li><li>Tire black<\/li>/);
   assert.match(html, /Pair it with/);
   assert.match(html, /href="\/services\/wax"/);
   assert.match(html, /href="\/book\?service=basic-wash|href="\/book"/);
@@ -71,7 +72,7 @@ test("a service page shows its cover, long description, gallery, prices per size
 test("a service with no media still renders, and a paused shop books by phone", () => {
   const html = renderToStaticMarkup(createElement(ServiceDetailPage, { catalog, service: coat, status: "PAUSED" }));
   assert.doesNotMatch(html, /lsp-gallery/);
-  assert.match(html, /Arcane Graphene line/);
+  assert.match(html, /<p class="landing-about-lead">Arcane Graphene line<\/p>/, "no long description: the short one is the lead");
   assert.match(html, /href="tel:/);
   assert.match(html, /Call to book/);
 });
