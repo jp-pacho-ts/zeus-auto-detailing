@@ -1,7 +1,7 @@
 import type { CatalogServiceKind } from "@/types/catalog-contracts";
 
-// LE 2026-11-20: each service will get its own page; until then these routes show a branded "coming soon" page.
-// Category pages work without the catalog; a catalog service slug also resolves (checked on the server).
+// LE 2026-11-20: each service has its own page at /preview/services/<slug> (landing-service-pages). A category slug
+// below opens that category's section of /preview/services.
 export const CATEGORY_PAGES = {
   wash: { kind: "WASH", title: "Wash", photo: "basic-wash" },
   detailing: { kind: "DETAILING", title: "Detailing", photo: "exterior-detailing" },

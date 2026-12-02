@@ -10,21 +10,21 @@ import { LandingHeroAction } from "./landing-hero-action";
 import { ServicePagesMotion } from "./landing-service-motion";
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
-import { CATEGORY_LABEL } from "./landing-pages";
+import { CATEGORY_LABEL, servicePage } from "./landing-pages";
 import { landingPhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
 import { bookingAction, servicePrice, serviceArrow } from "./landing-model";
 import "./landing.css";
 import "./landing-service-pages.css";
 
-// The public service pages: /services lists every service by category, /services/<slug> shows one service with its
+// The service pages: /preview/services lists every service by category, /preview/services/<slug> shows one service with its
 // admin photos (cover and gallery), long description, prices per vehicle size and what is included. They are built
 // from the landing's own blocks (poster hero, About, gallery, cards) so type and motion match /preview/landing.
-export const SERVICES_HOME = "/services";
-export const serviceHref = (slug: string) => `${SERVICES_HOME}/${encodeURIComponent(slug)}`;
+export const SERVICES_HOME = "/preview/services";
+export const serviceHref = servicePage;
 const CATEGORY_ORDER: CatalogServiceKind[] = ["WASH", "DETAILING", "GRAPHENE", "TINT", "PPF", "REPAINT"];
 // A category's backdrop when a service has no photo of its own (the landing's approved work photos).
 const CATEGORY_PHOTO: Record<CatalogServiceKind, string> = { WASH: "signature-wash", DETAILING: "exterior-detailing", GRAPHENE: "arcane-graphene", TINT: "full-detailing", PPF: "full-detailing", REPAINT: "exterior-detailing" };
-const categoryAnchor = (c: CatalogServiceKind) => `category-${c.toLowerCase()}`;
+export const categoryAnchor = (c: CatalogServiceKind) => `category-${c.toLowerCase()}`;
 const phone = () => brandConfig.contactPhone.replace(/\s/g, "");
 
 // Over every vehicle size: "About 45 min", "About 45–90 min" or "Multi-day".

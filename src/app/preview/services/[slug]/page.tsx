@@ -1,21 +1,36 @@
+import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getBookingCatalog } from "@/server/catalog";
-import { LandingComingSoon } from "@/components/landing/landing-coming-soon";
+import { getLandingStatus } from "@/server/landing/status";
+import { ServiceDetailPage, ServicesListPage, SERVICES_HOME, categoryAnchor } from "@/components/landing/landing-service-pages";
 import { categoryPage } from "@/components/landing/landing-pages";
-import { landingPhoto } from "@/components/landing/landing-photos";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Coming soon | Zeus Auto Detailing", robots: { index: false, follow: false } };
 
-// LE 2026-11-20: service pages are not built yet. A known category, or a service slug from the live catalog, gets the
-// coming-soon page; anything else is a 404, so the title is never taken from the URL.
-export default async function ServiceComingSoonPage({ params }: { params: Promise<{ slug: string }> }) {
+// One catalog read per request, shared by the metadata and the page.
+const loadCatalog = cache(getBookingCatalog);
+type Props = { params: Promise<{ slug: string }> };
+
+// The title only ever comes from a catalog service, never from the URL. Preview pages stay out of search.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const category = categoryPage(slug);
-  if (category) return <LandingComingSoon title={category.title} photo={landingPhoto(category.photo)} />;
-  const catalog = await getBookingCatalog();
+  const catalog = await loadCatalog();
   const service = catalog.ok ? catalog.data.services.find((s) => s.slug === slug) : undefined;
+  const robots = { index: false, follow: false };
+  if (!service) return { title: "Services | Zeus Auto Detailing", robots };
+  return { title: `${service.name} | Zeus Auto Detailing`, description: service.description ?? `${service.name} at Zeus Auto Detailing, Tacloban City.`, robots };
+}
+
+export default async function ServicePage({ params }: Props) {
+  const { slug } = await params;
+  // The landing's category links (wash, detailing, graphene-coating) open that category on the services page.
+  const category = categoryPage(slug);
+  if (category) redirect(`${SERVICES_HOME}#${categoryAnchor(category.kind)}`);
+  const [catalog, status] = await Promise.all([loadCatalog(), getLandingStatus()]);
+  // The catalog is down: the list page's "unavailable" notice, not a 404 for a service that may well exist.
+  if (!catalog.ok) return <ServicesListPage catalog={null} status={status} />;
+  const service = catalog.data.services.find((s) => s.slug === slug);
   if (!service) notFound();
-  return <LandingComingSoon title={service.name} photo={landingPhoto(service.slug)} />;
+  return <ServiceDetailPage catalog={catalog.data} service={service} status={status} />;
 }

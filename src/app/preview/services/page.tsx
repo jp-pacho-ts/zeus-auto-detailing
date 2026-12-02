@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Services and prices | Zeus Auto Detailing",
   description: "Car and motorcycle washing, detailing, graphene coating, tint, PPF and repaint in Tacloban City. Photos, prices by vehicle size and what's included.",
+  robots: { index: false, follow: false },
 };
 
 export default async function ServicesPage() {
