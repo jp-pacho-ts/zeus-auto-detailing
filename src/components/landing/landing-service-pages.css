@@ -9,6 +9,8 @@
 .lsp-hero-copy{padding-block:calc(var(--header-top) + 24px) clamp(48px,8svh,96px);max-width:min(100%,1100px)}
 .lsp-hero-copy h1{margin:0 0 22px;font-size:clamp(44px,7vw,112px);line-height:.95;overflow-wrap:anywhere}
 .lsp-hero-copy .landing-eyebrow{margin-bottom:18px}
+.lsp-line{display:block;overflow:clip;padding-bottom:.08em;margin-bottom:-.08em}
+.lsp-line>span{display:block}
 .landing .lsp-lede{max-width:52ch;margin:0 0 28px;color:var(--mfg);font-size:clamp(15px,1.3vw,18px);line-height:1.55}
 .lsp-actions{display:flex;flex-wrap:wrap;gap:14px}
 .landing .lsp-actions .landing-k-outline{color:var(--fg)}

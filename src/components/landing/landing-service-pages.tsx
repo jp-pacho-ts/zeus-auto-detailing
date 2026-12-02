@@ -6,6 +6,7 @@ import type { BookingCatalog, CatalogServiceKind, ServicePackage } from "@/types
 import type { LandingStatus } from "@/server/landing/status";
 import { LandingHeader } from "./landing-header";
 import { LandingFooter } from "./landing-footer";
+import { ServicePagesMotion } from "./landing-service-motion";
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
 import { CATEGORY_LABEL } from "./landing-pages";
@@ -41,9 +42,11 @@ function Shell({ children }: { children: ReactNode }) {
   const booking = bookingAction();
   return <div className="landing lsp" data-landing-preview="">
     <a className="landing-skip" href="#landing-main">Skip to content</a>
+    <div className="landing-progress" aria-hidden="true" />
     <LandingHeader logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">{children}</main>
     <LandingFooter home="/preview/landing" />
+    <ServicePagesMotion />
   </div>;
 }
 
@@ -55,7 +58,7 @@ function Hero({ photo, eyebrow, title, children, crumbs }: { photo?: LandingPhot
     <div className="landing-wrap lsp-hero-copy">
       {crumbs}
       <p className="landing-eyebrow">{eyebrow}</p>
-      <h1 id="lsp-title">{title}<span className="landing-gold-dot">.</span></h1>
+      <h1 id="lsp-title"><span className="lsp-line"><span>{title}<span className="landing-gold-dot">.</span></span></span></h1>
       {children}
     </div>
   </section>;

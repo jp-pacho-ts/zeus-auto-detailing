@@ -37,7 +37,7 @@ test("durationRange and paragraphs", () => {
 
 test("the list groups services by category and links each to its page", () => {
   const html = renderToStaticMarkup(createElement(ServicesListPage, { catalog, status: "OPEN" }));
-  assert.match(html, /<h1 id="lsp-title">Our services/);
+  assert.match(html, /<h1 id="lsp-title"><span class="lsp-line"><span>Our services/);
   assert.ok(html.indexOf('id="category-wash"') < html.indexOf('id="category-graphene"'), "categories in order");
   assert.doesNotMatch(html, /category-tint/, "empty categories are left out");
   for (const s of [wash, wax, coat]) assert.match(html, new RegExp(`href="/services/${s.slug}"`));
@@ -52,7 +52,7 @@ test("the list says when the catalog is unavailable", () => {
 
 test("a service page shows its cover, long description, gallery, prices per size, inclusions and add-ons", () => {
   const html = renderToStaticMarkup(createElement(ServiceDetailPage, { catalog, service: wash, status: "OPEN" }));
-  assert.match(html, /<h1 id="lsp-title">Basic Wash/);
+  assert.match(html, /<h1 id="lsp-title"><span class="lsp-line"><span>Basic Wash/);
   assert.match(html, /aria-current="page">Basic Wash/);
   assert.match(html, /url=%2Fapi%2Fservices%2Fphotos%2Fc0/, "cover hero");
   assert.match(html, /<div class="lsp-text"><p>Our signature hand wash.<\/p><p>We rinse, foam\nand dry.<\/p><\/div>/, "two paragraphs; the single line break stays");
