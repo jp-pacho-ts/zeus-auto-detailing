@@ -101,13 +101,13 @@ test("About lists only stated shop facts as spec lines, never unconfirmed hours"
   assert.doesNotMatch(about, /08:00|06:00|MON/, "the page asks visitors to confirm hours");
 });
 
-test("service cards open their coming-soon pages; only known pages resolve, never prototype keys", () => {
+test("service cards open their category on /preview/services; only known pages resolve, never prototype keys", () => {
   const html = renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" }));
   const care = html.slice(html.indexOf('id="care"'), html.indexOf('id="work"'));
-  for (const slug of ["wash", "detailing", "graphene-coating"]) assert.match(care, new RegExp(`class="landing-care-card" href="/preview/services/${slug}"`));
+  for (const kind of ["wash", "detailing", "graphene"]) assert.match(care, new RegExp(`class="landing-care-card" href="/preview/services#category-${kind}"`));
   // Selector panels: the first opens by default; the vertical spine title is decoration, the h3 is the real name.
   assert.equal(care.match(/data-active="true"/g)?.length, 1);
-  assert.match(care, /href="\/preview\/services\/wash" data-active="true"/);
+  assert.match(care, /href="\/preview\/services#category-wash" data-active="true"/);
   assert.match(care, /<span class="landing-care-spine" aria-hidden="true">Wash<\/span><div class="landing-care-content"><h3>Wash<\/h3>/);
   assert.equal(categoryPage("wash")?.title, "Wash");
   assert.equal(categoryPage("constructor"), undefined);

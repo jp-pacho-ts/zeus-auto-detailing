@@ -13,7 +13,11 @@ export const CATEGORY_LABEL: Record<CatalogServiceKind, string> = {
   WASH: "Wash", DETAILING: "Detailing", GRAPHENE: "Graphene coating", TINT: "Window tint", PPF: "Paint protection film", REPAINT: "Repaint",
 };
 
-export const servicePage = (slug: string) => `/preview/services/${encodeURIComponent(slug)}`;
+export const SERVICES_HOME = "/preview/services";
+export const servicePage = (slug: string) => `${SERVICES_HOME}/${encodeURIComponent(slug)}`;
+export const categoryAnchor = (c: CatalogServiceKind) => `category-${c.toLowerCase()}`;
+// The landing's category cards open their section of /preview/services.
+export const categoryHref = (slug: CategoryPage) => `${SERVICES_HOME}#${categoryAnchor(CATEGORY_PAGES[slug].kind)}`;
 
 // Own keys only, so a slug such as "constructor" never resolves to an Object prototype member.
 export const categoryPage = (slug: string) => Object.hasOwn(CATEGORY_PAGES, slug) ? CATEGORY_PAGES[slug as CategoryPage] : undefined;
