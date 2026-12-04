@@ -50,8 +50,11 @@ test("partners: brand intros, coating background and the application steps from 
   assert.doesNotMatch(section("eclipse"), /partners-product-background/);
   const steps = section("process");
   assert.match(steps, /class="landing-section landing-wrap landing-stage partners-steps"/);
-  assert.deepEqual([...steps.matchAll(/<h3 class="landing-step-name">([^<]+)<\/h3>/g)].map((m) => m[1]), ["Prep", "Apply", "Cure"]);
-  assert.match(steps, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>03/);
+  assert.deepEqual([...steps.matchAll(/<h3 class="landing-step-name">([^<]+)<\/h3>/g)].map((m) => m[1]), ["Wash", "Polish", "Prep", "Apply", "Level", "Cure", "Aftercare"]);
+  assert.match(steps, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>07/);
+  assert.match(steps, /style="--steps:7"/);
+  // Timings from IGL's Kenzo (154303) and Arcane (154387) data sheets.
+  for (const fact of [/3 by 3 feet for Kenzo, 1 by 1 foot for Arcane/, /5 to 10 minutes for Kenzo&#x27;s base, 3 to 5 minutes for Arcane/, /about 4 hours after Kenzo, or 2 hours after Arcane/, /Full cure takes 3 to 5 days/, /pH 3 and 9/]) assert.match(steps, fact);
 });
 
 test("partners: built from the landing's sections, header menu and footer reach both pages", () => {

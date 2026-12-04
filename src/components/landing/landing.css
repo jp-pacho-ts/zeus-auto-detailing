@@ -1089,4 +1089,5 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
 .partners-brands{border-bottom:1px solid var(--line)}
 .landing .partners-product-background{max-width:52ch;margin:20px 0 0;color:var(--mfg);font-size:16px}
 .partners-steps .landing-stage-names{list-style:none;margin:0;padding:0}
+.partners-steps.is-motion-scene{height:calc(var(--steps) * 70svh + 100svh)}
 .landing .partners-steps .landing-step-links{display:block;max-width:46ch;margin:0;font-size:15px;line-height:1.6}

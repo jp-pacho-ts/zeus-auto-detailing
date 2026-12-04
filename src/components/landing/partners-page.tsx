@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUpRight, Award, BadgeCheck } from "lucide-react";
 import { brandConfig } from "@/config/brand";
@@ -58,11 +59,16 @@ const BRANDS = [
   { origin: "Philippines", name: "Intergalactic Chemicals", text: "A Philippine car-care brand of detailing chemicals and coatings. Eclipse is its graphene coating." },
 ] as const;
 
-// Kenzo's data sheet: base, buff, about 2 hours' cure, then top. Arcane is one layer.
+// Research 2026-12-04: IGL technical data sheets Ecocoat Kenzo 154303 v1.18 (2023-09-07) and Ecocoat Arcane 154387 v1.00
+// (2024-09-18), and IGL's Strip blog post (2024-10-28). Eclipse has no published sheet, so the timings name Kenzo and Arcane only.
 const STEPS = [
-  { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We wash the paint, then wipe every panel with a prep spray such as IGL's Strip to lift dust, polish residue, wax and oils." },
-  { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "We apply the coating panel by panel and buff it level. Kenzo goes on in two layers, a base and a top; Arcane is a single layer." },
-  { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Each layer cures before the next step. Kenzo's base cures for about 2 hours before its top layer goes on." },
+  { name: "Wash", photo: "kit-box", alt: "Kenzo kit in its green box: base and top bottles, Strip spray and applicator block", text: "We wash the car and use an iron remover to dissolve iron fallout. A coating bonds chemically to the paint, so how long it lasts depends on how clean the paint is." },
+  { name: "Polish", photo: "kenzo-base-angle", alt: "Kenzo base bottle lying beside the IGL Coatings card holder", text: "We machine-polish the paint to remove bonded grime and any old coating or wax. IGL's data sheets recommend this before Kenzo or Arcane goes on." },
+  { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We dry the car and wipe every panel with a prep spray such as IGL's Strip to lift polish residue, wax and oils. The coating goes on right after, before dust can settle." },
+  { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "Out of direct sun and on a cool panel, a few drops go on the applicator. We spread them up and down, then side to side, in overlapping sections: about 3 by 3 feet for Kenzo, 1 by 1 foot for Arcane." },
+  { name: "Level", photo: "arcane-angle", alt: "Arcane bottle resting on its box beside a green edge", text: "When the film starts to drag, we buff it level with a clean microfiber cloth: after 5 to 10 minutes for Kenzo's base, 3 to 5 minutes for Arcane and 30 seconds to 2 minutes for Kenzo's top." },
+  { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Kenzo's base cures for 2 hours before its top layer goes on. The car then stays dry for about 4 hours after Kenzo, or 2 hours after Arcane. Full cure takes 3 to 5 days." },
+  { name: "Aftercare", photo: "arcane-label", alt: "Arcane box label: hybrid polysiloxane graphene ceramic coating", text: "Until the coating has fully cured, rinse it with plain water only. After that, use a gentle car shampoo: IGL advises cleaners between pH 3 and 9, and no harsh or caustic products." },
 ] as const;
 
 const GALLERY = [
@@ -162,11 +168,11 @@ export function PartnersPage() {
         </div>
       </section>)}
 
-      <section id="process" className="landing-section landing-wrap landing-stage partners-steps" aria-labelledby="partners-process-title">
+      <section id="process" className="landing-section landing-wrap landing-stage partners-steps" style={{ "--steps": STEPS.length } as CSSProperties} aria-labelledby="partners-process-title">
         <div className="landing-stage-viewport">
           <div className="landing-section-heading">
             <div><p className="landing-eyebrow">Our process</p><h2 id="partners-process-title">How we apply a coating</h2></div>
-            <p className="landing-muted">The same care for every coating we use.</p>
+            <p className="landing-muted">{STEPS.length} steps, following the maker&apos;s data sheet.</p>
           </div>
           <div className="landing-stage-track"><ol className="landing-stage-names">{STEPS.map((step) => <li key={step.name} className="landing-step" data-step={step.name}>
             <div className="landing-step-photo"><Image src={media(step.photo)} alt={step.alt} width={1600} height={1200} sizes="(min-width: 1024px) 100vw, (max-width: 767px) 100vw, 63vw" /></div>
