@@ -14,6 +14,7 @@ import { LandingFaq } from "./landing-faq";
 import { LandingVisitMap } from "./landing-visit-map";
 import { LandingFeatured } from "./landing-featured";
 import { LandingCare } from "./landing-care";
+import { LandingFooter } from "./landing-footer";
 import { servicePage } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
@@ -224,47 +225,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
         </div>
       </section>
     </main>
-    <footer id="site-footer" className="landing-footer landing-wrap">
-      {/* LE 2026-11-20: four labelled columns, an oversized ZEUS signature and a quiet bottom line (no back-to-top). */}
-      <div className="landing-footer-grid">
-        <div className="landing-footer-location">
-          <h2 className="landing-footer-heading">Visit</h2>
-          <address className="landing-footer-address"><strong>{brandConfig.location}</strong><span>{brandConfig.landmark}</span></address>
-          <a className="landing-text-link" href={directions} target="_blank" rel="noreferrer" aria-label="Get directions, opens Google Maps">Get directions<ArrowUpRight aria-hidden="true" /></a>
-        </div>
-        <nav aria-labelledby="landing-footer-explore">
-          <h2 id="landing-footer-explore" className="landing-footer-heading">Explore</h2>
-          <ul className="landing-footer-links">
-            <li><a href="#about">About</a></li>
-            <li><a href="#services">Services and prices</a></li>
-            <li><a href="#estimate">Get an estimate</a></li>
-            <li><a href="#reviews">Reviews</a></li>
-            <li><a href="#visit">Visit the shop</a></li>
-          </ul>
-        </nav>
-        <div>
-          <h2 className="landing-footer-heading">Booking</h2>
-          <ul className="landing-footer-links">
-            <li><a href={booking.href}>{booking.label}</a></li>
-            <li><a href="/book/manage">Manage booking</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="landing-footer-heading">Contact</h2>
-          <ul className="landing-footer-links landing-footer-contact">
-            <li><a href={tel}><Phone aria-hidden="true" />{brandConfig.displayPhone}</a></li>
-            <li><a href={brandConfig.facebookMessengerUrl}><MessageCircle aria-hidden="true" />Messenger</a></li>
-            <li><a href={brandConfig.instagram}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>Instagram</a></li>
-          </ul>
-        </div>
-      </div>
-      {/* Oversized ZEUS signature: the real logo letters (zeus-wordmark-mask.png, a 3x re-sharpened cut of logo.png) filled with a gold fade; decorative. */}
-      <div className="landing-footer-mark" aria-hidden="true" />
-      <div className="landing-footer-bottom">
-        <p className="landing-copyright">© {new Date().getFullYear()} {brandConfig.businessName}</p>
-        <p className="landing-footer-tag">Car &amp; motorcycle detailing · Tacloban City</p>
-      </div>
-    </footer>
+    <LandingFooter />
     <LandingLifecycle />
     </LandingIntro>
   </div>;
