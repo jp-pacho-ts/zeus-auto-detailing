@@ -115,6 +115,8 @@ test("service cards open their coming-soon pages; only known pages resolve, neve
   // About and Partnership are built pages (/preview/about, /preview/partners), not coming-soon pages.
   assert.equal(menuPage("about"), undefined);
   assert.equal(menuPage("partnership"), undefined);
+  // Our work is a built page too (/preview/ourwork): one link, no /preview/work coming-soon page.
+  assert.equal(menuPage("work"), undefined);
   assert.equal(menuPage("faq"), undefined);
   assert.equal(menuPage("products"), undefined);
   assert.equal(menuPage("landing"), undefined);

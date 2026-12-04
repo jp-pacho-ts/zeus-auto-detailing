@@ -33,4 +33,7 @@ test("our work: booking actions and footer links point at real routes", () => {
   assert.match(html, /id="landing-closing-cta"[\s\S]*?href="\/book"/);
   assert.match(html, /href="\/book\/manage"/);
   assert.match(html, /href="\/preview\/landing#services"/);
+  // One link: the menu's Our work opens this page, never the old /preview/work.
+  assert.match(html, /<a href="\/preview\/ourwork">Our work<\/a>/);
+  assert.doesNotMatch(html, /href="\/preview\/work"/);
 });
