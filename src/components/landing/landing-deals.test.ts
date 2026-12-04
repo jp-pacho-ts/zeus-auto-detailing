@@ -112,7 +112,8 @@ test("service cards open their coming-soon pages; only known pages resolve, neve
   assert.equal(categoryPage("wash")?.title, "Wash");
   assert.equal(categoryPage("constructor"), undefined);
   assert.equal(categoryPage("__proto__"), undefined);
-  assert.equal(menuPage("partnership")?.title, "Partnership");
+  // Partnership is a built page (/preview/partners), not a coming-soon page.
+  assert.equal(menuPage("partnership"), undefined);
   assert.equal(menuPage("faq"), undefined);
   assert.equal(menuPage("products"), undefined);
   assert.equal(menuPage("landing"), undefined);
