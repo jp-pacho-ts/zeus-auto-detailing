@@ -102,7 +102,7 @@ export function PartnersPage() {
           <dl className="landing-about-facts">
             <div><dt>Brands</dt><dd>IGL Coatings · Intergalactic Chemicals</dd></div>
             <div><dt>Coatings</dt><dd>Kenzo · Arcane · Eclipse</dd></div>
-            <div><dt>Used in</dt><dd><a href={COATING_SERVICE}>Graphene coating service</a></dd></div>
+            <div><dt>Used in</dt><dd>Graphene coating service</dd></div>
           </dl>
         </div>
       </section>
