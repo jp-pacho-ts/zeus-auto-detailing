@@ -570,6 +570,7 @@ html:has(.landing-details[open]){overflow:hidden}
 .landing-faq-answer[data-open=false]{grid-template-rows:0fr;visibility:hidden}
 .landing-faq-answer>div{overflow:hidden}
 .landing-faq-answer p{margin:0 0 24px}
+.landing-faq-answer ol{margin:0 0 16px;padding-left:22px;max-width:72ch}.landing-faq-answer li{margin-bottom:8px}
 .landing-visit{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center;gap:clamp(28px,5vw,88px)}
 .landing-visit-info{min-width:0}
 .landing-visit-info h2{font-size:clamp(38px,5vw,78px);line-height:1.03;margin-bottom:clamp(20px,3vw,38px);text-wrap:initial}

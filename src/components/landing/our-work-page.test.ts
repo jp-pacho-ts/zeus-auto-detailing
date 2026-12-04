@@ -18,6 +18,18 @@ test("our work: one H1, four shop steps on the landing's workshop stage, each li
   for (const page of ["wash", "detailing", "graphene-coating"]) assert.match(html, new RegExp(`href="/preview/services/${page}"`));
 });
 
+test("our work: step by step for every detailing service, catalog inclusions verbatim, no cure-time claims", () => {
+  const steps = html.slice(html.indexOf('id="steps"'), html.indexOf('id="promise"'));
+  assert.match(steps, /<h2 id="landing-faq-title">Step by step, service by service<\/h2>/);
+  for (const name of ["Wash: Basic, Signature and Premium", "Interior Detailing", "Exterior Detailing", "Engine Detailing", "Full Detailing", "Headlight Restoration", "Graphene coating: Eclipse, Arcane and Kenzo"]) assert.ok(steps.includes(`>${name}<`), name);
+  // Catalog facts (prisma/catalog/manifest.json) stay word for word.
+  for (const fact of ["tire black", "Signature Wash adds a cabin sanitize", "Premium Wash adds a coat of wax", "5 stages of graphene-reinforced coating", "Acid rain removal", "Clay bar treatment", "Paint enhancement polish", "Basic interior cleaning"]) assert.ok(steps.includes(fact), fact);
+  assert.equal(steps.match(/<ol>/g)?.length, 6);
+  // The shop has not confirmed cure times or whether Full Detailing covers the engine.
+  assert.doesNotMatch(steps, /\b\d+ (hours|days)\b|cure/i);
+  assert.doesNotMatch(steps.slice(steps.indexOf(">Full Detailing<"), steps.indexOf(">Headlight Restoration<")), /engine/i);
+});
+
 test("our work: only approved shop photos, feedback is a labelled slot with no invented or sample reviews", () => {
   const srcs = [...html.matchAll(/url=([^&"]+)/g)].map((m) => decodeURIComponent(m[1]));
   assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith("/media/landing/") || src.startsWith("/images/")), srcs.join(", "));

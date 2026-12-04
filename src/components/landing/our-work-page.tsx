@@ -4,6 +4,7 @@ import { brandConfig } from "@/config/brand";
 import { LandingHeader } from "./landing-header";
 import { LandingHeroAction } from "./landing-hero-action";
 import { LandingFooter } from "./landing-footer";
+import { LandingFaq } from "./landing-faq";
 import { LandingLifecycle } from "./landing-lifecycle";
 import { servicePage } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
@@ -20,6 +21,20 @@ const STEPS = [
   { key: "prep", name: "Prep", photo: "kenzo-graphene", text: "Before a coating, a panel-prep spray leaves the paint clean.", page: "graphene-coating", link: "Explore coatings" },
   { key: "coat", name: "Coat", photo: "eclipse-graphene", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings" },
 ] as const;
+
+// Step by step per service (owner-approved 2026-12-04). Wash tiers and the graphene list are the catalog's own inclusions
+// (prisma/catalog/manifest.json); the other steps are standard detailing practice the owner approved for publication.
+const list = (steps: string[]) => <ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol>;
+const more = (page: string, label: string) => <p><a href={servicePage(page)}>{label}</a></p>;
+const SERVICE_STEPS = [
+  { question: "Wash: Basic, Signature and Premium", answer: <>{list(["Rinse off loose dirt and grit, roof first, before anything touches the paint.", "Hand wash with car shampoo, from the top down.", "Dry by hand with microfiber towels.", "Vacuum the seats, carpets and mats.", "Dress the tires with tire black."])}<p>Signature Wash adds a cabin sanitize. Premium Wash adds a coat of wax.</p>{more("wash", "Explore wash")}</> },
+  { question: "Interior Detailing", answer: <>{list(["Take out the mats and loose items, then vacuum everywhere, including the seat rails and gaps.", "Clean the dashboard, console, door panels and air vents.", "Shampoo the seats and carpets with a brush, then lift out the dirt and moisture.", "Clean the inside of the glass.", "Finish with a last vacuum and a dressing on the plastics."])}{more("detailing", "Explore detailing")}</> },
+  { question: "Exterior Detailing", answer: <>{list(["Wash the body, wheels and tires.", "Remove bonded dirt with an iron and tar remover, then a clay bar.", "Machine polish the paint to take out swirls and light scratches.", "Protect the paint with wax or sealant.", "Dress the tires and trim, and clean the glass."])}{more("detailing", "Explore detailing")}</> },
+  { question: "Engine Detailing", answer: <>{list(["Let the engine cool and cover the electrical parts.", "Apply a degreaser and work it in with brushes.", "Rinse at low pressure.", "Dry the bay, then dress the hoses and plastics."])}{more("detailing", "Explore detailing")}</> },
+  { question: "Full Detailing", answer: <><p>Interior Detailing and Exterior Detailing together, so the car is done inside and out.</p>{more("detailing", "Explore detailing")}</> },
+  { question: "Headlight Restoration", answer: <>{list(["Clean the lens and tape off the paint around it.", "Wet sand with finer and finer grits to remove the yellowing.", "Polish the lens until it is clear.", "Seal it with a UV-protective coating."])}{more("detailing", "Explore detailing")}</> },
+  { question: "Graphene coating: Eclipse, Arcane and Kenzo", answer: <>{list(["Full exterior detailing.", "Premium paint decontamination and surface preparation.", "Acid rain removal.", "Clay bar treatment.", "Paint correction.", "Paint enhancement polish.", "A panel-prep spray, so the coating goes onto clean paint.", "5 stages of graphene-reinforced coating, applied by hand one panel at a time.", "Basic interior cleaning."])}{more("graphene-coating", "Explore coatings")}</> },
+];
 
 // What a customer gets: each line is something the website already does.
 const PROMISES = [
@@ -76,6 +91,8 @@ export function OurWorkPage() {
           </div>
         </div>
       </section>
+
+      <LandingFaq id="steps" title="Step by step, service by service" items={SERVICE_STEPS} />
 
       <section id="promise" className="landing-concerns" aria-labelledby="landing-concerns-title">
         <div className="landing-concerns-frame">
