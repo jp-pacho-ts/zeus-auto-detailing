@@ -91,6 +91,10 @@ test("top picks lead with promos (the discount as the hero) and never show a dis
   assert.match(calm, /<span class="landing-featured-tag" data-promo="false">Featured<\/span><\/div>/);
   assert.doesNotMatch(calm, /landing-featured-off|landing-featured-save|Promo price/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" })), /id="featured"/);
+  // An uploaded cover replaces the shop photo in the showroom.
+  const covered = page([{ ...service("plain", [offer("s", 50000)]), coverPhoto: { src: "/api/services/photos/c9", caption: "Cover", width: 1600, height: 1200 } } as ServicePackage]);
+  const pick = covered.slice(covered.indexOf('id="featured"'), covered.indexOf('id="about"'));
+  assert.match(pick, /alt="Cover"[^>]*src="[^"]*url=%2Fapi%2Fservices%2Fphotos%2Fc9/);
 });
 
 test("About lists only stated shop facts as spec lines, never unconfirmed hours", () => {
