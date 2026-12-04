@@ -13,7 +13,8 @@ import { releaseFromManifest } from "./catalog.fixture";
 const CATALOG_KEYS = ["catalogReleaseId", "catalogVersion", "vehicleCategories", "services", "addOnCompatibility"];
 const SIZE_KEYS = ["id", "code", "name", "description", "sortOrder"];
 const SERVICE_KEYS = ["id", "slug", "name", "description", "category", "type", "unit", "inclusions", "productName", "hardness",
-  "warrantyMonths", "referenceUnitPriceCentavos", "offers"];
+  "warrantyMonths", "referenceUnitPriceCentavos", "offers", "longDescription", "coverPhoto", "gallery"];
+const PHOTO_KEYS = ["src", "caption", "width", "height"];
 const OFFER_KEYS = ["id", "vehicleCategoryId", "duration", "onlineBooking", "state", "bookingMode", "unitPriceCentavos", "compareAtCentavos"];
 const CANARIES = ["bayCapacityRequired", "maxVehicleCapacity", "remainingCapacity", "bayHoldPolicy", "segments", "sizeMultiplier",
   "sourceCompareAtCentavos", "compareAtVerified", "provenance", "sourceName", "rating", "costCentavos", "privateNote", "manifestSha256", "CANARY"];
@@ -51,6 +52,28 @@ test("the public catalog is an explicit allowlist: five sizes, 21 services, 105 
   const wire = JSON.stringify(catalog);
   for (const canary of CANARIES) assert.equal(wire.includes(canary), false, canary);
   assert.equal(wire.includes("2883300"), false); // Arcane S printed regular price stays internal
+});
+
+test("admin media projects by allowlist: cover and ordered gallery as URL, caption and size; no bytes, hash or uploader", () => {
+  const release = releaseFromManifest();
+  const [first, second] = release.services;
+  const photo = (id: string, kind: string, caption: string | null) =>
+    ({ id, kind, caption, width: 1600, height: 1200, data: Buffer.from("CANARY bytes"), contentHash: "CANARY".padEnd(64, "a"), createdByStaffId: "CANARY staff" });
+  const media = new Map([[first.id, { longDescription: "Line one.\nLine two.", photos: [
+    photo("0b8b3b3e-2b1a-4e5c-9f00-0000000000c0", "COVER", "Toyota Fortuner, 35% shade"),
+    photo("0b8b3b3e-2b1a-4e5c-9f00-0000000000a1", "GALLERY", null),
+    photo("0b8b3b3e-2b1a-4e5c-9f00-0000000000a2", "GALLERY", "After"),
+  ] }]]);
+  const catalog = projectPublicCatalog(release, media as never);
+  const a = catalog.services.find((s) => s.id === first.id)!, b = catalog.services.find((s) => s.id === second.id)!;
+  assert.equal(a.longDescription, "Line one.\nLine two.");
+  assert.deepEqual(a.coverPhoto, { src: "/api/services/photos/0b8b3b3e-2b1a-4e5c-9f00-0000000000c0", caption: "Toyota Fortuner, 35% shade", width: 1600, height: 1200 });
+  assert.deepEqual(a.gallery.map((g) => [g.src.slice(-2), g.caption]), [["a1", null], ["a2", "After"]]);
+  for (const p of [a.coverPhoto!, ...a.gallery]) assert.deepEqual(Object.keys(p), PHOTO_KEYS);
+  // A service without media (and the default empty map) projects as "none", never undefined.
+  assert.deepEqual([b.longDescription, b.coverPhoto, b.gallery], [null, null, []]);
+  assert.deepEqual(projectPublicCatalog(release).services.map((s) => s.gallery.length + (s.coverPhoto ? 1 : 0)), release.services.map(() => 0));
+  assert.equal(JSON.stringify(catalog).includes("CANARY"), false);
 });
 
 test("offer states and durations project exactly; labels pass through as text", () => {

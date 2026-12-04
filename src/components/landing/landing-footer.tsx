@@ -1,16 +1,51 @@
-import Image from "next/image";
-import { MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
 import { brandConfig } from "@/config/brand";
+import { bookingAction } from "./landing-model";
 
-// Shared by the landing and Our work pages. base: the landing page's path when the footer sits on another page.
-export function LandingFooter({ tel, base = "" }: { tel: string; base?: string }) {
-  return <footer className="landing-footer"><div className="landing-wrap">
+// Shared by the landing and the about preview; base is the landing path when the footer sits on another page.
+export function LandingFooter({ base = "" }: { base?: string }) {
+  const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`;
+  const booking = bookingAction();
+  return <footer id="site-footer" className="landing-footer landing-wrap">
+    {/* LE 2026-11-20: four labelled columns, an oversized ZEUS signature and a quiet bottom line (no back-to-top). */}
     <div className="landing-footer-grid">
-      <div><Image src={brandConfig.logoUrl} alt="Zeus Auto Detailing" width="132" height="52" /><p className="landing-muted">{brandConfig.address}</p>
-        <div className="landing-icons"><a href={tel} aria-label="Call Zeus"><Phone aria-hidden="true" /></a><a href={brandConfig.facebookMessengerUrl} aria-label="Zeus on Messenger"><MessageCircle aria-hidden="true" /></a><a href={brandConfig.instagram} aria-label="Zeus on Instagram"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg></a></div>
+      <div className="landing-footer-location">
+        <h2 className="landing-footer-heading">Visit</h2>
+        <address className="landing-footer-address"><strong>{brandConfig.location}</strong><span>{brandConfig.landmark}</span></address>
+        <a className="landing-text-link" href={directions} target="_blank" rel="noreferrer" aria-label="Get directions, opens Google Maps">Get directions<ArrowUpRight aria-hidden="true" /></a>
       </div>
-      <nav aria-label="Footer"><ul className="landing-footer-links"><li><a href={`${base}#services`}>Services</a></li><li><a href={`${base}#estimate`}>Prices</a></li><li><a href={`${base}#visit`}>Visit</a></li><li><a href="/book/manage">Manage booking</a></li><li><a href="/admin/login">Staff login</a></li><li><a href="#top">Back to top</a></li></ul></nav>
+      <nav aria-labelledby="landing-footer-explore">
+        <h2 id="landing-footer-explore" className="landing-footer-heading">Explore</h2>
+        <ul className="landing-footer-links">
+          <li><a href={`${base}#about`}>About</a></li>
+          <li><a href={`${base}#services`}>Services and prices</a></li>
+          <li><a href={`${base}#estimate`}>Get an estimate</a></li>
+          <li><a href={`${base}#reviews`}>Reviews</a></li>
+          <li><a href={`${base}#visit`}>Visit the shop</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2 className="landing-footer-heading">Booking</h2>
+        <ul className="landing-footer-links">
+          <li><a href={booking.href}>{booking.label}</a></li>
+          <li><a href="/book/manage">Manage booking</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 className="landing-footer-heading">Contact</h2>
+        <ul className="landing-footer-links landing-footer-contact">
+          <li><a href={tel}><Phone aria-hidden="true" />{brandConfig.displayPhone}</a></li>
+          <li><a href={brandConfig.facebookMessengerUrl}><MessageCircle aria-hidden="true" />Messenger</a></li>
+          <li><a href={brandConfig.instagram}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>Instagram</a></li>
+        </ul>
+      </div>
     </div>
-    <p className="landing-copyright">© {new Date().getFullYear()} {brandConfig.businessName}</p>
-  </div></footer>;
+    {/* Oversized ZEUS signature: the real logo letters (zeus-wordmark-mask.png, a 3x re-sharpened cut of logo.png) filled with a gold fade; decorative. */}
+    <div className="landing-footer-mark" aria-hidden="true" />
+    <div className="landing-footer-bottom">
+      <p className="landing-copyright">© {new Date().getFullYear()} {brandConfig.businessName}</p>
+      <p className="landing-footer-tag">Car &amp; motorcycle detailing · Tacloban City</p>
+    </div>
+  </footer>;
 }

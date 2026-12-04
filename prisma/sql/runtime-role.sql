@@ -80,6 +80,16 @@ BEGIN
   ELSIF migrated THEN
     RAISE EXCEPTION 'delete_booking(text, text, integer, text) is missing: run this after prisma migrate deploy completes';
   END IF;
+  -- User Management delete (20261125010000_user_delete). A database migrated only to an older release skips it;
+  -- once that migration is recorded, a missing function stops the script like every other entry.
+  IF to_regprocedure('public.admin_user_delete(text, text, integer, text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION admin_user_delete(text, text, integer, text) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION admin_user_delete(text, text, integer, text) TO zeus_app;
+  ELSIF migrated THEN
+    IF EXISTS(SELECT 1 FROM public._prisma_migrations WHERE migration_name = '20261125010000_user_delete' AND rolled_back_at IS NULL) THEN
+      RAISE EXCEPTION 'admin_user_delete(text, text, integer, text) is missing: run this after prisma migrate deploy completes';
+    END IF;
+  END IF;
   -- P1-37: the ADMIN writes of the Team and Commissions screens. Each is SECURITY DEFINER, re-checks an active
   -- ADMIN or MANAGER actor and writes its audit row itself; zeus_app has no write privilege on staff or on the
   -- commission tables. The internal functions (accrual, consistency check, trigger functions, commission_split,
@@ -131,6 +141,31 @@ BEGIN
       RAISE EXCEPTION '% is missing: run this after prisma migrate deploy completes', fn;
     END IF;
   END LOOP;
+  -- Optional during staged upgrades: the service-delete migration may not have run yet.
+  -- The migration grants this too when zeus_app already exists.
+  IF to_regprocedure('public.admin_service_delete(text,text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.admin_service_delete(text,text) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION public.admin_service_delete(text,text) TO zeus_app;
+  END IF;
+  -- Service photos and long descriptions (20261130000000_service_photos): read on the photos (the customer pages show them) and the
+  -- five ADMIN writers. service_media_audit_events, the text rule and the trigger functions get nothing. A database migrated only to an
+  -- older release skips this; once that migration is recorded, anything missing stops the script like every other entry.
+  IF to_regclass('public.service_photos') IS NOT NULL THEN
+    GRANT SELECT ON public.service_photos TO zeus_app;
+    FOREACH fn IN ARRAY ARRAY[
+      'admin_service_photo_add(text, text, text, text, text, integer, integer, text, bytea)', 'admin_service_photo_remove(text, text)',
+      'admin_service_photo_caption(text, text, text)', 'admin_service_gallery_order(text, text, text[])', 'admin_service_set_long_description(text, text, text)'
+    ] LOOP
+      IF to_regprocedure('public.' || fn) IS NULL THEN RAISE EXCEPTION '% is missing: run this after prisma migrate deploy completes', fn; END IF;
+      EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC', fn);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO zeus_app', fn);
+    END LOOP;
+  ELSIF migrated THEN
+    -- Nested: on an empty database _prisma_migrations does not exist, so it must not be read.
+    IF EXISTS(SELECT 1 FROM public._prisma_migrations WHERE migration_name = '20261130000000_service_photos' AND rolled_back_at IS NULL) THEN
+      RAISE EXCEPTION 'table service_photos is missing: run this after prisma migrate deploy completes';
+    END IF;
+  END IF;
   FOREACH g SLICE 1 IN ARRAY ARRAY[
     -- Catalog and schedule: read (schedule writes follow).
     ['catalog_releases', 'SELECT'], ['catalog_head', 'SELECT'], ['catalog_service_versions', 'SELECT'],
@@ -209,11 +244,32 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Service costs are optional on historical schemas used by migration repair tooling.
+DO $$ BEGIN
+  IF to_regclass('public.service_cost_snapshots') IS NOT NULL THEN
+    GRANT SELECT ON public.expense_rows TO zeus_app;
+    GRANT EXECUTE ON FUNCTION public.admin_service_set_expense_deduction(text,text,integer) TO zeus_app;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  IF to_regprocedure('public.admin_service_set_size_deductions(text,text,jsonb)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.admin_service_set_size_deductions(text,text,jsonb) TO zeus_app;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  IF to_regprocedure('public.admin_booking_deduction_correct(text,text,text,integer,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.admin_booking_deduction_correct(text,text,text,integer,text) TO zeus_app;
+  END IF;
+END $$;
+
 -- No privileges at all: _prisma_migrations, catalog_publishers, catalog_publication_events,
 -- catalog_hold_segments, booking_assignments, slot_capacity_overrides, commission_payouts,
 -- inventory_items, inventory_transactions, service_recipes, booking_delete_tokens (P1-29, written only
 -- by delete_booking()), admin_audit_events (P1-37, written only by the admin functions and the accrual
--- trigger), user_audit_events (P1-41, written only by user management functions), staff_profiles (P1-64, read and written only by the admin functions), and EXECUTE on publish_catalog.
+-- trigger), user_audit_events (P1-41, written only by user management functions), staff_profiles (P1-64, read and written only by the admin functions), service_media_audit_events (written only by the
+-- service photo functions), and EXECUTE on publish_catalog.
 
 -- Owner default privileges for future tables (S-06). Each migration that adds a table revokes
 -- these and grants its exact list; this script, run after it, is the final word.

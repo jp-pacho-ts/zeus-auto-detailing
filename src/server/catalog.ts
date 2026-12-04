@@ -1,8 +1,9 @@
 import "server-only";
-import type { BookingCatalog, BookingCatalogResponse, PublicDuration, ServiceSizeOffer } from "@/types/catalog-contracts";
+import type { BookingCatalog, BookingCatalogResponse, PublicDuration, PublicServicePhoto, ServiceSizeOffer } from "@/types/catalog-contracts";
+import { servicePhotoSrc } from "@/lib/service-photos";
 import { catalogUnavailable } from "./catalog-errors";
 import { offerBooking, type ReleaseOffer, type ReleaseService, type ReleaseSnapshot } from "./catalog-pricing";
-import { readPublicCatalog, type CatalogReadOptions } from "./catalog-read";
+import { loadServiceMedia, readPublicCatalog, type CatalogReadOptions, type ServiceMediaRow } from "./catalog-read";
 
 // The customer catalog DTO (ADR-004 releases, ADR-005 booking; T-040 P-02, T-043 C-02): the
 // current published release, projected field by field. Never spread a model: anything not named
@@ -10,8 +11,8 @@ import { readPublicCatalog, type CatalogReadOptions } from "./catalog-read";
 // cannot reach a customer.
 export async function getBookingCatalog(options: CatalogReadOptions = {}): Promise<BookingCatalogResponse> {
   try {
-    const release = await readPublicCatalog((current) => current, options);
-    return release ? { ok: true, data: projectPublicCatalog(release) } : { ok: false, error: catalogUnavailable() };
+    const read = await readPublicCatalog(async (current, tx) => current && { release: current, media: await loadServiceMedia(tx, current.services.map((s) => s.id)) }, options);
+    return read ? { ok: true, data: projectPublicCatalog(read.release, read.media) } : { ok: false, error: catalogUnavailable() };
   } catch {
     return { ok: false, error: catalogUnavailable() };
   }
@@ -34,17 +35,23 @@ function publicOffer(service: ReleaseService, offer: ReleaseOffer): ServiceSizeO
   return { ...common, state: "UNCONFIRMED", bookingMode: "QUOTE_REQUIRED", unitPriceCentavos: offer.unitPriceCentavos, compareAtCentavos: null };
 }
 
-export function projectPublicCatalog(release: ReleaseSnapshot): BookingCatalog {
+// Field by field, like the rest: never the image bytes or who uploaded them.
+const publicPhoto = (p: ServiceMediaRow["photos"][number]): PublicServicePhoto => ({ src: servicePhotoSrc(p.id), caption: p.caption, width: p.width, height: p.height });
+
+export function projectPublicCatalog(release: ReleaseSnapshot, media: Map<string, ServiceMediaRow> = new Map()): BookingCatalog {
   return {
     catalogReleaseId: release.releaseId,
     catalogVersion: release.version,
     vehicleCategories: release.sizes.map((s) => ({ id: s.id, code: s.code, name: s.name, description: s.description, sortOrder: s.sortOrder })),
-    services: release.services.map((s) => ({
+    services: release.services.map((s) => { const m = media.get(s.id); const cover = m?.photos.find((p) => p.kind === "COVER"); return {
       id: s.id, slug: s.slug, name: s.name, description: s.description, category: s.group, type: s.type, unit: s.unit,
       inclusions: [...s.inclusions], productName: s.productName, hardness: s.hardness, warrantyMonths: s.warrantyMonths,
       referenceUnitPriceCentavos: s.referenceUnitPriceCentavos,
       offers: release.sizes.map((size) => publicOffer(s, s.offers.find((o) => o.vehicleCategoryId === size.id)!)),
-    })),
+      longDescription: m?.longDescription ?? null,
+      coverPhoto: cover ? publicPhoto(cover) : null,
+      gallery: (m?.photos ?? []).filter((p) => p.kind === "GALLERY").map(publicPhoto),
+    }; }),
     addOnCompatibility: release.compatibility.map((c) => ({ baseServiceId: c.baseServiceId, addOnServiceId: c.addOnServiceId })),
   };
 }
