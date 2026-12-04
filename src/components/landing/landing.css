@@ -1086,3 +1086,7 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
 .partners-gallery li{overflow:clip;aspect-ratio:1;border-radius:4px;background:var(--card)}
 @media(max-width:900px){.partners-product{grid-template-columns:minmax(0,1fr)}.partners-product-photo{position:relative;top:auto;max-width:520px;aspect-ratio:4/3}}
 @media(max-width:767px){.partners-specs{grid-template-columns:minmax(0,1fr);gap:18px}.partners-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.partners-brands{border-bottom:1px solid var(--line)}
+.landing .partners-product-background{max-width:52ch;margin:20px 0 0;color:var(--mfg);font-size:16px}
+.partners-steps .landing-stage-names{list-style:none;margin:0;padding:0}
+.landing .partners-steps .landing-step-links{display:block;max-width:46ch;margin:0;font-size:15px;line-height:1.6}

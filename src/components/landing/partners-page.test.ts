@@ -33,9 +33,25 @@ test("partners: products used in Zeus services, not for sale", () => {
   assert.match(html, /We do not sell the products\./);
   for (const c of PARTNER_COATINGS) {
     const section = html.slice(html.indexOf(`<section id="${c.slug}"`));
-    assert.match(section.slice(0, section.indexOf("</section>")), /href="\/preview\/services\/graphene-coating">Applied in our graphene coating service/, c.slug);
+    assert.match(section.slice(0, section.indexOf("</section>")), /href="\/preview\/services#category-graphene">Applied in our graphene coating service/, c.slug);
   }
-  assert.doesNotMatch(html, /50 ml bottle|kit holds/);
+  assert.doesNotMatch(html, /50 ml bottle|kit holds|certified installer/i);
+});
+
+test("partners: brand intros, coating background and the application steps from the owner-approved research", () => {
+  const html = page();
+  const brands = html.slice(html.indexOf('<section id="brands"'), html.indexOf('<section id="coatings"'));
+  assert.match(brands, /<span>Malaysia<\/span>IGL Coatings<\/h3><p>A Malaysian maker of low-VOC ceramic coatings, used in more than 50 countries\./);
+  assert.match(brands, /<span>Philippines<\/span>Intergalactic Chemicals<\/h3>/);
+  const section = (slug: string) => { const from = html.slice(html.indexOf(`<section id="${slug}"`)); return from.slice(0, from.indexOf("</section>")); };
+  assert.match(section("kenzo"), /SEMA Show in Las Vegas in 2015.*ASTM D3363/);
+  assert.match(section("arcane"), /developed with PETRONAS.*waste product of oil refining/);
+  // Eclipse has no maker's page: label facts only, no background paragraph.
+  assert.doesNotMatch(section("eclipse"), /partners-product-background/);
+  const steps = section("process");
+  assert.match(steps, /class="landing-section landing-wrap landing-stage partners-steps"/);
+  assert.deepEqual([...steps.matchAll(/<h3 class="landing-step-name">([^<]+)<\/h3>/g)].map((m) => m[1]), ["Prep", "Apply", "Cure"]);
+  assert.match(steps, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>03/);
 });
 
 test("partners: built from the landing's sections, header menu and footer reach both pages", () => {

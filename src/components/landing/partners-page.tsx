@@ -5,16 +5,17 @@ import { LandingHeader } from "./landing-header";
 import { LandingHeroAction } from "./landing-hero-action";
 import { LandingFooter } from "./landing-footer";
 import { LandingLifecycle } from "./landing-lifecycle";
-import { servicePage } from "./landing-pages";
+import { categoryHref } from "./landing-pages";
 import { bookingAction } from "./landing-model";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
-const COATING_SERVICE = servicePage("graphene-coating");
+const COATING_SERVICE = categoryHref("graphene-coating");
 const media = (slug: string) => `/media/partners/${slug}.webp`;
 
 // Copy from the owner's brief (2026-12-02). Eclipse has no supplied brief: only what its own label prints.
 // Owner 2026-12-03: these are the products the team applies in its services; Zeus does not sell them.
+// background: owner-approved research (2026-12-04) from IGL Coatings' own pages and press; no independent tests.
 export const PARTNER_COATINGS = [
   {
     slug: "kenzo", name: "Kenzo", brand: "IGL Coatings", photo: "kenzo-base", photoAlt: "Kenzo base bottle, graphene reinforced, by IGL Coatings",
@@ -30,6 +31,7 @@ export const PARTNER_COATINGS = [
       ["ITEX 2023", "Silver Medal"],
     ],
     certification: "GRAPHENE Verified Mark, issued by NanoVerify Malaysia under Malaysia's Ministry of Science, Technology and Innovation (MOSTI).",
+    background: "Kenzo first launched at the SEMA Show in Las Vegas in 2015. IGL Coatings added graphene to the formula in 2021, which raised its rated protection from 4 to 5 years. Its 10H hardness is measured with the standard pencil hardness test (ASTM D3363).",
   },
   {
     slug: "arcane", name: "Arcane", brand: "IGL Coatings", photo: "arcane", photoAlt: "Arcane Graphene bottle by IGL Coatings on its red box",
@@ -40,13 +42,27 @@ export const PARTNER_COATINGS = [
       ["Automechanika Dubai Awards 2025", "Highly Commended, Sustainable Product of the Year"],
     ],
     certification: null,
+    background: "Arcane uses Graphene Infinite, a graphene additive IGL Coatings developed with PETRONAS. The graphene is made from coke, a waste product of oil refining, which is why IGL calls the formula low-carbon.",
   },
   {
     slug: "eclipse", name: "Eclipse", brand: "Intergalactic Chemicals", photo: "eclipse", photoAlt: "Eclipse Graphene Coating bottle by Intergalactic Chemicals on its box",
     line: "A graphene coating. Its label states up to 7 years of protection.",
     specs: [["Type", "Graphene coating"], ["Protection", "Up to 7 years, as printed on the label"]],
-    awards: [], certification: null,
+    awards: [], certification: null, background: null,
   },
+] as const;
+
+// Research 2026-12-04: IGL Coatings' about pages; Intergalactic Chemicals has no official site, only its dealers' pages.
+const BRANDS = [
+  { origin: "Malaysia", name: "IGL Coatings", text: "A Malaysian maker of low-VOC ceramic coatings, used in more than 50 countries. Kenzo and Arcane are two of its graphene coatings." },
+  { origin: "Philippines", name: "Intergalactic Chemicals", text: "A Philippine car-care brand of detailing chemicals and coatings. Eclipse is its graphene coating." },
+] as const;
+
+// Kenzo's data sheet: base, buff, about 2 hours' cure, then top. Arcane is one layer.
+const STEPS = [
+  { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We wash the paint, then wipe every panel with a prep spray such as IGL's Strip to lift dust, polish residue, wax and oils." },
+  { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "We apply the coating panel by panel and buff it level. Kenzo goes on in two layers, a base and a top; Arcane is a single layer." },
+  { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Each layer cures before the next step. Kenzo's base cures for about 2 hours before its top layer goes on." },
 ] as const;
 
 const GALLERY = [
@@ -60,7 +76,7 @@ const GALLERY = [
   ["eclipse-box", "Eclipse Graphene Coating box with the bottle"],
 ] as const;
 
-// Built from the /preview/landing sections (hero, About frame, concern list, gallery, closing band, footer) so both pages read as one site.
+// Built from the /preview/landing sections (hero, About frame, concern list, workshop scene, gallery, closing band, footer) so both pages read as one site.
 export function PartnersPage() {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
@@ -107,6 +123,16 @@ export function PartnersPage() {
         </div>
       </section>
 
+      <section id="brands" className="landing-section partners-brands" aria-labelledby="partners-brands-title">
+        <div className="landing-wrap landing-section-heading"><div><p className="landing-eyebrow">The brands</p><h2 id="partners-brands-title">Who makes them<span className="landing-gold-dot">.</span></h2></div></div>
+        <div className="landing-wrap landing-concern-list">{BRANDS.map((b) => (
+          <article className="landing-concern" key={b.name}>
+            <h3><span>{b.origin}</span>{b.name}</h3>
+            <p>{b.text}</p>
+          </article>
+        ))}</div>
+      </section>
+
       <section id="coatings" className="landing-concerns" aria-labelledby="landing-concerns-title">
         <div className="landing-concerns-frame">
           <div className="landing-concerns-photo"><Image src={media("kenzo-trio-tall")} alt="Kenzo base, Strip and Kenzo top in front of the IGL Coatings box" width={1067} height={1600} sizes="100vw" /></div>
@@ -128,12 +154,33 @@ export function PartnersPage() {
           <p className="landing-eyebrow">{c.brand}</p>
           <h2 id={`partners-${c.slug}-title`}>{c.name}<span className="landing-gold-dot">.</span></h2>
           <p className="partners-product-lead">{c.line}</p>
+          {c.background && <p className="partners-product-background">{c.background}</p>}
           <dl className="partners-specs">{c.specs.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           {c.awards.length > 0 && <><h3 className="landing-eyebrow partners-awards-title">Awards</h3><ul className="partners-awards">{c.awards.map(([event, result]) => <li key={event + result}><Award aria-hidden="true" /><span><strong>{event}</strong><span>{result}</span></span></li>)}</ul></>}
           {c.certification && <p className="partners-cert"><BadgeCheck aria-hidden="true" /><span><strong>Certification.</strong> {c.certification}</span></p>}
           <a className="landing-text-link" href={COATING_SERVICE}>Applied in our graphene coating service<ArrowUpRight aria-hidden="true" /></a>
         </div>
       </section>)}
+
+      <section id="process" className="landing-section landing-wrap landing-stage partners-steps" aria-labelledby="partners-process-title">
+        <div className="landing-stage-viewport">
+          <div className="landing-section-heading">
+            <div><p className="landing-eyebrow">Our process</p><h2 id="partners-process-title">How we apply a coating</h2></div>
+            <p className="landing-muted">The same care for every coating we use.</p>
+          </div>
+          <div className="landing-stage-track"><ol className="landing-stage-names">{STEPS.map((step) => <li key={step.name} className="landing-step" data-step={step.name}>
+            <div className="landing-step-photo"><Image src={media(step.photo)} alt={step.alt} width={1600} height={1200} sizes="(min-width: 1024px) 100vw, (max-width: 767px) 100vw, 63vw" /></div>
+            <div className="landing-step-copy">
+              <h3 className="landing-step-name">{step.name}</h3>
+              <p className="landing-step-links">{step.text}</p>
+            </div>
+          </li>)}</ol></div>
+          <div className="landing-stage-progress" aria-hidden="true">
+            <span className="landing-stage-progress-line"><i /></span>
+            <span className="landing-stage-counter"><b data-workshop-shot>01</b><span>/</span>{String(STEPS.length).padStart(2, "0")}</span>
+          </div>
+        </div>
+      </section>
 
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">In the shop</p><h2 id="landing-gallery-title">What we use at the shop<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">The bottles, kits and prep sprays on our shelf, photographed at Zeus.</p></div>
