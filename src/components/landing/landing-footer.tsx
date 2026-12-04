@@ -1,8 +1,9 @@
 import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
 import { brandConfig } from "@/config/brand";
 import { bookingAction } from "./landing-model";
 
-// Shared by the landing and the about preview; base is the landing path when the footer sits on another page.
+// Shared by the landing, about and partners previews; base is the landing path when the footer sits on another page.
 export function LandingFooter({ base = "" }: { base?: string }) {
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`;
@@ -22,6 +23,7 @@ export function LandingFooter({ base = "" }: { base?: string }) {
           <li><a href={`${base}#services`}>Services and prices</a></li>
           <li><a href={`${base}#estimate`}>Get an estimate</a></li>
           <li><a href={`${base}#reviews`}>Reviews</a></li>
+          <li><Link href="/preview/partners">Partners</Link></li>
           <li><a href={`${base}#visit`}>Visit the shop</a></li>
         </ul>
       </nav>

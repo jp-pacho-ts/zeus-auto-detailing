@@ -91,6 +91,10 @@ test("top picks lead with promos (the discount as the hero) and never show a dis
   assert.match(calm, /<span class="landing-featured-tag" data-promo="false">Featured<\/span><\/div>/);
   assert.doesNotMatch(calm, /landing-featured-off|landing-featured-save|Promo price/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" })), /id="featured"/);
+  // An uploaded cover replaces the shop photo in the showroom.
+  const covered = page([{ ...service("plain", [offer("s", 50000)]), coverPhoto: { src: "/api/services/photos/c9", caption: "Cover", width: 1600, height: 1200 } } as ServicePackage]);
+  const pick = covered.slice(covered.indexOf('id="featured"'), covered.indexOf('id="about"'));
+  assert.match(pick, /alt="Cover"[^>]*src="[^"]*url=%2Fapi%2Fservices%2Fphotos%2Fc9/);
 });
 
 test("About lists only stated shop facts as spec lines, never unconfirmed hours", () => {
@@ -101,20 +105,20 @@ test("About lists only stated shop facts as spec lines, never unconfirmed hours"
   assert.doesNotMatch(about, /08:00|06:00|MON/, "the page asks visitors to confirm hours");
 });
 
-test("service cards open their coming-soon pages; only known pages resolve, never prototype keys", () => {
+test("service cards open their category on /preview/services; only known pages resolve, never prototype keys", () => {
   const html = renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" }));
   const care = html.slice(html.indexOf('id="care"'), html.indexOf('id="work"'));
-  for (const slug of ["wash", "detailing", "graphene-coating"]) assert.match(care, new RegExp(`class="landing-care-card" href="/preview/services/${slug}"`));
+  for (const kind of ["wash", "detailing", "graphene"]) assert.match(care, new RegExp(`class="landing-care-card" href="/preview/services#category-${kind}"`));
   // Selector panels: the first opens by default; the vertical spine title is decoration, the h3 is the real name.
   assert.equal(care.match(/data-active="true"/g)?.length, 1);
-  assert.match(care, /href="\/preview\/services\/wash" data-active="true"/);
+  assert.match(care, /href="\/preview\/services#category-wash" data-active="true"/);
   assert.match(care, /<span class="landing-care-spine" aria-hidden="true">Wash<\/span><div class="landing-care-content"><h3>Wash<\/h3>/);
   assert.equal(categoryPage("wash")?.title, "Wash");
   assert.equal(categoryPage("constructor"), undefined);
   assert.equal(categoryPage("__proto__"), undefined);
-  assert.equal(menuPage("partnership")?.title, "Partnership");
-  // About is a built page (/preview/about), not a coming-soon page.
+  // About and Partnership are built pages (/preview/about, /preview/partners), not coming-soon pages.
   assert.equal(menuPage("about"), undefined);
+  assert.equal(menuPage("partnership"), undefined);
   // Our work is a built page too (/preview/ourwork): one link, no /preview/work coming-soon page.
   assert.equal(menuPage("work"), undefined);
   assert.equal(menuPage("faq"), undefined);

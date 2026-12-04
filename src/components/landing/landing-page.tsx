@@ -15,7 +15,7 @@ import { LandingVisitMap } from "./landing-visit-map";
 import { LandingFeatured } from "./landing-featured";
 import { LandingCare } from "./landing-care";
 import { LandingFooter } from "./landing-footer";
-import { servicePage } from "./landing-pages";
+import { categoryHref } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
 import { LandingIntro } from "./landing-intro";
@@ -127,11 +127,11 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
           <p className="landing-muted landing-care-lede">From a routine wash to lasting paint protection, at our shop in Tacloban City.</p>
         </div>
         <LandingCare items={[
-          // LE 2026-11-20: each card opens its service page (a "coming soon" page for now).
-          { title: "Wash", text: "Routine cleaning for cars and motorcycles.", page: "wash", image: "basic-wash", cta: "Explore wash" },
-          { title: "Detailing", text: "A deeper clean for the interior and exterior.", page: "detailing", image: "exterior-detailing", cta: "Explore detailing" },
-          { title: "Graphene coating", text: "Added protection for your vehicle's paint.", page: "graphene-coating", image: "eclipse-graphene", cta: "Explore coatings" },
-        ].map((service) => ({ ...service, href: servicePage(service.page), photo: photo(service.image, "(max-width: 900px) 100vw, 62vw") }))} />
+          // Each card opens its category on /preview/services.
+          { title: "Wash", text: "Routine cleaning for cars and motorcycles.", page: "wash" as const, image: "basic-wash", cta: "Explore wash" },
+          { title: "Detailing", text: "A deeper clean for the interior and exterior.", page: "detailing" as const, image: "exterior-detailing", cta: "Explore detailing" },
+          { title: "Graphene coating", text: "Added protection for your vehicle's paint.", page: "graphene-coating" as const, image: "eclipse-graphene", cta: "Explore coatings" },
+        ].map((service) => ({ ...service, href: categoryHref(service.page), photo: photo(service.image, "(max-width: 900px) 100vw, 62vw") }))} />
       </section>
       <section id="work" className="landing-section landing-wrap landing-stage" aria-labelledby="landing-work-title">
         <div className="landing-stage-viewport">

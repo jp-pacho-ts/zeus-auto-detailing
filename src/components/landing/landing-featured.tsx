@@ -1,7 +1,7 @@
 import type { ServicePackage, VehicleCategory } from "@/types/catalog-contracts";
 import { bookingAction, money } from "./landing-model";
 import { bestDealPercent, bestSavingCentavos, featuredServices, serviceDeal } from "./landing-deals";
-import { landingPhoto } from "./landing-photos";
+import { landingPhoto, servicePhoto } from "./landing-photos";
 import { CATEGORY_LABEL, servicePage } from "./landing-pages";
 import { LandingShowroom, type ShowroomPick } from "./landing-showroom";
 
@@ -12,7 +12,8 @@ const CATEGORY_PHOTO = { WASH: "basic-wash", DETAILING: "exterior-detailing", GR
 // client component only presents it. No priced services, no section.
 export function LandingFeatured({ services, sizes }: { services: ServicePackage[]; sizes: VehicleCategory[] }) {
   const picks: ShowroomPick[] = featuredServices(services).map((service) => {
-    const photo = landingPhoto(service.slug) ?? landingPhoto(CATEGORY_PHOTO[service.category] ?? "");
+    // The admin's uploaded cover first, then the shop photo for the service or its category.
+    const photo = servicePhoto(service) ?? landingPhoto(CATEGORY_PHOTO[service.category] ?? "");
     const priced = sizes.flatMap((size) => {
       const offer = service.offers.find((o) => o.vehicleCategoryId === size.id);
       return offer?.state === "OFFERED" && offer.onlineBooking === "PRICED" ? [{ size, offer }] : [];
