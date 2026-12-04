@@ -17,7 +17,8 @@ export function mountTextChoreography(root: HTMLElement, desktop: boolean) {
       { yPercent: 0, rotationX: 0, x: 0, opacity: 1, stagger: desktop ? .085 : .035, duration: .65, ease: "power3.out", scrollTrigger: { trigger: heading, start: "top 94%", ...(desktop ? { end: "top 58%", scrub: .45 } : { once: true }) } });
     // Labels remain readable immediately when keyboard users enter the section.
     const section = heading.closest("section");
-    const reveal = () => { animation.scrollTrigger?.getTween()?.progress(1); animation.progress(1); };
+    // getTween() returns 0 (not undefined) without scrub, as on phones, so a truthiness check, not ?.
+    const reveal = () => { const tween = animation.scrollTrigger?.getTween(); if (tween) tween.progress(1); animation.progress(1); };
     section?.addEventListener("focusin", reveal);
     restores.push(() => { section?.removeEventListener("focusin", reveal); split.revert(); delete heading.dataset.textScene; if (label === null) heading.removeAttribute("aria-label"); else heading.setAttribute("aria-label", label); });
     if (index === 0) {
