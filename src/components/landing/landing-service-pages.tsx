@@ -49,7 +49,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">{children}</main>
-    <LandingFooter home="/preview/landing" />
+    <LandingFooter base="/preview/landing" />
     <ServicePagesMotion />
   </div>;
 }

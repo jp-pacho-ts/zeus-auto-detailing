@@ -2,11 +2,11 @@ import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { bookingAction } from "./landing-model";
 
-// home: "" on the main page (in-page anchors), "/preview/landing" on the service pages.
-export function LandingFooter({ home = "" }: { home?: string }) {
+// Shared by the landing and the about preview; base is the landing path when the footer sits on another page.
+export function LandingFooter({ base = "" }: { base?: string }) {
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
-  const booking = bookingAction();
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`;
+  const booking = bookingAction();
   return <footer id="site-footer" className="landing-footer landing-wrap">
     {/* LE 2026-11-20: four labelled columns, an oversized ZEUS signature and a quiet bottom line (no back-to-top). */}
     <div className="landing-footer-grid">
@@ -18,11 +18,11 @@ export function LandingFooter({ home = "" }: { home?: string }) {
       <nav aria-labelledby="landing-footer-explore">
         <h2 id="landing-footer-explore" className="landing-footer-heading">Explore</h2>
         <ul className="landing-footer-links">
-          <li><a href={`${home}#about`}>About</a></li>
-          <li><a href={`${home}#services`}>Services and prices</a></li>
-          <li><a href={`${home}#estimate`}>Get an estimate</a></li>
-          <li><a href={`${home}#reviews`}>Reviews</a></li>
-          <li><a href={`${home}#visit`}>Visit the shop</a></li>
+          <li><a href={`${base}#about`}>About</a></li>
+          <li><a href={`${base}#services`}>Services and prices</a></li>
+          <li><a href={`${base}#estimate`}>Get an estimate</a></li>
+          <li><a href={`${base}#reviews`}>Reviews</a></li>
+          <li><a href={`${base}#visit`}>Visit the shop</a></li>
         </ul>
       </nav>
       <div>

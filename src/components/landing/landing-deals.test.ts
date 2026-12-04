@@ -117,6 +117,10 @@ test("service cards open their category on /preview/services; only known pages r
   assert.equal(categoryPage("constructor"), undefined);
   assert.equal(categoryPage("__proto__"), undefined);
   assert.equal(menuPage("partnership")?.title, "Partnership");
+  // About is a built page (/preview/about), not a coming-soon page.
+  assert.equal(menuPage("about"), undefined);
+  // Our work is a built page too (/preview/ourwork): one link, no /preview/work coming-soon page.
+  assert.equal(menuPage("work"), undefined);
   assert.equal(menuPage("faq"), undefined);
   assert.equal(menuPage("products"), undefined);
   assert.equal(menuPage("landing"), undefined);
