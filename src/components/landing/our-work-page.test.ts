@@ -23,10 +23,13 @@ test("our work: step by step for every detailing service, catalog inclusions ver
   assert.match(steps, /<h2 id="landing-faq-title">Step by step, service by service<\/h2>/);
   for (const name of ["Wash: Basic, Signature and Premium", "Interior Detailing", "Exterior Detailing", "Engine Detailing", "Full Detailing", "Headlight Restoration", "Graphene coating: Eclipse, Arcane and Kenzo"]) assert.ok(steps.includes(`>${name}<`), name);
   // Catalog facts (prisma/catalog/manifest.json) stay word for word.
-  for (const fact of ["tire black", "Signature Wash adds a cabin sanitize", "Premium Wash adds a coat of wax", "5 stages of graphene-reinforced coating", "Acid rain removal", "Clay bar treatment", "Paint enhancement polish", "Basic interior cleaning"]) assert.ok(steps.includes(fact), fact);
+  for (const fact of ["tire black", "Signature Wash adds a cabin sanitize", "Premium Wash adds a coat of wax", "5 stages of graphene-reinforced coating", "acid rain removal", "clay bar treatment", "paint enhancement polish", "basic interior cleaning"]) assert.ok(steps.toLowerCase().includes(fact.toLowerCase()), fact);
   assert.equal(steps.match(/<ol>/g)?.length, 6);
-  // The shop has not confirmed cure times or whether Full Detailing covers the engine.
-  assert.doesNotMatch(steps, /\b\d+ (hours|days)\b|cure/i);
+  // Owner's graphene process (2026-12-04), word for word, each step a name and one line.
+  for (const step of ["Panel Preparation", "Graphene Coating Application", "Leveling and Buffing", "Final Inspection", "Curing"]) assert.ok(steps.includes(`<strong>${step}</strong>`), step);
+  assert.ok(steps.includes("Inspect all panels under detailing lights."));
+  // No cure-time figures (the owner defers to the manufacturer), and Full Detailing makes no engine claim.
+  assert.doesNotMatch(steps, /\b\d+ (hours?|days?)\b/i);
   assert.doesNotMatch(steps.slice(steps.indexOf(">Full Detailing<"), steps.indexOf(">Headlight Restoration<")), /engine/i);
 });
 

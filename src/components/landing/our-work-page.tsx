@@ -22,18 +22,58 @@ const STEPS = [
   { key: "coat", name: "Coat", photo: "eclipse-graphene", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings" },
 ] as const;
 
-// Step by step per service (owner-approved 2026-12-04). Wash tiers and the graphene list are the catalog's own inclusions
-// (prisma/catalog/manifest.json); the other steps are standard detailing practice the owner approved for publication.
-const list = (steps: string[]) => <ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol>;
+// Each step is a name and one line, the owner's format. Graphene steps are the owner's own process (2026-12-04), word for word;
+// wash tiers and graphene inclusions are the catalog's (prisma/catalog/manifest.json); the rest is standard practice the owner approved.
+const list = (steps: [string, string][]) => <ol>{steps.map(([name, text]) => <li key={name}><strong>{name}</strong>{text}</li>)}</ol>;
 const more = (page: string, label: string) => <p><a href={servicePage(page)}>{label}</a></p>;
 const SERVICE_STEPS = [
-  { question: "Wash: Basic, Signature and Premium", answer: <>{list(["Rinse off loose dirt and grit, roof first, before anything touches the paint.", "Hand wash with car shampoo, from the top down.", "Dry by hand with microfiber towels.", "Vacuum the seats, carpets and mats.", "Dress the tires with tire black."])}<p>Signature Wash adds a cabin sanitize. Premium Wash adds a coat of wax.</p>{more("wash", "Explore wash")}</> },
-  { question: "Interior Detailing", answer: <>{list(["Take out the mats and loose items, then vacuum everywhere, including the seat rails and gaps.", "Clean the dashboard, console, door panels and air vents.", "Shampoo the seats and carpets with a brush, then lift out the dirt and moisture.", "Clean the inside of the glass.", "Finish with a last vacuum and a dressing on the plastics."])}{more("detailing", "Explore detailing")}</> },
-  { question: "Exterior Detailing", answer: <>{list(["Wash the body, wheels and tires.", "Remove bonded dirt with an iron and tar remover, then a clay bar.", "Machine polish the paint to take out swirls and light scratches.", "Protect the paint with wax or sealant.", "Dress the tires and trim, and clean the glass."])}{more("detailing", "Explore detailing")}</> },
-  { question: "Engine Detailing", answer: <>{list(["Let the engine cool and cover the electrical parts.", "Apply a degreaser and work it in with brushes.", "Rinse at low pressure.", "Dry the bay, then dress the hoses and plastics."])}{more("detailing", "Explore detailing")}</> },
+  { question: "Wash: Basic, Signature and Premium", answer: <>{list([
+    ["Pre-rinse", "Rinse off loose dirt and grit, roof first, before anything touches the paint."],
+    ["Hand wash", "Wash with car shampoo from the top down."],
+    ["Drying", "Dry by hand with microfiber towels."],
+    ["Vacuum", "Vacuum the seats, carpets and mats."],
+    ["Tire dressing", "Dress the tires with tire black."],
+  ])}<p>Signature Wash adds a cabin sanitize. Premium Wash adds a coat of wax.</p>{more("wash", "Explore wash")}</> },
+  { question: "Interior Detailing", answer: <>{list([
+    ["Vehicle Inspection", "Check the cabin for stains, spills and worn surfaces."],
+    ["Dry Vacuum", "Take out the mats and loose items, then vacuum everywhere, including the seat rails and gaps."],
+    ["Surface Cleaning", "Clean the dashboard, console, door panels and air vents."],
+    ["Seats and Carpets", "Shampoo with a brush, then lift out the dirt and moisture."],
+    ["Glass", "Clean the inside of the windows."],
+    ["Final Touch", "A last vacuum and a dressing on the plastics."],
+  ])}{more("detailing", "Explore detailing")}</> },
+  { question: "Exterior Detailing", answer: <>{list([
+    ["Vehicle Inspection", "Inspect paint condition, scratches, swirl marks, and existing defects."],
+    ["Exterior Wash", "Pre-wash, foam wash, hand wash, and thoroughly rinse."],
+    ["Decontamination", "Apply iron remover, tar remover if needed, and clay bar treatment."],
+    ["Paint Correction", "Machine polish to remove imperfections and enhance gloss."],
+    ["Protection", "Protect the paint with wax or sealant."],
+    ["Final Details", "Dress the tires and trim, and clean the glass."],
+  ])}{more("detailing", "Explore detailing")}</> },
+  { question: "Engine Detailing", answer: <>{list([
+    ["Cool Down and Cover", "Let the engine cool and cover the electrical parts."],
+    ["Degreasing", "Apply a degreaser and work it in with brushes."],
+    ["Rinse", "Rinse at low pressure."],
+    ["Dry and Dress", "Dry the bay, then dress the hoses and plastics."],
+  ])}{more("detailing", "Explore detailing")}</> },
   { question: "Full Detailing", answer: <><p>Interior Detailing and Exterior Detailing together, so the car is done inside and out.</p>{more("detailing", "Explore detailing")}</> },
-  { question: "Headlight Restoration", answer: <>{list(["Clean the lens and tape off the paint around it.", "Wet sand with finer and finer grits to remove the yellowing.", "Polish the lens until it is clear.", "Seal it with a UV-protective coating."])}{more("detailing", "Explore detailing")}</> },
-  { question: "Graphene coating: Eclipse, Arcane and Kenzo", answer: <>{list(["Full exterior detailing.", "Premium paint decontamination and surface preparation.", "Acid rain removal.", "Clay bar treatment.", "Paint correction.", "Paint enhancement polish.", "A panel-prep spray, so the coating goes onto clean paint.", "5 stages of graphene-reinforced coating, applied by hand one panel at a time.", "Basic interior cleaning."])}{more("graphene-coating", "Explore coatings")}</> },
+  { question: "Headlight Restoration", answer: <>{list([
+    ["Preparation", "Clean the lens and tape off the paint around it."],
+    ["Wet Sanding", "Sand with finer and finer grits to remove the yellowing."],
+    ["Polishing", "Polish the lens until it is clear."],
+    ["UV Protection", "Seal it with a UV-protective coating."],
+  ])}{more("detailing", "Explore detailing")}</> },
+  { question: "Graphene coating: Eclipse, Arcane and Kenzo", answer: <>{list([
+    ["Vehicle Inspection", "Inspect paint condition, scratches, swirl marks, and existing defects."],
+    ["Exterior Wash", "Pre-wash, foam wash, hand wash, and thoroughly rinse."],
+    ["Decontamination", "Apply iron remover, tar remover if needed, and clay bar treatment."],
+    ["Paint Correction", "Machine polish to remove imperfections and enhance gloss."],
+    ["Panel Preparation", "Remove polishing oils and residue using approved panel prep."],
+    ["Graphene Coating Application", "Apply evenly using an applicator with overlapping horizontal and vertical passes."],
+    ["Leveling and Buffing", "Observe the correct flash time, wipe off excess coating, and check for high spots."],
+    ["Final Inspection", "Inspect all panels under detailing lights."],
+    ["Curing", "Keep the vehicle indoors and dry according to the manufacturer's curing instructions."],
+  ])}<p>Every package includes 5 stages of graphene-reinforced coating, acid rain removal, a paint enhancement polish and basic interior cleaning.</p>{more("graphene-coating", "Explore coatings")}</> },
 ];
 
 // What a customer gets: each line is something the website already does.
