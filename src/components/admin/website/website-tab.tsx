@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Scissors, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Scissors, Trash2, Upload } from "lucide-react";
 import {
-  MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_GALLERIES, SITE_SPOTS, spotSrc,
-  type SiteGallery, type SitePage, type SiteSpot,
+  MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_SPOTS, siteGallery, siteSpot, spotSrc,
+  type SiteGallery, type SiteSpot,
 } from "@/lib/site-media";
 import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
@@ -14,12 +14,12 @@ import { useKeptResource } from "../team/use-kept-resource";
 import { readBase64, shrinkPhoto } from "../image-tools";
 import { CropDialog, type Crop } from "./crop-dialog";
 import { captureFrame } from "./video-frame";
+import { WEBSITE_TABS, cardLabel, type WebsiteTab } from "./website-layout";
 
 // Website CMS (CEO 2026-12-05): the logo, photos, hero videos and galleries of the public pages. Every action saves at once and
 // goes live within a minute. Every photo can be replaced or cropped; Delete removes an upload and puts back the file the site
 // shipped with. Photos are shrunk and cropped in the browser; the
-// server checks and cleans every upload.
-const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", "Partners", "Services"];
+// server checks and cleans every upload. One tab per public page, its pictures grouped by section in page order (website-layout).
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 const API = "/api/admin/site-media";
 type ImageFormat = Exclude<SiteSpot["format"], "mp4">;
@@ -70,6 +70,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<(CropJob & { done: () => void }) | null>(null);
+  const [tabId, setTabId] = React.useState(WEBSITE_TABS[0].id);
   const data = resource.data;
 
   const askCrop = (j: CropJob) => new Promise<void>((done) => setJob({ ...j, done }));
@@ -201,39 +202,59 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const current = (key: string) => data.spots.find((s) => s.key === key)?.current ?? null;
   const items = (key: string) => data.galleries.find((g) => g.key === key)?.items ?? [];
   const actions = { busy, addPhoto, editCrop, reset, uploadVideo, savePoster, gallery };
+  const tab = WEBSITE_TABS.find((t) => t.id === tabId) ?? WEBSITE_TABS[0];
+  // Spots with an upload and galleries with photos: what the admin has changed on a tab.
+  const changed = (t: WebsiteTab) => t.sections.flatMap((sec) => sec.keys).filter((k) => current(k) || items(k).length).length;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Photos and videos on the public pages</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            The logo, page photos, hero videos and galleries. Changes go live within a minute. Photos up to 20 MB, videos MP4 (H.264) up
+            Pick a page, then change any picture on it. Changes go live within a minute. Photos up to 20 MB, videos MP4 (H.264) up
             to 50 MB. Location and camera details are removed.
           </p>
         </div>
         <p className="text-sm text-muted-foreground">Storage used: <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
       </div>
       {error && <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-400">{error}</p>}
-      {PAGES.map((page) => {
-        const spots = SITE_SPOTS.filter((s) => s.page === page);
-        const galleries = SITE_GALLERIES.filter((g) => g.page === page);
-        if (!spots.length && !galleries.length) return null;
-        return (
-          <section key={page} aria-labelledby={`site-${page}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h3 id={`site-${page}`} className="text-xs font-bold uppercase tracking-wider text-primary">{page}</h3>
-            <ul className="divide-y divide-border">
-              {spots.map((spot) => (
-                <li key={spot.key} className="py-3 first:pt-0 last:pb-0">
-                  {spot.kind === "VIDEO"
-                    ? <VideoRow spot={spot} current={current(spot.key)} posters={postersFor(spot.key, data)} actions={actions} />
-                    : <SpotRow spot={spot} current={current(spot.key)} actions={actions} />}
-                </li>
-              ))}
+      <div role="tablist" aria-label="Website pages" className="flex flex-wrap gap-2">
+        {WEBSITE_TABS.map((t) => {
+          const n = changed(t);
+          return (
+            <button key={t.id} id={`site-tab-${t.id}`} type="button" role="tab" aria-selected={t.id === tab.id} aria-controls="site-panel" onClick={() => setTabId(t.id)}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded border px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${t.id === tab.id ? "border-primary/60 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+              {t.label}
+              {n > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-foreground"><span className="sr-only">, changed: </span>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div id="site-panel" role="tabpanel" aria-labelledby={`site-tab-${tab.id}`} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-bold text-foreground">{tab.label}</h3>
+          <a href={tab.href} target="_blank" rel="noopener noreferrer" className={button}><ExternalLink className="h-4 w-4" aria-hidden="true" />View page</a>
+        </div>
+        {tab.sections.map((sec, n) => (
+          <section key={sec.title} aria-labelledby={`site-${tab.id}-${n}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <h4 id={`site-${tab.id}-${n}`} className="text-xs font-bold uppercase tracking-wider text-primary">{sec.title}</h4>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {sec.keys.map((key, i) => {
+                const g = siteGallery(key);
+                if (g) return <li key={key} className="col-span-full"><GalleryBlock gallery={g} items={items(key)} afterPhotos={i > 0} actions={actions} /></li>;
+                const spot = siteSpot(key)!;
+                return (
+                  <li key={key}>
+                    {spot.kind === "VIDEO"
+                      ? <VideoRow spot={spot} current={current(key)} posters={postersFor(key, data)} actions={actions} />
+                      : <SpotRow spot={spot} current={current(key)} actions={actions} />}
+                  </li>
+                );
+              })}
             </ul>
-            {galleries.map((g) => <GalleryBlock key={g.key} gallery={g} items={items(g.key)} actions={actions} />)}
           </section>
-        );
-      })}
+        ))}
+      </div>
       {job && (
         <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} guide={job.guide} initial={job.initial}
           onCancel={() => { job.done(); setJob(null); }}
@@ -280,17 +301,41 @@ function Thumb({ src, alt, png }: { src: string; alt: string; png?: boolean }) {
   );
 }
 
+// The picture at its shape on the website (desktop), at most 12rem tall; logos (free shape) in a wide box.
+function Preview({ aspect, png, children }: { aspect: number; png?: boolean; children: React.ReactNode }) {
+  return (
+    <div style={{ aspectRatio: String(aspect), width: `min(100%, ${(12 * aspect).toFixed(2)}rem)` }}
+      className={`overflow-hidden rounded border border-border ${png ? "bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:12px_12px]" : "bg-black"}`}>
+      {children}
+    </div>
+  );
+}
+
+function Status({ changed }: { changed: boolean }) {
+  return changed
+    ? <span className="shrink-0 rounded-full border border-primary/60 bg-primary/10 px-2 text-[11px] font-semibold leading-5 text-primary">Changed</span>
+    : <span className="shrink-0 rounded-full border border-border px-2 text-[11px] font-semibold leading-5 text-muted-foreground">Original</span>;
+}
+
+const card = "flex h-full flex-col gap-3 rounded border border-border p-3";
+
 function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSiteMediaCurrent | null; actions: Actions }) {
   const png = spot.format === "png";
   const spin = actions.busy === spot.key;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Thumb src={current?.src ?? spot.fallback} alt={`${spot.label}, current`} png={png} />
+    <div className={card}>
+      <Preview aspect={spot.aspect ?? 3} png={png}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the admin sees the stored file itself, not an optimizer copy */}
+        <img src={current?.src ?? spot.fallback} alt={`${spot.label}, current`} className={`h-full w-full ${png ? "object-contain" : "object-cover"}`} style={{ objectPosition: spot.position }} loading="lazy" />
+      </Preview>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">{spot.label}</p>
-        <p className="text-xs text-muted-foreground">{shape(spot)}{png ? ", PNG with transparency" : ""} · {current ? "Your upload" : "Shipped photo"}</p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-semibold text-foreground">{cardLabel(spot)}</p>
+          <Status changed={!!current} />
+        </div>
+        <p className="text-xs text-muted-foreground">{shape(spot)}{png ? ", PNG with transparency" : ""}</p>
       </div>
-      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+      <div className="flex flex-wrap gap-2">
         <FilePicker accept={PHOTO_TYPES} label="Replace" disabled={actions.busy !== null}
           icon={spin ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
           onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file, guideOf(spot))} />
@@ -326,16 +371,18 @@ function VideoRow({ spot, current, posters, actions }: { spot: SiteSpot; current
   const save = async () => { if (await actions.savePoster(spot, src, at)) setPosterOpen(false); };
   const posterNames = posters.map((p) => p.label.toLowerCase()).join(" and ");
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="h-[72px] w-28 shrink-0 overflow-hidden rounded border border-border bg-black">
-          <video key={src} src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${spot.label}, current`} />
+    <div className={card}>
+      <Preview aspect={spot.key.endsWith("-phone") ? 9 / 16 : 16 / 9}>
+        <video key={src} src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${spot.label}, current`} />
+      </Preview>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-semibold text-foreground">{cardLabel(spot)}</p>
+          <Status changed={!!current} />
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">{spot.label}</p>
-          <p className="text-xs text-muted-foreground">MP4 (H.264), up to 50 MB · {current ? "Your upload" : "Shipped video"}</p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+        <p className="text-xs text-muted-foreground">MP4 (H.264), up to 50 MB</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
           <FilePicker accept="video/mp4" label="Replace" disabled={actions.busy !== null}
             icon={share !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
             onFile={(file) => void upload(file)} />
@@ -349,7 +396,6 @@ function VideoRow({ spot, current, posters, actions }: { spot: SiteSpot; current
               <Trash2 className="h-4 w-4" aria-hidden="true" />Delete
             </button>
           )}
-        </div>
       </div>
       {share !== null && (
         <div role="status" className="text-xs text-muted-foreground">
@@ -379,16 +425,16 @@ function VideoRow({ spot, current, posters, actions }: { spot: SiteSpot; current
   );
 }
 
-function GalleryBlock({ gallery, items, actions }: { gallery: SiteGallery; items: AdminSiteMediaItem[]; actions: Actions }) {
+function GalleryBlock({ gallery, items, afterPhotos, actions }: { gallery: SiteGallery; items: AdminSiteMediaItem[]; afterPhotos: boolean; actions: Actions }) {
   const full = items.length >= MAX_GALLERY_ITEMS;
   return (
-    <div className="space-y-2 border-t border-border pt-3">
+    <div className="space-y-2 rounded border border-dashed border-border p-3">
       <p className="text-sm font-semibold text-foreground">
-        {gallery.label} <span className="text-xs font-normal text-muted-foreground">({items.length} of {MAX_GALLERY_ITEMS}, square)</span>
+        Photos you add <span className="text-xs font-normal text-muted-foreground">({items.length} of {MAX_GALLERY_ITEMS}, square)</span>
       </p>
-      {gallery.fixed.length ? (
-        <p className="text-xs text-muted-foreground">Gallery photos 1 to {gallery.fixed.length} above always show first; photos you add here show after them.</p>
-      ) : !items.length && <p className="text-xs text-muted-foreground">No gallery is shown on the page until you add a photo.</p>}
+      <p className="text-xs text-muted-foreground">
+        {afterPhotos ? "They show after the photos above." : items.length ? "They show in this order." : "No gallery is shown on the page until you add a photo."}
+      </p>
       <ol className="space-y-2">
         {items.map((item, i) => (
           <li key={item.id} className="flex flex-wrap items-end gap-3 rounded border border-border p-2">
