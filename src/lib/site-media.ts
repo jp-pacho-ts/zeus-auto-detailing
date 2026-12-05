@@ -3,7 +3,7 @@
 // one and the file named in `fallback` otherwise, so the pages never show an empty box.
 // aspect: the crop shape (width / height) the admin crops to, taken from the fallback file; null = free crop (logos) or none (videos).
 export type SpotKind = "IMAGE" | "VIDEO";
-export type SitePage = "All pages" | "Home" | "Landing" | "About" | "Our work" | "Partners";
+export type SitePage = "All pages" | "Home" | "Landing" | "About" | "Our work" | "Partners" | "Services";
 export type SiteSpot = {
   key: string;
   page: SitePage;
@@ -14,6 +14,8 @@ export type SiteSpot = {
   format: "webp" | "png" | "mp4";
   alt: string;
   posterOf?: string;
+  // A placed page photo: the shop photo (photo.<slug>) it starts from, whose file, alt text and focal point it shares until replaced.
+  photo?: string;
 };
 export type SiteGalleryItem = { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number };
 export type SiteGallery = { key: string; page: SitePage; label: string; aspect: number; fallback: readonly (readonly [src: string, alt: string])[] };
@@ -32,7 +34,7 @@ const video = (key: string, page: SitePage, label: string, fallback: string): Si
 const poster = (key: string, page: SitePage, label: string, fallback: string, posterOf: string): SiteSpot =>
   ({ ...image(key, page, label, fallback, 16 / 9, ""), posterOf });
 
-const PHOTO_NOTE = "also on About, Our work and service cards without their own cover";
+const PHOTO_NOTE = "service cards without their own cover, the Services pages and coming-soon pages";
 const LANDING_PHOTO_SPOTS: [slug: string, file: string, label: string, alt: string][] = [
   ["basic-wash", "basic-wash", "Basic wash photo", "Zeus detailer drying a blue sedan's roof with a microfiber towel"],
   ["signature-wash", "signature-wash", "Signature wash photo", "Gloved hand drying a blue sedan beside the tail light"],
@@ -41,6 +43,44 @@ const LANDING_PHOTO_SPOTS: [slug: string, file: string, label: string, alt: stri
   ["eclipse-graphene", "eclipse", "Eclipse graphene photo", "Detailer applying coating to a white pickup's hood with an applicator block"],
   ["arcane-graphene", "arcane", "Arcane graphene photo", "Gloved detailer wiping coating across a white pickup's hood"],
   ["kenzo-graphene", "kenzo", "Kenzo graphene photo", "Kenzo coating kit: base and top bottles, Strip panel-prep spray, applicator and card"],
+];
+// CEO 2026-12-06: every picture on About, Our work and Landing is its own spot under its page, so a change to one place does not
+// change another. Each starts as the shop photo shown there before.
+const PAGE_PHOTOS: [key: string, page: SitePage, label: string, photo: string][] = [
+  ["menu.about", "All pages", "Menu photo: About link", "full-detailing"],
+  ["menu.services", "All pages", "Menu photo: Services link", "signature-wash"],
+  ["menu.ourwork", "All pages", "Menu photo: Our work link", "exterior-detailing"],
+  ["menu.partners", "All pages", "Menu photo: Partnership link", "kenzo-graphene"],
+  ["landing.about", "Landing", "About section photo", "full-detailing"],
+  ["landing.concerns", "Landing", "Concerns section photo", "signature-wash"],
+  ["landing.care-wash", "Landing", "Care section: Wash photo", "basic-wash"],
+  ["landing.care-detailing", "Landing", "Care section: Detailing photo", "exterior-detailing"],
+  ["landing.care-graphene", "Landing", "Care section: Graphene coating photo", "eclipse-graphene"],
+  ["landing.work-wash", "Landing", "Workshop section: Wash photo", "signature-wash"],
+  ["landing.work-detailing", "Landing", "Workshop section: Detailing photo", "exterior-detailing"],
+  ["landing.work-graphene", "Landing", "Workshop section: Graphene photo", "arcane-graphene"],
+  ["landing.review-1", "Landing", "Reviews: first photo", "basic-wash"],
+  ["landing.review-2", "Landing", "Reviews: second photo", "exterior-detailing"],
+  ["landing.review-3", "Landing", "Reviews: third photo", "eclipse-graphene"],
+  ["landing.review-4", "Landing", "Reviews: fourth photo", "signature-wash"],
+  ["landing.prices", "Landing", "Prices section photo", "arcane-graphene"],
+  ["landing.coatings", "Landing", "Coatings banner", "eclipse-graphene"],
+  ["landing.gallery-1", "Landing", "Gallery: first photo", "signature-wash"],
+  ["landing.gallery-2", "Landing", "Gallery: second photo", "eclipse-graphene"],
+  ["landing.band", "Landing", "Book your visit banner", "full-detailing"],
+  ["about.hero", "About", "Hero banner", "full-detailing"],
+  ["about.about", "About", "About section photo", "exterior-detailing"],
+  ["about.services", "About", "Services section photo", "signature-wash"],
+  ["about.gallery-1", "About", "Gallery: first photo", "arcane-graphene"],
+  ["about.gallery-2", "About", "Gallery: second photo", "basic-wash"],
+  ["about.band", "About", "Book your visit banner", "eclipse-graphene"],
+  ["ourwork.hero", "Our work", "Hero banner", "full-detailing"],
+  ["ourwork.step-wash", "Our work", "How we work: Wash photo", "signature-wash"],
+  ["ourwork.step-polish", "Our work", "How we work: Polish photo", "exterior-detailing"],
+  ["ourwork.step-prep", "Our work", "How we work: Prep photo", "kenzo-graphene"],
+  ["ourwork.step-coat", "Our work", "How we work: Coat photo", "eclipse-graphene"],
+  ["ourwork.promise", "Our work", "Promise section photo", "basic-wash"],
+  ["ourwork.band", "Our work", "Book your visit banner", "arcane-graphene"],
 ];
 const TALL = 1067 / 1600, WIDE = 1600 / 1067;
 const PARTNER_SPOTS: [name: string, label: string, aspect: number][] = [
@@ -68,7 +108,11 @@ export const SITE_SPOTS: readonly SiteSpot[] = [
   video("landing.hero.video-phone", "Landing", "Hero video (phones)", "/media/landing-hero/zeus-cut-720.mp4"),
   poster("landing.hero.poster", "Landing", "Hero poster", "/media/home/hero-poster.jpg", "landing.hero.video"),
   poster("landing.hero.poster-phone", "Landing", "Hero poster (phones)", "/media/home/hero-poster-720.jpg", "landing.hero.video-phone"),
-  ...LANDING_PHOTO_SPOTS.map(([slug, file, label, alt]) => image(`photo.${slug}`, "Landing", `${label} (${PHOTO_NOTE})`, `/media/landing/${file}.webp`, 4 / 3, alt)),
+  ...LANDING_PHOTO_SPOTS.map(([slug, file, label, alt]) => image(`photo.${slug}`, "Services", `${label} (${PHOTO_NOTE})`, `/media/landing/${file}.webp`, 4 / 3, alt)),
+  ...PAGE_PHOTOS.map(([key, page, label, photo]): SiteSpot => {
+    const [, file, , alt] = LANDING_PHOTO_SPOTS.find(([slug]) => slug === photo)!;
+    return { ...image(key, page, label, `/media/landing/${file}.webp`, 4 / 3, alt), photo };
+  }),
   ...PARTNER_SPOTS.map(([name, label, aspect]) => image(`partners.${name}`, "Partners", label, `/media/partners/${name}.webp`, aspect, "")),
 ];
 

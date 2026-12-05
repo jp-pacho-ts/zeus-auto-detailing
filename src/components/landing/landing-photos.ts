@@ -1,5 +1,5 @@
 import type { ServicePackage } from "@/types/catalog-contracts";
-import { spotSrc } from "@/lib/site-media";
+import { siteSpot, spotSrc } from "@/lib/site-media";
 
 // Shop photos for the service cards (P1-88 17.13, UI/UX rulings on the CEO picks, 2026-11-16).
 // One photo per service it shows. Services without an entry use a compact price row.
@@ -21,6 +21,13 @@ export const LANDING_PHOTOS: Record<string, LandingPhoto> = {
 
 // Own keys only: a staff-set slug such as "constructor" or "__proto__" must not resolve to an Object prototype member.
 export const landingPhoto = (slug: string) => Object.hasOwn(LANDING_PHOTOS, slug) ? LANDING_PHOTOS[slug] : undefined;
+
+// A photo placed on one page (a spot of its own, e.g. "about.hero"): the shop photo's alt and focal point at the spot's own URL.
+export const pagePhoto = (key: string): LandingPhoto => {
+  const spot = siteSpot(key);
+  if (!spot?.photo) throw new Error(`Unknown page photo ${key}`);
+  return { ...LANDING_PHOTOS[spot.photo], src: spotSrc(key) };
+};
 
 // A service card's photo: the admin-uploaded cover wins (its caption is the alt text, else the service name), then the shop photo above.
 export const servicePhoto = (service: Pick<ServicePackage, "slug" | "name" | "coverPhoto">): LandingPhoto | undefined =>

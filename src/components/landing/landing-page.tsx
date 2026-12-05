@@ -16,7 +16,7 @@ import { LandingFeatured } from "./landing-featured";
 import { LandingCare } from "./landing-care";
 import { LandingFooter } from "./landing-footer";
 import { categoryHref } from "./landing-pages";
-import { landingPhoto } from "./landing-photos";
+import { pagePhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
 import { LandingIntro } from "./landing-intro";
 import { HOME_INTRO_PREPAINT, HOME_INTRO_PREPAINT_ID } from "@/components/home/home-intro-prepaint";
@@ -24,9 +24,9 @@ import "./landing.css";
 
 // Each care category uses its own approved work photo; these are alternatives, not a fixed process.
 const STAGES = [
-  { category: "WASH", name: "Wash", photo: "signature-wash" },
-  { category: "DETAILING", name: "Detailing", photo: "exterior-detailing" },
-  { category: "GRAPHENE", name: "Graphene", photo: "arcane-graphene" },
+  { category: "WASH", name: "Wash", photo: "landing.work-wash" },
+  { category: "DETAILING", name: "Detailing", photo: "landing.work-detailing" },
+  { category: "GRAPHENE", name: "Graphene", photo: "landing.work-graphene" },
 ] as const;
 
 // Contact and pricing facts come from brandConfig and the current catalog.
@@ -39,7 +39,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`;
   const pausedLine = "Online booking is paused. Call or message us to book.";
   const unknownLine = <>We could not check online booking just now. <a href={tel}>Call the shop</a></>;
-  const photo = (slug: string, sizes: string) => { const p = landingPhoto(slug)!; return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} style={p.position ? { objectPosition: p.position } : undefined} />; };
+  const photo = (key: string, sizes: string) => { const p = pagePhoto(key); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} style={p.position ? { objectPosition: p.position } : undefined} />; };
   // FAQ 1 to 8 (strategy 9.2): an item ships only when its answer is a fact the page holds.
   const multiDayCoating = !!display?.services.some((s) => s.category === "GRAPHENE" && s.offers.some((o) => o.duration.kind === "MULTI_DAY"));
   const motorcycles = !!display?.vehicleCategories.some((s) => s.code === "MOTOR");
@@ -81,7 +81,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
       {display && <LandingFeatured services={display.services} sizes={display.vehicleCategories} />}
       <section id="about" className="landing-about" aria-labelledby="landing-about-title" tabIndex={-1}>
         <div className="landing-about-frame">
-          <div className="landing-about-photo">{photo("full-detailing", "100vw")}</div>
+          <div className="landing-about-photo">{photo("landing.about", "100vw")}</div>
           <div className="landing-wrap landing-about-heading">
             <p className="landing-eyebrow">About Zeus</p>
             <h2 id="landing-about-title">Professional care for your vehicle<span className="landing-gold-dot">.</span></h2>
@@ -103,7 +103,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
       </section>
       <section id="concerns" className="landing-concerns" aria-labelledby="landing-concerns-title">
         <div className="landing-concerns-frame">
-          <div className="landing-concerns-photo">{photo("signature-wash", "100vw")}</div>
+          <div className="landing-concerns-photo">{photo("landing.concerns", "100vw")}</div>
           <div className="landing-wrap landing-concerns-heading">
             <h2 id="landing-concerns-title">Everyday use leaves its mark<span className="landing-gold-dot">.</span></h2>
           </div>
@@ -128,9 +128,9 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
         </div>
         <LandingCare items={[
           // Each card opens its category on /preview/services.
-          { title: "Wash", text: "Routine cleaning for cars and motorcycles.", page: "wash" as const, image: "basic-wash", cta: "Explore wash" },
-          { title: "Detailing", text: "A deeper clean for the interior and exterior.", page: "detailing" as const, image: "exterior-detailing", cta: "Explore detailing" },
-          { title: "Graphene coating", text: "Added protection for your vehicle's paint.", page: "graphene-coating" as const, image: "eclipse-graphene", cta: "Explore coatings" },
+          { title: "Wash", text: "Routine cleaning for cars and motorcycles.", page: "wash" as const, image: "landing.care-wash", cta: "Explore wash" },
+          { title: "Detailing", text: "A deeper clean for the interior and exterior.", page: "detailing" as const, image: "landing.care-detailing", cta: "Explore detailing" },
+          { title: "Graphene coating", text: "Added protection for your vehicle's paint.", page: "graphene-coating" as const, image: "landing.care-graphene", cta: "Explore coatings" },
         ].map((service) => ({ ...service, href: categoryHref(service.page), photo: photo(service.image, "(max-width: 900px) 100vw, 62vw") }))} />
       </section>
       <section id="work" className="landing-section landing-wrap landing-stage" aria-labelledby="landing-work-title">
@@ -161,7 +161,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
       <LandingReviews />
       {display ? <LandingServices catalog={display} phone={phone} messenger={brandConfig.facebookMessengerUrl} status={status} /> : <>
         <section id="services" className="landing-price-preview" aria-labelledby="landing-price-preview-title">
-          <div className="landing-price-preview-photo">{photo("arcane-graphene", "(max-width: 767px) 100vw, 66vw")}</div>
+          <div className="landing-price-preview-photo">{photo("landing.prices", "(max-width: 767px) 100vw, 66vw")}</div>
           <div className="landing-wrap landing-price-preview-copy">
             <h2 id="landing-price-preview-title">Services and prices<span className="landing-gold-dot">.</span></h2>
             <div id="estimate" className="landing-price-preview-estimate">
@@ -178,7 +178,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
       </>}
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">A closer look</p><h2 id="landing-gallery-title">The details tell the story<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">A glimpse of our process, from the final wipe to the care beneath a coating.</p></div>
-        <div className="landing-gallery-grid"><figure>{photo("signature-wash", "(max-width: 767px) 100vw, 60vw")}<figcaption>The finishing touch <span>Signature wash</span></figcaption></figure><figure>{photo("eclipse-graphene", "(max-width: 767px) 100vw, 40vw")}<figcaption>Beyond the shine <span>Coating application</span></figcaption></figure></div><div className="landing-gallery-slots"><p>Finished-results gallery <span>Gallery photos will appear here.</span></p></div>
+        <div className="landing-gallery-grid"><figure>{photo("landing.gallery-1", "(max-width: 767px) 100vw, 60vw")}<figcaption>The finishing touch <span>Signature wash</span></figcaption></figure><figure>{photo("landing.gallery-2", "(max-width: 767px) 100vw, 40vw")}<figcaption>Beyond the shine <span>Coating application</span></figcaption></figure></div><div className="landing-gallery-slots"><p>Finished-results gallery <span>Gallery photos will appear here.</span></p></div>
       </section>
       <LandingFaq items={faq} />
       <section id="visit" className="landing-section landing-wrap landing-ground-muted landing-visit" aria-labelledby="landing-visit-title">
@@ -220,7 +220,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
           <div className="landing-band-media">
             {/* Keep the approved workshop image available in the static page. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={landingPhoto("full-detailing")!.src} alt="Detailer machine-polishing the hood of a white pickup" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={pagePhoto("landing.band").src} alt="Detailer machine-polishing the hood of a white pickup" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

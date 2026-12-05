@@ -18,7 +18,7 @@ import { captureFrame } from "./video-frame";
 // Website CMS (CEO 2026-12-05): the logo, photos, hero videos and galleries of the public pages. Every action saves at once and
 // goes live within a minute. Reset puts back the file the site shipped with. Photos are shrunk and cropped in the browser; the
 // server checks and cleans every upload.
-const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", "Partners"];
+const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", "Partners", "Services"];
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 const API = "/api/admin/site-media";
 type ImageFormat = Exclude<SiteSpot["format"], "mp4">;

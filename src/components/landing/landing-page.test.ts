@@ -64,7 +64,7 @@ test("booking states reach every pill and card arrow; PAUSED arrows call the sho
 test("no JS: toggles remain disabled until hydration and the closing workshop image is visible without doors", () => {
   const html = page("OPEN");
   assert.match(html, /<button type="button" class="landing-toggle" aria-pressed="false" disabled="">/);
-  assert.match(html, /class="landing-band-media"><img src="\/api\/site-media\/spot\/photo\.full-detailing"/);
+  assert.match(html, /class="landing-band-media"><img src="\/api\/site-media\/spot\/landing\.band"/);
   assert.match(html, /alt="Detailer machine-polishing the hood of a white pickup"/);
   assert.doesNotMatch(html, /class="landing-door/);
 });

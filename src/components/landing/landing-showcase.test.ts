@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { siteSpot } from "@/lib/site-media";
 import type { BookingCatalog, ServicePackage } from "@/types/catalog-contracts";
 require.extensions[".css"] = () => {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -32,7 +33,8 @@ test("What we do: the process stage names each category, links its catalog servi
   assert.match(work, /href="#services-WASH"[^>]*>See wash prices</);
   assert.match(work, /href="#services-GRAPHENE"[^>]*>See graphene prices</);
   // Wash = signature-wash, Detailing = exterior-detailing, Graphene = arcane (identity 5.3); never the coatings photo.
-  const photos = [...work.matchAll(/url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.([a-z-]+)/g)].map((m) => m[1]);
+  // Each stage photo is its own CMS spot (CEO 2026-12-06), starting as the approved photo.
+  const photos = [...work.matchAll(/url=%2Fapi%2Fsite-media%2Fspot%2F(landing\.[a-z-]+)/g)].map((m) => siteSpot(m[1])?.photo);
   assert.deepEqual([...new Set(photos)], ["signature-wash", "exterior-detailing", "arcane-graphene"]);
   assert.doesNotMatch(work, /\b0?[123]\.|<ol/, "no numbering: the work is not a fixed sequence");
 });
@@ -42,7 +44,8 @@ test("Coatings: package panels show prices, shared inclusions appear once, and t
   const title = /<h2[^>]*aria-label="Coatings and films"[^>]*><span class="landing-bleed-line" aria-hidden="true"><span class="landing-bleed-text">Coatings<\/span><\/span> <span class="landing-bleed-line" aria-hidden="true"><span class="landing-bleed-text">and films/;
   assert.match(coatings, title);
   assert.match(section(page("OPEN", null), "coatings"), title, "the title renders without the catalog");
-  assert.match(coatings, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.eclipse-graphene/);
+  assert.match(coatings, /url=%2Fapi%2Fsite-media%2Fspot%2Flanding\.coatings/);
+  assert.equal(siteSpot("landing.coatings")?.photo, "eclipse-graphene");
   assert.doesNotMatch(coatings, /landing-coating-edge/, "the edge frame that drew the black strip is gone");
   assert.match(coatings, /<h3[^>]*>Compare graphene packages<\/h3>/);
   assert.match(coatings, /<select id="landing-compare-size"/);

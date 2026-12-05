@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { siteSpot } from "@/lib/site-media";
 require.extensions[".css"] = () => {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { LandingPage } = require("./landing-page") as typeof import("./landing-page");
@@ -20,10 +21,12 @@ test("cinematic flow uses approved process photos and a distinct meaningful clos
   const markup = html();
   // P1-90: the "What we do" stage replaced the P1-89 process pair; the same approved work photos lead it.
   assert.match(markup, /id="work"/);
-  assert.match(markup, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.exterior-detailing/);
-  assert.match(markup, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.signature-wash/);
+  // Each place is its own CMS spot (CEO 2026-12-06) that starts as the approved photo.
+  assert.match(markup, /url=%2Fapi%2Fsite-media%2Fspot%2Flanding\.work-detailing/);
+  assert.match(markup, /url=%2Fapi%2Fsite-media%2Fspot%2Flanding\.work-wash/);
+  assert.deepEqual(["landing.work-detailing", "landing.work-wash", "landing.band"].map((key) => siteSpot(key)?.photo), ["exterior-detailing", "signature-wash", "full-detailing"]);
   const band = markup.slice(markup.indexOf('class="landing-band"'));
-  assert.match(band, /\/api\/site-media\/spot\/photo\.full-detailing/);
+  assert.match(band, /\/api\/site-media\/spot\/landing\.band/);
   assert.match(band, /alt="Detailer machine-polishing the hood of a white pickup"/);
   assert.doesNotMatch(band, /hero-poster|hero\.poster|DSC00698/);
 });
