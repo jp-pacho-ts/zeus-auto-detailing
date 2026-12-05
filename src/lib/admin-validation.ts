@@ -7,7 +7,7 @@ import { MAX_STOCK, pesosToCentavos } from "./supplies";
 import { expensePesosToCentavos, isReservedCategoryName } from "./expenses";
 import { LocalDateSchema } from "./validation";
 import { MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
-import { MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, siteGallery, siteSpot } from "./site-media";
+import { MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, siteGallery, siteSpot } from "./site-media";
 
 const Id = z
   .string()
@@ -536,6 +536,11 @@ export const SiteImageUploadSchema = z.object({
   caption: siteText(MAX_CAPTION, "caption").default(null),
 }).strict().refine((v) => !(v.original && v.copyOriginalFrom), { path: ["original"], message: "Send the original photo once." });
 export const SiteMediaMetaSchema = z.object({ alt: siteText(MAX_ALT, "description"), caption: siteText(MAX_CAPTION, "caption") }).strict();
+export const SiteVideoStartSchema = z.object({
+  slot: z.string().refine((s) => siteSpot(s)?.kind === "VIDEO", "Choose a spot that takes a video."),
+  byteSize: z.number().int().min(1, "Choose a video.").max(MAX_VIDEO_BYTES, "Use a video of 50 MB or less."),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/, "Choose the video again."),
+}).strict();
 export const SiteGalleryOrderSchema = z.object({ ids: z.array(Id).max(MAX_GALLERY_ITEMS) }).strict();
 
 export const ServiceUpdateSchema = z

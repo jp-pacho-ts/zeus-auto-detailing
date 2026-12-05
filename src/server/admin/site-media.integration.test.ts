@@ -2,11 +2,13 @@
 // against real PostgreSQL. Own sibling database (<T007 name>_sitemediaadmin); nothing is dropped. Without T007_TEST_DATABASE_URL
 // the tests skip.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import { createAndMigrate, provisionRuntimeRole, runtimeRoleUrl, siblingDatabaseUrl } from "../catalog-db.fixture";
 import { jpeg, png, riff, vp8l } from "../deposit-image.fixture";
+import { LOCATION, ascii, mp4 } from "../mp4.fixture";
+import { MAX_VIDEO_BYTES, VIDEO_PART_BYTES } from "@/lib/site-media";
 import type { AdminServiceError } from "./errors";
 import type { StaffActor } from "./context";
 
@@ -118,4 +120,50 @@ test("A7 an unknown slot or a video spot is a validation error", { skip }, async
     await refused(save({ slot, image: b64(webp()) }), "VALIDATION_ERROR", slot, "slot");
   }
   await refused(save({ slot: "photo.basic-wash", image: "not base64!" }), "VALIDATION_ERROR", "bad base64", "image");
+});
+
+// Videos: started with their size and hash, sent in 4 MiB parts, checked and cleaned on finish.
+const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+async function upload(slot: string, file: Buffer, hash = sha(file)) {
+  const { id, partBytes } = await s.startSiteVideo(ADMIN, { slot, byteSize: file.length, contentHash: hash }, opts());
+  assert.equal(partBytes, VIDEO_PART_BYTES);
+  for (let n = 0; n * partBytes < file.length; n++) await s.putSiteVideoPart(ADMIN, id, n, file.subarray(n * partBytes, (n + 1) * partBytes), opts());
+  return id;
+}
+
+test("V1 three parts and finish publish a playable spot whose location box is zeroed", { skip }, async () => {
+  const file = mp4({ withLocation: true, mdat: Buffer.alloc(9 * 1024 * 1024, 7) });
+  const started = await upload("home.hero.video", file);
+  const { id } = await s.finishSiteVideo(ADMIN, started, opts());
+  const stored = await parts(id, "MAIN");
+  assert.equal(stored.length, file.length, "cleaning keeps every offset");
+  assert.equal(stored.includes(ascii(LOCATION)), false, "the coordinates are gone");
+  assert.equal((await read.readSpotMeta("home.hero.video", opts()))?.id, id, "published and the spot cache dropped");
+  assert.equal(await db.siteMedia.count({ where: { slot: "home.hero.video", ready: false } }), 0, "no pending upload is left behind");
+});
+
+test("V2 a retried part replaces itself", { skip }, async () => {
+  const file = mp4({ codec: "avc3" });
+  const started = await upload("landing.hero.video", file);
+  await s.putSiteVideoPart(ADMIN, started, 0, Buffer.alloc(file.length, 1), opts());
+  await s.putSiteVideoPart(ADMIN, started, 0, file, opts());
+  const { id } = await s.finishSiteVideo(ADMIN, started, opts());
+  assert.deepEqual(await parts(id, "MAIN"), file);
+});
+
+test("V3 a wrong hash or an HEVC file fails finish and stays unpublished", { skip }, async () => {
+  const bad = await upload("home.hero.video-phone", mp4(), sha(Buffer.from("something else")));
+  await refused(s.finishSiteVideo(ADMIN, bad, opts()), "VALIDATION_ERROR", "wrong hash", "video");
+  const hevc = await upload("home.hero.video-phone", mp4({ codec: "hvc1" }));
+  await refused(s.finishSiteVideo(ADMIN, hevc, opts()), "VALIDATION_ERROR", "hevc", "video");
+  assert.equal(await db.siteMedia.count({ where: { slot: "home.hero.video-phone", ready: true } }), 0);
+  await refused(s.finishSiteVideo(STAFF, hevc, opts()), "FORBIDDEN", "staff finish");
+});
+
+test("V4 a part over 4 MB or a start over 50 MB is refused", { skip }, async () => {
+  await refused(s.startSiteVideo(ADMIN, { slot: "home.hero.video", byteSize: MAX_VIDEO_BYTES + 1, contentHash: sha(Buffer.from("x")) }, opts()), "VALIDATION_ERROR", "over 50 MB", "byteSize");
+  await refused(s.startSiteVideo(ADMIN, { slot: "photo.basic-wash", byteSize: 10, contentHash: sha(Buffer.from("x")) }, opts()), "VALIDATION_ERROR", "image spot", "slot");
+  const { id } = await s.startSiteVideo(ADMIN, { slot: "home.hero.video", byteSize: VIDEO_PART_BYTES + 10, contentHash: sha(Buffer.from("x")) }, opts());
+  await refused(s.putSiteVideoPart(ADMIN, id, 0, Buffer.alloc(VIDEO_PART_BYTES + 1), opts()), "VALIDATION_ERROR", "part over 4 MB");
+  await refused(s.putSiteVideoPart(ADMIN, id, 13, Buffer.alloc(1), opts()), "VALIDATION_ERROR", "part number");
 });
