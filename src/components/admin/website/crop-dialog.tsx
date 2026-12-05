@@ -3,7 +3,7 @@ import { Loader2, Minus, Plus } from "lucide-react";
 import type { SiteSpot } from "@/lib/site-media";
 import type { AdminSiteMediaCrop } from "@/types/admin-contracts";
 import { MAX_PHOTO_BYTES } from "../image-tools";
-import { cropOutputType, cropSource, outputSize } from "./crop-math";
+import { cropOutputType, cropSource, outputSize, phoneGuide } from "./crop-math";
 
 export type Crop = AdminSiteMediaCrop;
 type View = { zoom: number; cx: number; cy: number };
@@ -11,12 +11,15 @@ const MAX_ZOOM = 5;
 const BOX = 800; // the preview canvas's longest side, in canvas pixels
 
 // Crop one photo to its spot's shape. The preview shows exactly what will be saved: drag it (or use the arrow keys) to move the
-// photo inside the frame, and the slider (or + and -) to zoom. Logos keep their transparency (checkerboard behind).
-export function CropDialog({ title, source, aspect, format, initial, onCancel, onSave }: {
+// photo inside the frame, and the slider (or + and -) to zoom. Logos keep their transparency (checkerboard behind). The frame is
+// the picture's desktop shape on the website; `guide` (its phone shape and CSS focal point) marks with a dotted box the part a
+// phone shows (preview only, never saved).
+export function CropDialog({ title, source, aspect, format, guide, initial, onCancel, onSave }: {
   title: string;
   source: Blob;
   aspect: number | null;
   format: Exclude<SiteSpot["format"], "mp4">;
+  guide?: { aspect: number; position?: string };
   initial?: Crop | null;
   onCancel: () => void;
   onSave: (result: { image: Blob; crop: Crop }) => Promise<void>;
@@ -62,6 +65,19 @@ export function CropDialog({ title, source, aspect, format, initial, onCancel, o
     if (!node || !ctx || !bitmap || !frame || !preview) return;
     ctx.clearRect(0, 0, node.width, node.height);
     ctx.drawImage(bitmap, frame.sx, frame.sy, frame.sw, frame.sh, 0, 0, preview.w, preview.h);
+    if (!guide) return;
+    const g = phoneGuide(preview, guide.aspect, guide.position);
+    ctx.save();
+    ctx.fillStyle = "rgb(0 0 0 / 0.35)"; // what only computers show, dimmed
+    ctx.beginPath();
+    ctx.rect(0, 0, preview.w, preview.h);
+    ctx.rect(g.x, g.y, g.w, g.h);
+    ctx.fill("evenodd");
+    ctx.setLineDash([10, 6]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#fff";
+    ctx.strokeRect(g.x + 1.5, g.y + 1.5, g.w - 3, g.h - 3);
+    ctx.restore();
   });
 
   const move = (dx: number, dy: number) => setView((v) => (v && frame ? settle({ ...v, cx: v.cx + dx * frame.sw, cy: v.cy + dy * frame.sh }) : v));
@@ -118,7 +134,7 @@ export function CropDialog({ title, source, aspect, format, initial, onCancel, o
       onCancel={(e) => { e.preventDefault(); if (!busy) onCancel(); }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-5 text-foreground shadow-xl backdrop:bg-black/80">
       <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-      <p className="mt-1 text-xs text-muted-foreground">Drag the photo or use the arrow keys to move it. Zoom with the slider or the + and − keys. What you see is what is saved.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Drag the photo or use the arrow keys to move it. Zoom with the slider or the + and − keys. The frame is the picture&apos;s shape on the website.{guide ? " Computers show all of it; phones show the part inside the dotted box." : ""}</p>
       <div className="mt-4 flex justify-center rounded border border-border bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:16px_16px]">
         {preview ? (
           <canvas ref={canvas} width={preview.w} height={preview.h} tabIndex={0} role="img"

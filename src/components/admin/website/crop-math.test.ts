@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { siteSpot } from "@/lib/site-media";
-import { cropOutputType, cropSource, outputSize } from "./crop-math";
+import { cropOutputType, cropSource, outputSize, phoneGuide } from "./crop-math";
 
 test("C1 zoom 1 with a 4:3 frame on a 3:2 photo crops the sides equally", () => {
   const r = cropSource({ w: 3000, h: 2000 }, 4 / 3, { zoom: 1, cx: 1500, cy: 1000 });
@@ -41,4 +41,16 @@ test("crop output keeps alpha for PNG spots", () => {
   assert.equal(cropOutputType(siteSpot("logo.dark")!.format), "image/png");
   assert.equal(cropOutputType(siteSpot("logo.light")!.format), "image/png");
   assert.equal(cropOutputType(siteSpot("photo.basic-wash")!.format), "image/webp");
+});
+
+// CEO 2026-12-06: the crop is the picture's desktop shape; the guide marks what a phone shows of it (object-fit: cover at the
+// picture's object-position).
+test("C5 the phone guide is the phone box's shape, inside the crop, placed by the picture's focal point", () => {
+  assert.deepEqual(phoneGuide({ w: 800, h: 450 }, 0.5), { x: 287.5, y: 0, w: 225, h: 450 });
+  assert.deepEqual(phoneGuide({ w: 800, h: 450 }, 0.5, "0% 50%"), { x: 0, y: 0, w: 225, h: 450 });
+  assert.deepEqual(phoneGuide({ w: 800, h: 450 }, 0.5, "40% 40%"), { x: 230, y: 0, w: 225, h: 450 });
+  // A phone box wider than the desktop one: a band across the crop.
+  assert.deepEqual(phoneGuide({ w: 400, h: 500 }, 4 / 3, "50% 35%"), { x: 0, y: 70, w: 400, h: 300 });
+  // The same shape: the whole crop.
+  assert.deepEqual(phoneGuide({ w: 400, h: 300 }, 4 / 3), { x: 0, y: 0, w: 400, h: 300 });
 });

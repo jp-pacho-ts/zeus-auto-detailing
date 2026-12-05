@@ -10,12 +10,12 @@ import { siteSpot, spotSrc } from "@/lib/site-media";
 export type LandingPhoto = { src: string; alt: string; position?: string; contain?: true };
 
 export const LANDING_PHOTOS: Record<string, LandingPhoto> = {
-  "basic-wash": { src: spotSrc("photo.basic-wash"), alt: "Zeus detailer drying a blue sedan's roof with a microfiber towel", position: "55% 35%" },
+  "basic-wash": { src: spotSrc("photo.basic-wash"), alt: "Zeus detailer drying a blue sedan's roof with a microfiber towel", position: siteSpot("photo.basic-wash")?.position },
   "signature-wash": { src: spotSrc("photo.signature-wash"), alt: "Gloved hand drying a blue sedan beside the tail light" },
   "exterior-detailing": { src: spotSrc("photo.exterior-detailing"), alt: "Detailer machine-polishing the front fender of a white pickup" },
   "full-detailing": { src: spotSrc("photo.full-detailing"), alt: "Detailer machine-polishing the hood of a white pickup" },
-  "eclipse-graphene": { src: spotSrc("photo.eclipse-graphene"), alt: "Detailer applying coating to a white pickup's hood with an applicator block", position: "40% 40%" },
-  "arcane-graphene": { src: spotSrc("photo.arcane-graphene"), alt: "Gloved detailer wiping coating across a white pickup's hood", position: "35% 40%" },
+  "eclipse-graphene": { src: spotSrc("photo.eclipse-graphene"), alt: "Detailer applying coating to a white pickup's hood with an applicator block", position: siteSpot("photo.eclipse-graphene")?.position },
+  "arcane-graphene": { src: spotSrc("photo.arcane-graphene"), alt: "Gloved detailer wiping coating across a white pickup's hood", position: siteSpot("photo.arcane-graphene")?.position },
   "kenzo-graphene": { src: spotSrc("photo.kenzo-graphene"), alt: "Kenzo coating kit: base and top bottles, Strip panel-prep spray, applicator and card", contain: true },
 };
 

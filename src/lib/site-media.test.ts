@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { inspectDepositImage } from "@/server/deposit-image";
-import { SITE_GALLERIES, SITE_SPOTS, itemSrc, siteGallery, siteSpot, spotSrc } from "./site-media";
+import { PAGE_SHAPES, SITE_GALLERIES, SITE_SPOTS, itemSrc, siteGallery, siteSpot, spotSrc } from "./site-media";
 
 test("every spot's fallback file exists and its crop shape matches the file", () => {
   for (const s of SITE_SPOTS) {
@@ -16,9 +16,9 @@ test("every spot's fallback file exists and its crop shape matches the file", ()
     const img = inspectDepositImage(bytes);
     assert.ok(img.ok, s.key);
     if (s.aspect === null) continue;
-    // A gallery's fixed photo is cropped to the gallery's cells (CEO 2026-12-06), whatever shape its shipped file has.
-    const cell = SITE_GALLERIES.find((g) => g.fixed.includes(s.key))?.aspect;
-    assert.ok(Math.abs(s.aspect - (cell ?? img.width / img.height)) < 0.01, `${s.key}: ${s.aspect} vs ${img.width}x${img.height}`);
+    // A photo with a measured page box crops to that box (tested below); the others to their file's shape.
+    if (PAGE_SHAPES[s.key]) continue;
+    assert.ok(Math.abs(s.aspect - img.width / img.height) < 0.01, `${s.key}: ${s.aspect} vs ${img.width}x${img.height}`);
   }
 });
 
@@ -78,4 +78,25 @@ test("no component still hard-codes a public media path outside the registry", (
     }
   }
   assert.deepEqual(found, []);
+});
+
+// CEO 2026-12-06: a photo is cropped to the shape it has on the website, not to its file's shape. Shapes measured in the
+// browser (desktop 1920x1080, phone 390x844); a phone shape only where it differs.
+test("every page photo crops to its measured page box, with a phone shape where phones differ", () => {
+  for (const s of SITE_SPOTS) {
+    if (s.kind !== "IMAGE" || s.aspect === null || s.key.startsWith("photo.")) continue;
+    const shape = PAGE_SHAPES[s.key];
+    assert.ok(shape, `${s.key} has a measured page shape`);
+    assert.equal(s.aspect, shape[0], s.key);
+    assert.equal(s.phoneAspect, shape[1], s.key);
+  }
+  assert.deepEqual([siteSpot("about.hero")?.aspect, siteSpot("about.hero")?.phoneAspect], [1.76, 0.48]);
+  assert.deepEqual([siteSpot("partners.arcane")?.aspect, siteSpot("partners.arcane")?.phoneAspect], [0.8, 4 / 3]);
+  assert.deepEqual([siteSpot("landing.review-1")?.aspect, siteSpot("landing.review-1")?.phoneAspect], [4 / 3, undefined]);
+  assert.deepEqual([siteSpot("partners.gallery-1")?.aspect, siteSpot("partners.gallery-1")?.phoneAspect], [1, undefined]);
+  assert.equal(siteSpot("landing.hero.poster-phone")?.aspect, 0.48);
+  // Shared service-card photos keep their file's 4:3: they fill boxes of several shapes.
+  assert.equal(siteSpot("photo.basic-wash")?.aspect, 4 / 3);
+  assert.equal(siteSpot("about.hero")?.position, undefined);
+  assert.equal(siteSpot("landing.review-1")?.position, "55% 35%");
 });

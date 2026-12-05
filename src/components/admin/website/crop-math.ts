@@ -23,3 +23,15 @@ export function outputSize(sw: number, sh: number, format: "webp" | "png") {
 
 // Logos are saved as PNG so their transparent corners stay transparent; every other photo as WebP.
 export const cropOutputType = (format: SiteSpot["format"]) => (format === "png" ? "image/png" : "image/webp");
+
+// The part of a desktop-shaped crop a phone shows: the phone box's shape, as large as fits, placed like CSS object-fit: cover
+// with the picture's object-position ("55% 35%"; centred when unset). In the crop's own pixels (box).
+export function phoneGuide(box: { w: number; h: number }, phoneAspect: number, position?: string) {
+  const [px, py] = (position ?? "50% 50%").split(" ").map((p) => Number.parseFloat(p) / 100);
+  if (box.w / box.h > phoneAspect) {
+    const w = box.h * phoneAspect;
+    return { x: (box.w - w) * px, y: 0, w, h: box.h };
+  }
+  const h = box.w / phoneAspect;
+  return { x: 0, y: (box.h - h) * py, w: box.w, h };
+}

@@ -23,11 +23,16 @@ const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", 
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 const API = "/api/admin/site-media";
 type ImageFormat = Exclude<SiteSpot["format"], "mp4">;
-type CropJob = { title: string; source: Blob; aspect: number | null; format: ImageFormat; initial?: Crop | null; save: (r: { image: Blob; crop: Crop }) => Promise<void> };
+type Guide = { aspect: number; position?: string };
+type CropJob = { title: string; source: Blob; aspect: number | null; format: ImageFormat; guide?: Guide; initial?: Crop | null; save: (r: { image: Blob; crop: Crop }) => Promise<void> };
+// A spot whose phone box has another shape: the crop dialog marks the part phones show.
+const guideOf = (spot: SiteSpot): Guide | undefined => (spot.phoneAspect ? { aspect: spot.phoneAspect, position: spot.position } : undefined);
 
 const button = "inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border px-3 text-xs font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40";
 const iconButton = "inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40";
-const shape = (aspect: number | null) => (aspect === null ? "free shape" : aspect > 1.7 ? "16:9" : aspect > 1.4 ? "3:2" : aspect > 1.2 ? "4:3" : aspect > 0.9 ? "square" : "2:3 tall");
+const ratio = (a: number) => (Math.abs(a - 1) < 0.01 ? "square" : Math.abs(a - 4 / 3) < 0.01 ? "4:3" : Math.abs(a - 16 / 9) < 0.01 ? "16:9" : `${a.toFixed(2)}:1`);
+const shape = (spot: Pick<SiteSpot, "aspect" | "phoneAspect">) =>
+  spot.aspect === null ? "free shape" : spot.phoneAspect ? `${ratio(spot.aspect)} on computers, ${ratio(spot.phoneAspect)} on phones` : ratio(spot.aspect);
 const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 // The poster spots a video's chosen frame fills: its own, and the phone poster too while the phone video is the shipped one.
@@ -86,16 +91,16 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   };
 
   // A new photo for a spot or a gallery: shrink, crop to the shape, save the crop and the original.
-  const photoJob = async (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => {
+  const photoJob = async (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File, guide?: Guide) => {
     const original = await photoOriginal(file, format);
     await askCrop({
-      title, source: original, aspect, format,
+      title, source: original, aspect, format, guide,
       save: async ({ image, crop }) => {
         await adminRequest(`${API}/images`, { method: "POST", body: { slot, image: await readBase64(image), original: await readBase64(original), crop } });
       },
     });
   };
-  const addPhoto = (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => run(slot, () => photoJob(slot, title, aspect, format, file));
+  const addPhoto = (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File, guide?: Guide) => run(slot, () => photoJob(slot, title, aspect, format, file, guide));
   const loadOriginal = async (id: string) => {
     const res = await fetch(`${API}/${id}/original`, { credentials: "same-origin", cache: "no-store" });
     if (!res.ok) throw new Error("The original photo could not be loaded. Replace the photo instead.");
@@ -109,11 +114,11 @@ export function WebsiteTab({ role }: { role: UserRole }) {
       const res = await fetch(spot.fallback, { cache: "no-store" });
       if (!res.ok) throw new Error("The photo could not be loaded. Replace the photo instead.");
       const blob = await res.blob();
-      return photoJob(spot.key, `Crop: ${spot.label}`, spot.aspect, format, new File([blob], spot.fallback.split("/").pop()!, { type: blob.type }));
+      return photoJob(spot.key, `Crop: ${spot.label}`, spot.aspect, format, new File([blob], spot.fallback.split("/").pop()!, { type: blob.type }), guideOf(spot));
     }
     const source = await loadOriginal(current.id);
     await askCrop({
-      title: `Crop: ${spot.label}`, source, aspect: spot.aspect, format: spot.format as ImageFormat, initial: current.crop,
+      title: `Crop: ${spot.label}`, source, aspect: spot.aspect, format: spot.format as ImageFormat, guide: guideOf(spot), initial: current.crop,
       save: async ({ image, crop }) => {
         await adminRequest(`${API}/images`, { method: "POST", body: { slot: spot.key, image: await readBase64(image), copyOriginalFrom: current.id, crop } });
       },
@@ -150,7 +155,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
     const frame = await shrinkPhoto(await captureFrame(src, at));
     for (const poster of data ? postersFor(spot.key, data) : []) {
       await askCrop({
-        title: `Poster: ${poster.page}, ${poster.label}`, source: frame, aspect: poster.aspect, format: "webp",
+        title: `Poster: ${poster.page}, ${poster.label}`, source: frame, aspect: poster.aspect, format: "webp", guide: guideOf(poster),
         save: async ({ image, crop }) => {
           await adminRequest(`${API}/images`, { method: "POST", body: { slot: poster.key, image: await readBase64(image), original: await readBase64(frame), crop } });
         },
@@ -230,7 +235,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
         );
       })}
       {job && (
-        <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} initial={job.initial}
+        <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} guide={job.guide} initial={job.initial}
           onCancel={() => { job.done(); setJob(null); }}
           onSave={async (result) => { await job.save(result); job.done(); setJob(null); }} />
       )}
@@ -241,7 +246,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
 type Done = Promise<boolean>;
 type Actions = {
   busy: string | null;
-  addPhoto: (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => Done;
+  addPhoto: (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File, guide?: Guide) => Done;
   editCrop: (spot: SiteSpot, current: AdminSiteMediaCurrent | null) => Done;
   reset: (spot: SiteSpot, current: AdminSiteMediaCurrent) => Done;
   uploadVideo: (spot: SiteSpot, file: File, progress: (share: number) => void) => Done;
@@ -283,12 +288,12 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
       <Thumb src={current?.src ?? spot.fallback} alt={`${spot.label}, current`} png={png} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">{spot.label}</p>
-        <p className="text-xs text-muted-foreground">{shape(spot.aspect)}{png ? ", PNG with transparency" : ""} · {current ? "Your upload" : "Shipped photo"}</p>
+        <p className="text-xs text-muted-foreground">{shape(spot)}{png ? ", PNG with transparency" : ""} · {current ? "Your upload" : "Shipped photo"}</p>
       </div>
       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
         <FilePicker accept={PHOTO_TYPES} label="Replace" disabled={actions.busy !== null}
           icon={spin ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
-          onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file)} />
+          onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file, guideOf(spot))} />
         {(!current || current.hasOriginal) && (
           <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.editCrop(spot, current)}>
             <Scissors className="h-4 w-4" aria-hidden="true" />Crop

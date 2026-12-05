@@ -44,7 +44,7 @@ test("P3 the menu photos are their own spots on every page", () => {
   for (const [page, html] of pages) for (const spot of menu) assert.ok(shows(html, spot.key), `${page} menu shows ${spot.key}`);
 });
 
-test("P4 a page photo starts as the shop photo it replaces: same file, alt text and crop shape", () => {
+test("P4 a page photo starts as the shop photo it replaces: same file, alt text and focal point", () => {
   const placed = SITE_SPOTS.filter((s) => s.photo);
   assert.ok(placed.length >= 30, `${placed.length} placed photos`);
   for (const spot of placed) {
@@ -52,6 +52,6 @@ test("P4 a page photo starts as the shop photo it replaces: same file, alt text 
     assert.ok(shop, `${spot.key} starts from photo.${spot.photo}`);
     assert.equal(spot.fallback, shop.fallback, spot.key);
     assert.equal(spot.alt, shop.alt, spot.key);
-    assert.equal(spot.aspect, shop.aspect, spot.key);
+    assert.equal(spot.position, shop.position, spot.key);
   }
 });

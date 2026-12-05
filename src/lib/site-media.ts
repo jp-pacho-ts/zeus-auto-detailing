@@ -16,6 +16,10 @@ export type SiteSpot = {
   posterOf?: string;
   // A placed page photo: the shop photo (photo.<slug>) it starts from, whose file, alt text and focal point it shares until replaced.
   photo?: string;
+  // The phone box's shape where phones show the picture in a box of another shape: the crop dialog marks that part (a guide).
+  phoneAspect?: number;
+  // The page's CSS object-position for the picture ("55% 35%"), where it is not centred: where a phone's part of the crop sits.
+  position?: string;
 };
 export type SiteGalleryItem = { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number };
 // fixed: spots (shipped photos the admin can replace, re-crop or reset) shown before the photos the admin adds.
@@ -109,7 +113,36 @@ const PARTNER_SPOTS: [name: string, label: string, aspect: number][] = [
   ["arcane-box", "Arcane box photo", 1600 / 1066],
 ];
 
-export const SITE_SPOTS: readonly SiteSpot[] = [
+// CEO 2026-12-06: a photo is cropped to the shape of the box it fills on the website. Measured in the browser on the preview
+// pages: [desktop at 1920x1080, phone at 390x844 when phones show another shape]. Boxes that follow the screen height are a
+// little narrower on 16:10 laptops; cover-fit then trims the sides. Keep in step with the page CSS (landing.css).
+const HERO: readonly [number, number] = [1.76, 0.48], SECTION: readonly [number, number] = [2.74, 0.77], CONCERNS: readonly [number, number] = [2.74, 0.82];
+const BAND: readonly [number, number] = [1.81, 1.3], STEP: readonly [number, number] = [16 / 9, 4 / 3], PRODUCT: readonly [number, number] = [0.8, 4 / 3];
+const FULL: readonly [number, number] = [16 / 9, 0.46], CARE: readonly [number, number] = [1.52, 0.94], FOUR_THREE = [4 / 3] as const;
+export const PAGE_SHAPES: Readonly<Record<string, readonly [desktop: number, phone?: number]>> = {
+  "home.hero.poster": FULL, "home.hero.poster-phone": [0.46], "landing.hero.poster": HERO, "landing.hero.poster-phone": [0.48],
+  "menu.about": FULL, "menu.services": FULL, "menu.ourwork": FULL, "menu.partners": FULL,
+  "landing.about": SECTION, "landing.concerns": CONCERNS, "landing.care-wash": CARE, "landing.care-detailing": CARE, "landing.care-graphene": CARE,
+  "landing.work-wash": STEP, "landing.work-detailing": STEP, "landing.work-graphene": STEP,
+  "landing.review-1": FOUR_THREE, "landing.review-2": FOUR_THREE, "landing.review-3": FOUR_THREE, "landing.review-4": FOUR_THREE,
+  "landing.prices": [2.29, 1.67], "landing.coatings": [2.59, 0.7], "landing.gallery-1": FOUR_THREE, "landing.gallery-2": FOUR_THREE, "landing.band": BAND,
+  "about.hero": HERO, "about.about": SECTION, "about.services": CONCERNS, "about.gallery-1": FOUR_THREE, "about.gallery-2": FOUR_THREE, "about.band": BAND,
+  "ourwork.hero": HERO, "ourwork.step-wash": STEP, "ourwork.step-polish": STEP, "ourwork.step-prep": STEP, "ourwork.step-coat": STEP,
+  "ourwork.promise": CONCERNS, "ourwork.band": BAND,
+  "partners.hero-kit": HERO, "partners.kenzo-card": SECTION, "partners.kenzo-trio-tall": CONCERNS,
+  "partners.kenzo-base": PRODUCT, "partners.arcane": PRODUCT, "partners.eclipse": PRODUCT,
+  "partners.strip": STEP, "partners.kenzo-trio": STEP, "partners.kenzo-top": STEP, "partners.kit-box": FOUR_THREE, "partners.kit-trio": FOUR_THREE,
+  "partners.arcane-box": BAND,
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`partners.gallery-${i + 1}`, [1] as const])),
+};
+// The shop photos' CSS focal points (landing-photos.ts shows them at these); centred when not listed.
+const POSITIONS: Readonly<Record<string, string>> = { "basic-wash": "55% 35%", "eclipse-graphene": "40% 40%", "arcane-graphene": "35% 40%" };
+const shaped = (s: SiteSpot): SiteSpot => {
+  const shape = PAGE_SHAPES[s.key];
+  return shape ? { ...s, aspect: shape[0], ...(shape[1] === undefined ? {} : { phoneAspect: shape[1] }) } : s;
+};
+
+export const SITE_SPOTS: readonly SiteSpot[] = ([
   { key: "logo.dark", page: "All pages", label: "Logo (for dark backgrounds)", kind: "IMAGE", fallback: "/images/logo.png", aspect: null, format: "png", alt: "" },
   { key: "logo.light", page: "All pages", label: "Logo (for light backgrounds and emails)", kind: "IMAGE", fallback: "/images/logo-light.png", aspect: null, format: "png", alt: "" },
   video("home.hero.video", "Home", "Hero video", "/media/home/hero-1080.mp4"),
@@ -120,15 +153,18 @@ export const SITE_SPOTS: readonly SiteSpot[] = [
   video("landing.hero.video-phone", "Landing", "Hero video (phones)", "/media/landing-hero/zeus-cut-720.mp4"),
   poster("landing.hero.poster", "Landing", "Hero poster", "/media/home/hero-poster.jpg", "landing.hero.video"),
   poster("landing.hero.poster-phone", "Landing", "Hero poster (phones)", "/media/home/hero-poster-720.jpg", "landing.hero.video-phone"),
-  ...LANDING_PHOTO_SPOTS.map(([slug, file, label, alt]) => image(`photo.${slug}`, "Services", `${label} (${PHOTO_NOTE})`, `/media/landing/${file}.webp`, 4 / 3, alt)),
+  ...LANDING_PHOTO_SPOTS.map(([slug, file, label, alt]): SiteSpot => ({
+    ...image(`photo.${slug}`, "Services", `${label} (${PHOTO_NOTE})`, `/media/landing/${file}.webp`, 4 / 3, alt),
+    ...(POSITIONS[slug] ? { position: POSITIONS[slug] } : {}),
+  })),
   ...PAGE_PHOTOS.map(([key, page, label, photo]): SiteSpot => {
     const [, file, , alt] = LANDING_PHOTO_SPOTS.find(([slug]) => slug === photo)!;
-    return { ...image(key, page, label, `/media/landing/${file}.webp`, 4 / 3, alt), photo };
+    return { ...image(key, page, label, `/media/landing/${file}.webp`, 4 / 3, alt), photo, ...(POSITIONS[photo] ? { position: POSITIONS[photo] } : {}) };
   }),
   ...PARTNER_SPOTS.map(([name, label, aspect]) => image(`partners.${name}`, "Partners", label, `/media/partners/${name}.webp`, aspect, "")),
   image("partners.kit-trio", "Partners", "Kit section: second photo", "/media/partners/kenzo-trio.webp", WIDE, ""),
   ...PARTNER_GALLERY.map(([file, alt], i) => image(`partners.gallery-${i + 1}`, "Partners", `Gallery photo ${i + 1}`, `/media/partners/${file}.webp`, 1, alt)),
-];
+] satisfies SiteSpot[]).map(shaped);
 
 export const SITE_GALLERIES: readonly SiteGallery[] = [
   { key: "gallery.ourwork", page: "Our work", label: "Gallery", aspect: 1, fixed: [] },
