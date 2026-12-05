@@ -732,6 +732,14 @@ export interface AdminServicePhoto {
   height: number;
   src: string;
 }
+// Website media CMS (20261205000000). `src` changes with the upload, so the admin never sees a cached older copy.
+export interface AdminSiteMediaCurrent { id: string; src: string; width: number | null; height: number | null; alt: string | null; hasOriginal: boolean }
+export interface AdminSiteMediaItem { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number; hasOriginal: boolean }
+export interface AdminSiteMedia {
+  storageBytes: number;
+  spots: { key: string; current: AdminSiteMediaCurrent | null }[];
+  galleries: { key: string; items: AdminSiteMediaItem[] }[];
+}
 export interface AdminServiceMedia {
   longDescription: string | null;
   cover: AdminServicePhoto | null;

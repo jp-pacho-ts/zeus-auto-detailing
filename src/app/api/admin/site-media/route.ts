@@ -1,0 +1,11 @@
+import type { NextRequest } from "next/server";
+import * as admin from "@/server/admin";
+import { adminRoute } from "@/server/admin/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Every spot and gallery of the website, with what is uploaded now, and the storage used.
+export async function GET(request: NextRequest) {
+  return adminRoute(request, (actor) => admin.getSiteMediaOverview(actor));
+}
