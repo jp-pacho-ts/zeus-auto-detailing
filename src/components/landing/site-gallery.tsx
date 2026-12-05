@@ -1,10 +1,13 @@
 import Image from "next/image";
-import type { SiteGallery as Gallery, SiteGalleryItem } from "@/lib/site-media";
+import { siteSpot, spotSrc, type SiteGallery as Gallery, type SiteGalleryItem } from "@/lib/site-media";
 
-// A website CMS gallery (src/lib/site-media.ts): the admin's photos in their order, else the page's shipped photos. Nothing
-// when both are empty, so a page shows no empty box. Square cells, the Partners gallery markup and CSS.
-export function SiteGallery({ items, fallback }: { items?: readonly SiteGalleryItem[]; fallback: Gallery["fallback"] }) {
-  const shown = items?.length ? items.map((i) => ({ key: i.id, src: i.src, alt: i.alt ?? i.caption ?? "" })) : fallback.map(([src, alt]) => ({ key: src, src, alt }));
+// A website CMS gallery (src/lib/site-media.ts): its fixed spots (shipped photos, each replaceable), then the admin's added photos
+// in their order. Nothing when both are empty, so a page shows no empty box. Square cells, the Partners gallery markup and CSS.
+export function SiteGallery({ items, fixed }: { items?: readonly SiteGalleryItem[]; fixed: Gallery["fixed"] }) {
+  const shown = [
+    ...fixed.map((key) => ({ key, src: spotSrc(key), alt: siteSpot(key)?.alt ?? "" })),
+    ...(items ?? []).map((i) => ({ key: i.id, src: i.src, alt: i.alt ?? i.caption ?? "" })),
+  ];
   if (shown.length === 0) return null;
   return (
     <ul className="partners-gallery">

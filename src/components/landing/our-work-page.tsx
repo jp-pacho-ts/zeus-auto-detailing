@@ -154,7 +154,7 @@ export function OurWorkPage({ gallery = [] }: { gallery?: readonly SiteGalleryIt
       {gallery.length > 0 && (
         <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
           <div className="landing-section-heading"><div><p className="landing-eyebrow">Recent work</p><h2 id="landing-gallery-title">Finished at Zeus<span className="landing-gold-dot">.</span></h2></div></div>
-          <SiteGallery items={gallery} fallback={[]} />
+          <SiteGallery items={gallery} fixed={[]} />
         </section>
       )}
 

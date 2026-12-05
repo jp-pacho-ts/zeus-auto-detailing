@@ -86,7 +86,7 @@ export function AboutPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } 
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">Inside the shop</p><h2 id="landing-gallery-title">Photographed at Zeus<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">From the first wash to the final coat.</p></div>
         <div className="landing-gallery-grid"><figure>{photo("about.gallery-1", "(max-width: 767px) 100vw, 60vw")}<figcaption>Beyond the shine <span>Coating application</span></figcaption></figure><figure>{photo("about.gallery-2", "(max-width: 767px) 100vw, 40vw")}<figcaption>The finishing touch <span>Wash</span></figcaption></figure></div>
-        <SiteGallery items={gallery} fallback={[]} />
+        <SiteGallery items={gallery} fixed={[]} />
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">

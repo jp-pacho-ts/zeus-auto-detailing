@@ -179,9 +179,9 @@ export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[]
         <div className="landing-section-heading"><div><p className="landing-eyebrow">In the shop</p><h2 id="landing-gallery-title">What we use at the shop<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">The bottles, kits and prep sprays on our shelf, photographed at Zeus.</p></div>
         <div className="landing-gallery-grid">
           <figure><Image src={media("kit-box")} alt="Kenzo kit in its green box: base and top bottles, Strip spray and applicator block" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 60vw" /><figcaption>The Kenzo kit <span>IGL Coatings</span></figcaption></figure>
-          <figure><Image src={media("kenzo-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
+          <figure><Image src={media("kit-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
         </div>
-        <SiteGallery items={gallery} fallback={siteGallery("gallery.partners")!.fallback} />
+        <SiteGallery items={gallery} fixed={siteGallery("gallery.partners")!.fixed} />
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">

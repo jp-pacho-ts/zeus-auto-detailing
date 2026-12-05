@@ -16,7 +16,9 @@ test("every spot's fallback file exists and its crop shape matches the file", ()
     const img = inspectDepositImage(bytes);
     assert.ok(img.ok, s.key);
     if (s.aspect === null) continue;
-    assert.ok(Math.abs(s.aspect - img.width / img.height) < 0.01, `${s.key}: ${s.aspect} vs ${img.width}x${img.height}`);
+    // A gallery's fixed photo is cropped to the gallery's cells (CEO 2026-12-06), whatever shape its shipped file has.
+    const cell = SITE_GALLERIES.find((g) => g.fixed.includes(s.key))?.aspect;
+    assert.ok(Math.abs(s.aspect - (cell ?? img.width / img.height)) < 0.01, `${s.key}: ${s.aspect} vs ${img.width}x${img.height}`);
   }
 });
 

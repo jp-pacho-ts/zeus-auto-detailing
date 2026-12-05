@@ -353,11 +353,9 @@ function GalleryBlock({ gallery, items, actions }: { gallery: SiteGallery; items
       <p className="text-sm font-semibold text-foreground">
         {gallery.label} <span className="text-xs font-normal text-muted-foreground">({items.length} of {MAX_GALLERY_ITEMS}, square)</span>
       </p>
-      {!items.length && (
-        <p className="text-xs text-muted-foreground">
-          {gallery.fallback.length ? `Until you add photos, the page shows its ${gallery.fallback.length} shipped photos.` : "No gallery is shown on the page until you add a photo."}
-        </p>
-      )}
+      {gallery.fixed.length ? (
+        <p className="text-xs text-muted-foreground">Gallery photos 1 to {gallery.fixed.length} above always show first; photos you add here show after them.</p>
+      ) : !items.length && <p className="text-xs text-muted-foreground">No gallery is shown on the page until you add a photo.</p>}
       <ol className="space-y-2">
         {items.map((item, i) => (
           <li key={item.id} className="flex flex-wrap items-end gap-3 rounded border border-border p-2">

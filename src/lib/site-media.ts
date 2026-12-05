@@ -18,7 +18,8 @@ export type SiteSpot = {
   photo?: string;
 };
 export type SiteGalleryItem = { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number };
-export type SiteGallery = { key: string; page: SitePage; label: string; aspect: number; fallback: readonly (readonly [src: string, alt: string])[] };
+// fixed: spots (shipped photos the admin can replace, re-crop or reset) shown before the photos the admin adds.
+export type SiteGallery = { key: string; page: SitePage; label: string; aspect: number; fixed: readonly string[] };
 
 export const MAX_IMAGE_INPUT_BYTES = 20 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -82,6 +83,17 @@ const PAGE_PHOTOS: [key: string, page: SitePage, label: string, photo: string][]
   ["ourwork.promise", "Our work", "Promise section photo", "basic-wash"],
   ["ourwork.band", "Our work", "Book your visit banner", "arcane-graphene"],
 ];
+// The Partners gallery's shipped photos (CEO 2026-12-06: listed in the admin, not hidden behind the gallery), in page order.
+const PARTNER_GALLERY: [file: string, alt: string][] = [
+  ["strip", "Strip panel-prep spray by IGL Coatings"],
+  ["eclipse-angle", "Eclipse Graphene Coating box, up to 7 years protection"],
+  ["arcane-angle", "Arcane bottle resting on its box beside a green edge"],
+  ["kenzo-top", "Kenzo top bottle with a white cap"],
+  ["strip-angle", "Strip bottle in the kit, bio-surfactant 0.5 % panel-prep spray"],
+  ["kenzo-base-angle", "Kenzo base bottle lying beside the IGL Coatings card holder"],
+  ["arcane-label", "Arcane box label: hybrid polysiloxane graphene ceramic coating"],
+  ["eclipse-box", "Eclipse Graphene Coating box with the bottle"],
+];
 const TALL = 1067 / 1600, WIDE = 1600 / 1067;
 const PARTNER_SPOTS: [name: string, label: string, aspect: number][] = [
   ["hero-kit", "Hero photo", WIDE],
@@ -93,7 +105,7 @@ const PARTNER_SPOTS: [name: string, label: string, aspect: number][] = [
   ["strip", "Prep step photo", 1066 / 1600],
   ["kenzo-trio", "Apply step photo", WIDE],
   ["kenzo-top", "Cure step photo", TALL],
-  ["kit-box", "Kit photo", 1600 / 1066],
+  ["kit-box", "Kit section: first photo", 1600 / 1066],
   ["arcane-box", "Arcane box photo", 1600 / 1066],
 ];
 
@@ -114,24 +126,14 @@ export const SITE_SPOTS: readonly SiteSpot[] = [
     return { ...image(key, page, label, `/media/landing/${file}.webp`, 4 / 3, alt), photo };
   }),
   ...PARTNER_SPOTS.map(([name, label, aspect]) => image(`partners.${name}`, "Partners", label, `/media/partners/${name}.webp`, aspect, "")),
+  image("partners.kit-trio", "Partners", "Kit section: second photo", "/media/partners/kenzo-trio.webp", WIDE, ""),
+  ...PARTNER_GALLERY.map(([file, alt], i) => image(`partners.gallery-${i + 1}`, "Partners", `Gallery photo ${i + 1}`, `/media/partners/${file}.webp`, 1, alt)),
 ];
 
 export const SITE_GALLERIES: readonly SiteGallery[] = [
-  { key: "gallery.ourwork", page: "Our work", label: "Gallery", aspect: 1, fallback: [] },
-  { key: "gallery.about", page: "About", label: "Gallery", aspect: 1, fallback: [] },
-  {
-    key: "gallery.partners", page: "Partners", label: "Gallery", aspect: 1,
-    fallback: ([
-      ["strip", "Strip panel-prep spray by IGL Coatings"],
-      ["eclipse-angle", "Eclipse Graphene Coating box, up to 7 years protection"],
-      ["arcane-angle", "Arcane bottle resting on its box beside a green edge"],
-      ["kenzo-top", "Kenzo top bottle with a white cap"],
-      ["strip-angle", "Strip bottle in the kit, bio-surfactant 0.5 % panel-prep spray"],
-      ["kenzo-base-angle", "Kenzo base bottle lying beside the IGL Coatings card holder"],
-      ["arcane-label", "Arcane box label: hybrid polysiloxane graphene ceramic coating"],
-      ["eclipse-box", "Eclipse Graphene Coating box with the bottle"],
-    ] as const).map(([name, alt]) => [`/media/partners/${name}.webp`, alt] as const),
-  },
+  { key: "gallery.ourwork", page: "Our work", label: "Gallery", aspect: 1, fixed: [] },
+  { key: "gallery.about", page: "About", label: "Gallery", aspect: 1, fixed: [] },
+  { key: "gallery.partners", page: "Partners", label: "Gallery", aspect: 1, fixed: PARTNER_GALLERY.map((_, i) => `partners.gallery-${i + 1}`) },
 ];
 
 const SPOTS = new Map(SITE_SPOTS.map((s) => [s.key, s]));
