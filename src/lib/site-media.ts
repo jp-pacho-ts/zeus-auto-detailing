@@ -86,6 +86,7 @@ const PAGE_PHOTOS: [key: string, page: SitePage, label: string, photo: string][]
   ["ourwork.step-coat", "Our work", "How we work: Coat photo", "eclipse-graphene"],
   ["ourwork.promise", "Our work", "Promise section photo", "basic-wash"],
   ["ourwork.band", "Our work", "Book your visit banner", "arcane-graphene"],
+  ["services.hero", "Services", "Hero banner", "signature-wash"],
 ];
 // The Partners gallery's shipped photos (CEO 2026-12-06: listed in the admin, not hidden behind the gallery), in page order.
 const PARTNER_GALLERY: [file: string, alt: string][] = [
@@ -128,7 +129,7 @@ export const PAGE_SHAPES: Readonly<Record<string, readonly [desktop: number, pho
   "landing.prices": [2.29, 1.67], "landing.coatings": [2.59, 0.7], "landing.gallery-1": FOUR_THREE, "landing.gallery-2": FOUR_THREE, "landing.band": BAND,
   "about.hero": HERO, "about.about": SECTION, "about.services": CONCERNS, "about.gallery-1": FOUR_THREE, "about.gallery-2": FOUR_THREE, "about.band": BAND,
   "ourwork.hero": HERO, "ourwork.step-wash": STEP, "ourwork.step-polish": STEP, "ourwork.step-prep": STEP, "ourwork.step-coat": STEP,
-  "ourwork.promise": CONCERNS, "ourwork.band": BAND,
+  "ourwork.promise": CONCERNS, "ourwork.band": BAND, "services.hero": HERO,
   "partners.hero-kit": HERO, "partners.kenzo-card": SECTION, "partners.kenzo-trio-tall": CONCERNS,
   "partners.kenzo-base": PRODUCT, "partners.arcane": PRODUCT, "partners.eclipse": PRODUCT,
   "partners.strip": STEP, "partners.kenzo-trio": STEP, "partners.kenzo-top": STEP, "partners.kit-box": FOUR_THREE, "partners.kit-trio": FOUR_THREE,

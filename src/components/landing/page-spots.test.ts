@@ -10,6 +10,7 @@ require.extensions[".css"] = () => {};
 const { AboutPage } = require("./about-page") as typeof import("./about-page");
 const { OurWorkPage } = require("./our-work-page") as typeof import("./our-work-page");
 const { LandingPage } = require("./landing-page") as typeof import("./landing-page");
+const { ServicesListPage } = require("./landing-service-pages") as typeof import("./landing-service-pages");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // CEO 2026-12-06: every picture on a page is its own CMS spot, listed under that page (the hero banner, each section photo),
@@ -54,4 +55,14 @@ test("P4 a page photo starts as the shop photo it replaces: same file, alt text 
     assert.equal(spot.alt, shop.alt, spot.key);
     assert.equal(spot.position, shop.position, spot.key);
   }
+});
+
+// CEO 2026-12-06: every hero banner on the pages the menu opens crops to the banner's own shape, the Services page's too.
+test("P5 the Services page hero banner is its own spot with the hero's shape", () => {
+  const html = renderToStaticMarkup(createElement(ServicesListPage, { catalog: null, status: "OPEN" }));
+  const hero = html.slice(html.indexOf('id="top"'), html.indexOf("</section>", html.indexOf('id="top"')));
+  assert.ok(shows(hero, "services.hero"), "the hero shows services.hero");
+  const spot = siteSpot("services.hero")!;
+  assert.deepEqual([spot.page, spot.label, spot.aspect, spot.phoneAspect], ["Services", "Hero banner", 1.76, 0.48]);
+  for (const key of ["about.hero", "ourwork.hero", "partners.hero-kit", "landing.hero.poster"]) assert.deepEqual([siteSpot(key)?.aspect, siteSpot(key)?.phoneAspect], [1.76, 0.48], key);
 });
