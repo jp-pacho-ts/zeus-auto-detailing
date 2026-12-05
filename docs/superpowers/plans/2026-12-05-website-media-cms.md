@@ -17,7 +17,7 @@
 3. **Videos: MP4 with H.264 only.** iPhones record HEVC/MOV by default, which many browsers cannot play; the upload refuses it with "export as MP4 (H.264)". WebM is dropped.
 4. **The logo is saved as PNG, not WebP.** It keeps transparency, and email apps (Outlook) cannot show WebP.
 
-Cut: capturing a poster from a video frame (the owner uploads a poster photo instead).
+**Posters come from the video (CEO 2026-12-05).** A hero is a video; its poster (the still shown while it loads, and on data-saver or reduced motion) is taken from a frame of the uploaded video, never a separate upload. The landing hero gets its own poster spots: today it borrows the home posters, so a new landing video would show the old home still.
 
 ## Global Constraints
 
@@ -59,7 +59,8 @@ Cut: capturing a poster from a video frame (the owner uploads a poster photo ins
 Spots (fallback = current file; aspect = that file's width/height, `null` for logos and videos):
 - `logo.dark` `/images/logo.png`, `logo.light` `/images/logo-light.png` (format png, page "All pages")
 - `home.hero.video` `/media/home/hero-1080.mp4`, `home.hero.video-phone` `/media/home/hero-720.mp4`, `home.hero.poster` `/media/home/hero-poster.jpg`, `home.hero.poster-phone` `/media/home/hero-poster-720.jpg`
-- `landing.hero.video` `/media/landing-hero/zeus-cut-1080.mp4`, `landing.hero.video-phone` `/media/landing-hero/zeus-cut-720.mp4`
+- `landing.hero.video` `/media/landing-hero/zeus-cut-1080.mp4`, `landing.hero.video-phone` `/media/landing-hero/zeus-cut-720.mp4`, `landing.hero.poster` `/media/home/hero-poster.jpg`, `landing.hero.poster-phone` `/media/home/hero-poster-720.jpg` (fallbacks are the home posters the landing uses today)
+- Poster spots carry `posterOf: "<video spot key>"` (add `posterOf?: string` to `SiteSpot`); the admin shows them inside their video's card, not as separate upload cards
 - `photo.<slug>` for each of the 7 `LANDING_PHOTOS` slugs (page "Landing"; label notes "also used on About, Our work and service cards without a cover")
 - `partners.<name>` for every fixed (non-gallery) partners image `partners-page.tsx` passes to `media()`
 
@@ -198,7 +199,7 @@ test("no component still hard-codes a public media path outside the registry", (
 - Modify: `src/components/ui/logo.tsx` (4 literals → `brandConfig.logoUrl` / `brandConfig.logoLightUrl`)
 - Modify: `src/server/notifications/email-layout.ts:44` (`${origin}${brandConfig.logoLightUrl}`)
 - Modify: `src/components/home/hero-video.ts` (`HERO_VIDEO_FILES`, `HERO_POSTER_FILES` → `spotSrc`)
-- Modify: `src/components/landing/landing-video.tsx` (`LANDING_VIDEO_FILES` → `spotSrc`)
+- Modify: `src/components/landing/landing-video.tsx` (`LANDING_VIDEO_FILES` → `spotSrc`; its `<picture>` uses `landing.hero.poster` / `landing.hero.poster-phone` instead of `HERO_POSTER_FILES`)
 - Modify: `src/components/landing/landing-photos.ts` (each `src` → `spotSrc("photo.<slug>")`)
 - Modify: `landing-page.tsx:223`, `about-page.tsx:104`, `our-work-page.tsx:172` (literal → `landingPhoto(...)!.src`)
 - Modify: `src/components/landing/partners-page.tsx` (`media(slug)` → `spotSrc("partners." + slug)`; `GALLERY` becomes the default list of `gallery.partners`)
@@ -268,12 +269,13 @@ test("no component still hard-codes a public media path outside the registry", (
 - `cropSource(img: { w: number; h: number }, aspect: number | null, view: { zoom: number; cx: number; cy: number }): { sx: number; sy: number; sw: number; sh: number }`: zoom ≥ 1, the frame always inside the image (clamped), `aspect === null` → the whole image at zoom 1.
 - `outputSize(sw: number, sh: number, format: "webp" | "png"): { w: number; h: number }`: longest edge ≤ 2560 (webp) or ≤ 1600 (png); never upscales.
 - Crop dialog: frame in the spot's aspect, drag (pointer) and arrow keys move, slider and `+`/`-` zoom, Save and Cancel; output `canvas.toBlob(type === "png" ? "image/png" : "image/webp", 0.85)`; PNG is never painted on black. Original: `shrinkPhoto` to ≤ 2560 px JPEG.
-- Website tab: groups by `SitePage`; spot card (thumbnail, Replace, Edit crop when `hasOriginal`, Reset with confirm); video card (MP4 picker, 50 MB check before upload, progress, 3 retries per part, poster spots shown beside it); gallery block (Add photo, caption and alt fields, up/down reorder, delete); storage used at the top. Picker refuses files over 20 MB before reading them.
+- `captureFrame(file: File, atSeconds: number): Promise<Blob>` in `src/components/admin/website/video-frame.ts`: loads the file in a hidden muted `<video>` (object URL, revoked after), seeks, draws the frame to a canvas, returns a JPEG blob at the video's own size.
+- Website tab: groups by `SitePage`; spot card (thumbnail, Replace, Edit crop when `hasOriginal`, Reset with confirm); video card: MP4 picker, 50 MB check before upload, a preview with a "poster frame" slider (default 1 s), progress, 3 retries per part. After the video publishes, the chosen frame goes through the crop dialog once per poster spot of that video (desktop 16:9, phone at its spot's aspect) and is saved with `saveSiteImage` as that poster, with the frame as the original so the poster crop can be edited later. Reset on a video also resets its posters. A desktop video's frame feeds `*.poster`; a phone video's frame feeds `*.poster-phone`; with no phone video, the desktop frame feeds both; gallery block (Add photo, caption and alt fields, up/down reorder, delete); storage used at the top. Picker refuses files over 20 MB before reading them.
 
 - [ ] **Step 1: Write the failing tests** in `crop-math.test.ts`: `C1 zoom 1 with a 4:3 frame on a 3:2 photo crops the sides equally`, `C2 the frame never leaves the image at any zoom or centre`, `C3 null aspect keeps the whole image`, `C4 outputSize caps webp at 2560 and png at 1600 and never upscales`, and `crop output keeps alpha for PNG spots` (format choice returns `image/png` for `logo.*`).
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement** the math, dialog, tab, page and nav entry.
-- [ ] **Step 4: Run** `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run lint`. Expected: PASS. Then the browser check (repo-browser-checks recipe, synthetic DB): replace `photo.full-detailing` with a cropped photo and see it on `/preview/landing` within 60 s; upload a transparent PNG logo and check the corners stay transparent; upload an HEVC clip and see the refusal; page itself does not scroll vertically; 44 px targets measured in the browser.
+- [ ] **Step 4: Run** `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run lint`. Expected: PASS. Then the browser check (repo-browser-checks recipe, synthetic DB): replace `photo.full-detailing` with a cropped photo and see it on `/preview/landing` within 60 s; upload a transparent PNG logo and check the corners stay transparent; upload a landing hero MP4, pick a frame, and see `/preview/landing` show the new poster then the new video, at 390 and 1440; upload an HEVC clip and see the refusal; page itself does not scroll vertically; 44 px targets measured in the browser.
 - [ ] **Step 5: Commit** `feat(cms): Website admin page with crop, galleries and video upload`
 
 ### Task 10: Final gates
