@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, RotateCcw, Scissors, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Scissors, Trash2, Upload } from "lucide-react";
 import {
   MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_GALLERIES, SITE_SPOTS, spotSrc,
   type SiteGallery, type SitePage, type SiteSpot,
@@ -16,7 +16,8 @@ import { CropDialog, type Crop } from "./crop-dialog";
 import { captureFrame } from "./video-frame";
 
 // Website CMS (CEO 2026-12-05): the logo, photos, hero videos and galleries of the public pages. Every action saves at once and
-// goes live within a minute. Reset puts back the file the site shipped with. Photos are shrunk and cropped in the browser; the
+// goes live within a minute. Every photo can be replaced or cropped; Delete removes an upload and puts back the file the site
+// shipped with. Photos are shrunk and cropped in the browser; the
 // server checks and cleans every upload.
 const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", "Partners", "Services"];
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
@@ -85,7 +86,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   };
 
   // A new photo for a spot or a gallery: shrink, crop to the shape, save the crop and the original.
-  const addPhoto = (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => run(slot, async () => {
+  const photoJob = async (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => {
     const original = await photoOriginal(file, format);
     await askCrop({
       title, source: original, aspect, format,
@@ -93,14 +94,26 @@ export function WebsiteTab({ role }: { role: UserRole }) {
         await adminRequest(`${API}/images`, { method: "POST", body: { slot, image: await readBase64(image), original: await readBase64(original), crop } });
       },
     });
-  });
-  // A new crop of the current photo: its stored original, opened where the last crop was.
-  const editCrop = (spot: SiteSpot, current: AdminSiteMediaCurrent) => run(spot.key, async () => {
-    const res = await fetch(`${API}/${current.id}/original`, { credentials: "same-origin", cache: "no-store" });
+  };
+  const addPhoto = (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => run(slot, () => photoJob(slot, title, aspect, format, file));
+  const loadOriginal = async (id: string) => {
+    const res = await fetch(`${API}/${id}/original`, { credentials: "same-origin", cache: "no-store" });
     if (!res.ok) throw new Error("The original photo could not be loaded. Replace the photo instead.");
-    const source = await res.blob();
+    return res.blob();
+  };
+  // A crop of the current photo. A shipped photo is cropped from the file the site ships with (saved as your upload); an upload
+  // from its stored original, opened where the last crop was.
+  const editCrop = (spot: SiteSpot, current: AdminSiteMediaCurrent | null) => run(spot.key, async () => {
+    const format = spot.format as ImageFormat;
+    if (!current) {
+      const res = await fetch(spot.fallback, { cache: "no-store" });
+      if (!res.ok) throw new Error("The photo could not be loaded. Replace the photo instead.");
+      const blob = await res.blob();
+      return photoJob(spot.key, `Crop: ${spot.label}`, spot.aspect, format, new File([blob], spot.fallback.split("/").pop()!, { type: blob.type }));
+    }
+    const source = await loadOriginal(current.id);
     await askCrop({
-      title: `Edit crop: ${spot.label}`, source, aspect: spot.aspect, format: spot.format as ImageFormat, initial: current.crop,
+      title: `Crop: ${spot.label}`, source, aspect: spot.aspect, format: spot.format as ImageFormat, initial: current.crop,
       save: async ({ image, crop }) => {
         await adminRequest(`${API}/images`, { method: "POST", body: { slot: spot.key, image: await readBase64(image), copyOriginalFrom: current.id, crop } });
       },
@@ -109,7 +122,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const reset = (spot: SiteSpot, current: AdminSiteMediaCurrent) => {
     const posters = spot.kind === "VIDEO" && data ? postersFor(spot.key, data) : [];
     const extra = posters.length ? " and its poster" + (posters.length > 1 ? "s" : "") : "";
-    if (!window.confirm(`Reset "${spot.label}"${extra} to what the site shipped with? Your upload is deleted.`)) return Promise.resolve(false);
+    if (!window.confirm(`Delete your upload for "${spot.label}"${extra}? The page goes back to the original ${spot.kind === "VIDEO" ? "video" : "photo"}.`)) return Promise.resolve(false);
     return run(spot.key, async () => {
       await adminRequest(`${API}/${current.id}`, { method: "DELETE" });
       for (const p of posters) {
@@ -155,8 +168,22 @@ export function WebsiteTab({ role }: { role: UserRole }) {
       [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
       return run(g.key, () => adminRequest(`${API}/galleries/${g.key}/order`, { method: "POST", body: { ids } }));
     },
+    // A new crop of a gallery photo takes its place: saved from the stored original with the same description and caption, moved
+    // to the old one's position, then the old one is removed.
+    crop: (g: SiteGallery, items: AdminSiteMediaItem[], item: AdminSiteMediaItem) => run(item.id, async () => {
+      if (items.length >= MAX_GALLERY_ITEMS) throw new Error(`The gallery is full (${MAX_GALLERY_ITEMS}). Remove a photo, then crop again.`);
+      const source = await loadOriginal(item.id);
+      await askCrop({
+        title: `Crop: ${g.page} gallery photo ${items.indexOf(item) + 1}`, source, aspect: g.aspect, format: "webp", initial: item.crop,
+        save: async ({ image, crop }) => {
+          const made = await adminRequest<{ id: string }>(`${API}/images`, { method: "POST", body: { slot: g.key, image: await readBase64(image), original: await readBase64(source), crop, ...(item.alt ? { alt: item.alt } : {}), ...(item.caption ? { caption: item.caption } : {}) } });
+          await adminRequest(`${API}/galleries/${g.key}/order`, { method: "POST", body: { ids: [...items.map((i) => (i.id === item.id ? made.id : i.id)), item.id] } });
+          await adminRequest(`${API}/${item.id}`, { method: "DELETE" });
+        },
+      });
+    }),
     remove: (item: AdminSiteMediaItem) => {
-      if (!window.confirm("Remove this photo from the gallery?")) return Promise.resolve(false);
+      if (!window.confirm("Delete this photo from the gallery?")) return Promise.resolve(false);
       return run(item.id, () => adminRequest(`${API}/${item.id}`, { method: "DELETE" }));
     },
   };
@@ -215,7 +242,7 @@ type Done = Promise<boolean>;
 type Actions = {
   busy: string | null;
   addPhoto: (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => Done;
-  editCrop: (spot: SiteSpot, current: AdminSiteMediaCurrent) => Done;
+  editCrop: (spot: SiteSpot, current: AdminSiteMediaCurrent | null) => Done;
   reset: (spot: SiteSpot, current: AdminSiteMediaCurrent) => Done;
   uploadVideo: (spot: SiteSpot, file: File, progress: (share: number) => void) => Done;
   savePoster: (spot: SiteSpot, src: string, at: number) => Done;
@@ -223,6 +250,7 @@ type Actions = {
     add: (g: SiteGallery, file: File) => Done;
     text: (item: AdminSiteMediaItem, alt: string, caption: string) => Done;
     move: (g: SiteGallery, items: AdminSiteMediaItem[], index: number, by: -1 | 1) => Done;
+    crop: (g: SiteGallery, items: AdminSiteMediaItem[], item: AdminSiteMediaItem) => Done;
     remove: (item: AdminSiteMediaItem) => Done;
   };
 };
@@ -261,14 +289,14 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
         <FilePicker accept={PHOTO_TYPES} label="Replace" disabled={actions.busy !== null}
           icon={spin ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
           onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file)} />
-        {current?.hasOriginal && (
+        {(!current || current.hasOriginal) && (
           <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.editCrop(spot, current)}>
-            <Scissors className="h-4 w-4" aria-hidden="true" />Edit crop
+            <Scissors className="h-4 w-4" aria-hidden="true" />Crop
           </button>
         )}
         {current && (
           <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.reset(spot, current)}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />Reset
+            <Trash2 className="h-4 w-4" aria-hidden="true" />Delete
           </button>
         )}
       </div>
@@ -313,7 +341,7 @@ function VideoRow({ spot, current, posters, actions }: { spot: SiteSpot; current
           )}
           {current && (
             <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.reset(spot, current)}>
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />Reset
+              <Trash2 className="h-4 w-4" aria-hidden="true" />Delete
             </button>
           )}
         </div>
@@ -362,13 +390,18 @@ function GalleryBlock({ gallery, items, actions }: { gallery: SiteGallery; items
             <Thumb src={item.src} alt={`Gallery photo ${i + 1}`} />
             <GalleryText item={item} index={i} disabled={actions.busy !== null} onSave={actions.gallery.text} />
             <div className="flex gap-1">
+              {item.hasOriginal && (
+                <button type="button" className={iconButton} disabled={actions.busy !== null} aria-label={`Crop gallery photo ${i + 1}`} onClick={() => void actions.gallery.crop(gallery, items, item)}>
+                  <Scissors className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
               <button type="button" className={iconButton} disabled={actions.busy !== null || i === 0} aria-label={`Move gallery photo ${i + 1} up`} onClick={() => void actions.gallery.move(gallery, items, i, -1)}>
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={iconButton} disabled={actions.busy !== null || i === items.length - 1} aria-label={`Move gallery photo ${i + 1} down`} onClick={() => void actions.gallery.move(gallery, items, i, 1)}>
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={iconButton} disabled={actions.busy !== null} aria-label={`Remove gallery photo ${i + 1}`} onClick={() => void actions.gallery.remove(item)}>
+              <button type="button" className={iconButton} disabled={actions.busy !== null} aria-label={`Delete gallery photo ${i + 1}`} onClick={() => void actions.gallery.remove(item)}>
                 {actions.busy === item.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
               </button>
             </div>
