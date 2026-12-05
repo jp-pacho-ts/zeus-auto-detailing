@@ -11,7 +11,7 @@ import { inspectMp4 } from "@/server/mp4-inspect";
 import { invalidateSiteMedia } from "@/server/site-media";
 import { AdminIdSchema, SiteGalleryOrderSchema, SiteImageUploadSchema, SiteMediaMetaSchema, SiteVideoStartSchema } from "@/lib/admin-validation";
 import { itemSrc, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, SITE_GALLERIES, SITE_SPOTS, siteGallery, siteSpot, spotSrc, VIDEO_PART_BYTES } from "@/lib/site-media";
-import type { AdminError, AdminSiteMedia } from "@/types/admin-contracts";
+import type { AdminError, AdminSiteMedia, AdminSiteMediaCrop } from "@/types/admin-contracts";
 import { authorize, parse, type AdminOptions, type StaffActor } from "./context";
 import { proofImageResponse } from "./deposit";
 import { AdminServiceError, fieldError } from "./errors";
@@ -47,13 +47,13 @@ async function putParts(tx: StaffTx, actor: StaffActor, id: string, variant: "MA
   }
 }
 
-type Row = { id: string; slot: string; position: number | null; alt: string | null; caption: string | null; width: number | null; height: number | null; contentHash: string; originalSize: number | null };
+type Row = { id: string; slot: string; position: number | null; alt: string | null; caption: string | null; width: number | null; height: number | null; contentHash: string; originalSize: number | null; crop: AdminSiteMediaCrop | null };
 
 export async function getSiteMediaOverview(actor: StaffActor, options: AdminOptions = {}): Promise<AdminSiteMedia> {
   authorize(actor, "SETTINGS_READ");
   const { rows, total } = await withStaffDb("STAFF_READ", async (tx) => ({
     rows: await tx.$queryRaw<Row[]>`
-      SELECT id, slot, position, alt, caption, width, height, "contentHash", "originalSize" FROM site_media WHERE ready ORDER BY slot, position`,
+      SELECT id, slot, position, alt, caption, width, height, "contentHash", "originalSize", crop FROM site_media WHERE ready ORDER BY slot, position`,
     total: (await tx.$queryRaw<{ n: bigint | null }[]>`SELECT sum("byteSize" + COALESCE("originalSize", 0)) AS n FROM site_media`)[0]?.n ?? null,
   }), { access: "read", db: options.db, signal: options.signal });
   const bySlot = new Map<string, Row[]>();
@@ -63,11 +63,11 @@ export async function getSiteMediaOverview(actor: StaffActor, options: AdminOpti
     spots: SITE_SPOTS.map((spot) => {
       const r = bySlot.get(spot.key)?.[0];
       // The spot URL plus the upload's hash: a new upload is a new URL, so no cache shows the old one.
-      return { key: spot.key, current: r ? { id: r.id, src: `${spotSrc(spot.key)}?v=${r.contentHash.slice(0, 12)}`, width: r.width, height: r.height, alt: r.alt, hasOriginal: r.originalSize !== null } : null };
+      return { key: spot.key, current: r ? { id: r.id, src: `${spotSrc(spot.key)}?v=${r.contentHash.slice(0, 12)}`, width: r.width, height: r.height, alt: r.alt, hasOriginal: r.originalSize !== null, crop: r.crop } : null };
     }),
     galleries: SITE_GALLERIES.map((g) => ({
       key: g.key,
-      items: (bySlot.get(g.key) ?? []).map((r) => ({ id: r.id, src: itemSrc(r.id), alt: r.alt, caption: r.caption, width: r.width ?? 0, height: r.height ?? 0, hasOriginal: r.originalSize !== null })),
+      items: (bySlot.get(g.key) ?? []).map((r) => ({ id: r.id, src: itemSrc(r.id), alt: r.alt, caption: r.caption, width: r.width ?? 0, height: r.height ?? 0, hasOriginal: r.originalSize !== null, crop: r.crop })),
     })),
   };
 }

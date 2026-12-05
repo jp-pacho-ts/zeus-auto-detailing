@@ -733,8 +733,10 @@ export interface AdminServicePhoto {
   src: string;
 }
 // Website media CMS (20261205000000). `src` changes with the upload, so the admin never sees a cached older copy.
-export interface AdminSiteMediaCurrent { id: string; src: string; width: number | null; height: number | null; alt: string | null; hasOriginal: boolean }
-export interface AdminSiteMediaItem { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number; hasOriginal: boolean }
+// crop: where the saved image sat on the stored original (its pixels) and the zoom, to reopen the crop where it was.
+export interface AdminSiteMediaCrop { x: number; y: number; w: number; h: number; zoom: number }
+export interface AdminSiteMediaCurrent { id: string; src: string; width: number | null; height: number | null; alt: string | null; hasOriginal: boolean; crop: AdminSiteMediaCrop | null }
+export interface AdminSiteMediaItem { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number; hasOriginal: boolean; crop: AdminSiteMediaCrop | null }
 export interface AdminSiteMedia {
   storageBytes: number;
   spots: { key: string; current: AdminSiteMediaCurrent | null }[];

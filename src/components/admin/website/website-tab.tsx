@@ -1,0 +1,406 @@
+"use client";
+
+import * as React from "react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, RotateCcw, Scissors, Trash2, Upload } from "lucide-react";
+import {
+  MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_GALLERIES, SITE_SPOTS, spotSrc,
+  type SiteGallery, type SitePage, type SiteSpot,
+} from "@/lib/site-media";
+import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
+import type { UserRole } from "@/types/contracts";
+import { adminRequest } from "../bookings/client";
+import { LoadState } from "../bookings/use-admin-resource";
+import { useKeptResource } from "../team/use-kept-resource";
+import { readBase64, shrinkPhoto } from "../image-tools";
+import { CropDialog, type Crop } from "./crop-dialog";
+import { captureFrame } from "./video-frame";
+
+// Website CMS (CEO 2026-12-05): the logo, photos, hero videos and galleries of the public pages. Every action saves at once and
+// goes live within a minute. Reset puts back the file the site shipped with. Photos are shrunk and cropped in the browser; the
+// server checks and cleans every upload.
+const PAGES: SitePage[] = ["All pages", "Home", "Landing", "About", "Our work", "Partners"];
+const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
+const API = "/api/admin/site-media";
+type ImageFormat = Exclude<SiteSpot["format"], "mp4">;
+type CropJob = { title: string; source: Blob; aspect: number | null; format: ImageFormat; initial?: Crop | null; save: (r: { image: Blob; crop: Crop }) => Promise<void> };
+
+const button = "inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border px-3 text-xs font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40";
+const iconButton = "inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40";
+const shape = (aspect: number | null) => (aspect === null ? "free shape" : aspect > 1.7 ? "16:9" : aspect > 1.4 ? "3:2" : aspect > 1.2 ? "4:3" : aspect > 0.9 ? "square" : "2:3 tall");
+const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+// The poster spots a video's chosen frame fills: its own, and the phone poster too while the phone video is the shipped one.
+function postersFor(videoKey: string, data: AdminSiteMedia): SiteSpot[] {
+  const own = SITE_SPOTS.filter((s) => s.posterOf === videoKey);
+  if (videoKey.endsWith("-phone") || data.spots.find((s) => s.key === `${videoKey}-phone`)?.current) return own;
+  return [...own, ...SITE_SPOTS.filter((s) => s.posterOf === `${videoKey}-phone`)];
+}
+
+async function photoOriginal(file: File, format: ImageFormat): Promise<Blob> {
+  if (!PHOTO_TYPES.split(",").includes(file.type)) throw new Error("Choose a JPEG, PNG or WebP photo.");
+  if (file.size > MAX_IMAGE_INPUT_BYTES) throw new Error("Use a photo of 20 MB or less.");
+  // The stored original, at most 2560 px: the crop is made on it, so editing the crop later lines up exactly.
+  return shrinkPhoto(file, format === "png" ? "image/png" : "image/jpeg");
+}
+
+async function putVideoPart(id: string, n: number, data: Blob): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API}/videos/${id}/parts/${n}`, {
+      method: "PUT", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/octet-stream" }, body: data,
+    }).catch(() => null);
+    if (res?.ok) return;
+    const failure = res ? ((await res.json().catch(() => null)) as { error?: { message?: string } } | null) : null;
+    // Three retries for a dropped connection or a busy server; a refused part is not retried.
+    if (attempt >= 3 || (res && res.status < 500 && res.status !== 429)) {
+      throw new Error(failure?.error?.message ?? "Part of the video did not upload. Check the connection and try again.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+  }
+}
+
+export function WebsiteTab({ role }: { role: UserRole }) {
+  // Kept while a reload runs, so a row keeps its state (the poster panel after an upload, an open crop) through the save.
+  const resource = useKeptResource<AdminSiteMedia>(role === "ADMIN" ? API : null);
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [job, setJob] = React.useState<(CropJob & { done: () => void }) | null>(null);
+  const data = resource.data;
+
+  const askCrop = (j: CropJob) => new Promise<void>((done) => setJob({ ...j, done }));
+  // true when the work finished; its error is shown at the top otherwise.
+  const run = async (key: string, work: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
+    setBusy(key);
+    setError(null);
+    try {
+      await work();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That did not save. Try again.");
+      return false;
+    } finally {
+      setBusy(null);
+      await resource.reload();
+    }
+  };
+
+  // A new photo for a spot or a gallery: shrink, crop to the shape, save the crop and the original.
+  const addPhoto = (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => run(slot, async () => {
+    const original = await photoOriginal(file, format);
+    await askCrop({
+      title, source: original, aspect, format,
+      save: async ({ image, crop }) => {
+        await adminRequest(`${API}/images`, { method: "POST", body: { slot, image: await readBase64(image), original: await readBase64(original), crop } });
+      },
+    });
+  });
+  // A new crop of the current photo: its stored original, opened where the last crop was.
+  const editCrop = (spot: SiteSpot, current: AdminSiteMediaCurrent) => run(spot.key, async () => {
+    const res = await fetch(`${API}/${current.id}/original`, { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) throw new Error("The original photo could not be loaded. Replace the photo instead.");
+    const source = await res.blob();
+    await askCrop({
+      title: `Edit crop: ${spot.label}`, source, aspect: spot.aspect, format: spot.format as ImageFormat, initial: current.crop,
+      save: async ({ image, crop }) => {
+        await adminRequest(`${API}/images`, { method: "POST", body: { slot: spot.key, image: await readBase64(image), copyOriginalFrom: current.id, crop } });
+      },
+    });
+  });
+  const reset = (spot: SiteSpot, current: AdminSiteMediaCurrent) => {
+    const posters = spot.kind === "VIDEO" && data ? postersFor(spot.key, data) : [];
+    const extra = posters.length ? " and its poster" + (posters.length > 1 ? "s" : "") : "";
+    if (!window.confirm(`Reset "${spot.label}"${extra} to what the site shipped with? Your upload is deleted.`)) return Promise.resolve(false);
+    return run(spot.key, async () => {
+      await adminRequest(`${API}/${current.id}`, { method: "DELETE" });
+      for (const p of posters) {
+        const id = data?.spots.find((s) => s.key === p.key)?.current?.id;
+        if (id) await adminRequest(`${API}/${id}`, { method: "DELETE" });
+      }
+    });
+  };
+  const uploadVideo = (spot: SiteSpot, file: File, progress: (share: number) => void) => run(spot.key, async () => {
+    if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) throw new Error("Choose an MP4 video.");
+    if (file.size > MAX_VIDEO_BYTES) throw new Error("Use a video of 50 MB or less.");
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const contentHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    const started = await adminRequest<{ id: string; partBytes: number }>(`${API}/videos`, { method: "POST", body: { slot: spot.key, byteSize: file.size, contentHash } });
+    const count = Math.ceil(file.size / started.partBytes);
+    for (let n = 0; n < count; n++) {
+      await putVideoPart(started.id, n, file.slice(n * started.partBytes, (n + 1) * started.partBytes));
+      progress((n + 1) / count);
+    }
+    await adminRequest(`${API}/videos/${started.id}/finish`, { method: "POST", body: {} });
+  });
+  // The poster: a frame of the stored video, cropped once for each poster spot this video fills; the frame is kept as the
+  // poster's original, so its crop can be edited later.
+  const savePoster = (spot: SiteSpot, src: string, at: number) => run(`${spot.key}:poster`, async () => {
+    const frame = await shrinkPhoto(await captureFrame(src, at));
+    for (const poster of data ? postersFor(spot.key, data) : []) {
+      await askCrop({
+        title: `Poster: ${poster.page}, ${poster.label}`, source: frame, aspect: poster.aspect, format: "webp",
+        save: async ({ image, crop }) => {
+          await adminRequest(`${API}/images`, { method: "POST", body: { slot: poster.key, image: await readBase64(image), original: await readBase64(frame), crop } });
+        },
+      });
+    }
+  });
+  const gallery = {
+    add: (g: SiteGallery, file: File) => addPhoto(g.key, `Add to ${g.page} gallery`, g.aspect, "webp", file),
+    text: (item: AdminSiteMediaItem, alt: string, caption: string) => {
+      if (alt.trim() === (item.alt ?? "") && caption.trim() === (item.caption ?? "")) return Promise.resolve(false);
+      return run(item.id, () => adminRequest(`${API}/${item.id}`, { method: "PATCH", body: { alt, caption } }));
+    },
+    move: (g: SiteGallery, items: AdminSiteMediaItem[], index: number, by: -1 | 1) => {
+      const ids = items.map((i) => i.id);
+      [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+      return run(g.key, () => adminRequest(`${API}/galleries/${g.key}/order`, { method: "POST", body: { ids } }));
+    },
+    remove: (item: AdminSiteMediaItem) => {
+      if (!window.confirm("Remove this photo from the gallery?")) return Promise.resolve(false);
+      return run(item.id, () => adminRequest(`${API}/${item.id}`, { method: "DELETE" }));
+    },
+  };
+
+  if (role !== "ADMIN") {
+    return <p className="rounded border border-border bg-card p-4 text-sm text-muted-foreground">Only an admin can change the website&apos;s photos and videos.</p>;
+  }
+  if (!data) return <LoadState loading={resource.loading} error={resource.error} retry={resource.reload} />;
+
+  const current = (key: string) => data.spots.find((s) => s.key === key)?.current ?? null;
+  const items = (key: string) => data.galleries.find((g) => g.key === key)?.items ?? [];
+  const actions = { busy, addPhoto, editCrop, reset, uploadVideo, savePoster, gallery };
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Photos and videos on the public pages</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            The logo, page photos, hero videos and galleries. Changes go live within a minute. Photos up to 20 MB, videos MP4 (H.264) up
+            to 50 MB. Location and camera details are removed.
+          </p>
+        </div>
+        <p className="text-sm text-muted-foreground">Storage used: <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
+      </div>
+      {error && <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-400">{error}</p>}
+      {PAGES.map((page) => {
+        const spots = SITE_SPOTS.filter((s) => s.page === page);
+        const galleries = SITE_GALLERIES.filter((g) => g.page === page);
+        if (!spots.length && !galleries.length) return null;
+        return (
+          <section key={page} aria-labelledby={`site-${page}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <h3 id={`site-${page}`} className="text-xs font-bold uppercase tracking-wider text-primary">{page}</h3>
+            <ul className="divide-y divide-border">
+              {spots.map((spot) => (
+                <li key={spot.key} className="py-3 first:pt-0 last:pb-0">
+                  {spot.kind === "VIDEO"
+                    ? <VideoRow spot={spot} current={current(spot.key)} posters={postersFor(spot.key, data)} actions={actions} />
+                    : <SpotRow spot={spot} current={current(spot.key)} actions={actions} />}
+                </li>
+              ))}
+            </ul>
+            {galleries.map((g) => <GalleryBlock key={g.key} gallery={g} items={items(g.key)} actions={actions} />)}
+          </section>
+        );
+      })}
+      {job && (
+        <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} initial={job.initial}
+          onCancel={() => { job.done(); setJob(null); }}
+          onSave={async (result) => { await job.save(result); job.done(); setJob(null); }} />
+      )}
+    </div>
+  );
+}
+
+type Done = Promise<boolean>;
+type Actions = {
+  busy: string | null;
+  addPhoto: (slot: string, title: string, aspect: number | null, format: ImageFormat, file: File) => Done;
+  editCrop: (spot: SiteSpot, current: AdminSiteMediaCurrent) => Done;
+  reset: (spot: SiteSpot, current: AdminSiteMediaCurrent) => Done;
+  uploadVideo: (spot: SiteSpot, file: File, progress: (share: number) => void) => Done;
+  savePoster: (spot: SiteSpot, src: string, at: number) => Done;
+  gallery: {
+    add: (g: SiteGallery, file: File) => Done;
+    text: (item: AdminSiteMediaItem, alt: string, caption: string) => Done;
+    move: (g: SiteGallery, items: AdminSiteMediaItem[], index: number, by: -1 | 1) => Done;
+    remove: (item: AdminSiteMediaItem) => Done;
+  };
+};
+
+function FilePicker({ accept, label, icon, disabled, onFile }: { accept: string; label: string; icon: React.ReactNode; disabled: boolean; onFile: (file: File) => void }) {
+  const input = React.useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className={button} disabled={disabled} onClick={() => input.current?.click()}>{icon}{label}</button>
+      <input ref={input} type="file" accept={accept} className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file); }} />
+    </>
+  );
+}
+
+function Thumb({ src, alt, png }: { src: string; alt: string; png?: boolean }) {
+  return (
+    <div className={`h-[72px] w-28 shrink-0 overflow-hidden rounded border border-border ${png ? "bg-[repeating-conic-gradient(#8884_0_25%,transparent_0_50%)] bg-[length:12px_12px]" : "bg-black"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the admin sees the stored file itself, not an optimizer copy */}
+      <img src={src} alt={alt} className={`h-full w-full ${png ? "object-contain" : "object-cover"}`} loading="lazy" />
+    </div>
+  );
+}
+
+function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSiteMediaCurrent | null; actions: Actions }) {
+  const png = spot.format === "png";
+  const spin = actions.busy === spot.key;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Thumb src={current?.src ?? spot.fallback} alt={`${spot.label}, current`} png={png} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-foreground">{spot.label}</p>
+        <p className="text-xs text-muted-foreground">{shape(spot.aspect)}{png ? ", PNG with transparency" : ""} · {current ? "Your upload" : "Shipped photo"}</p>
+      </div>
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+        <FilePicker accept={PHOTO_TYPES} label="Replace" disabled={actions.busy !== null}
+          icon={spin ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
+          onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file)} />
+        {current?.hasOriginal && (
+          <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.editCrop(spot, current)}>
+            <Scissors className="h-4 w-4" aria-hidden="true" />Edit crop
+          </button>
+        )}
+        {current && (
+          <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.reset(spot, current)}>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />Reset
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function VideoRow({ spot, current, posters, actions }: { spot: SiteSpot; current: AdminSiteMediaCurrent | null; posters: SiteSpot[]; actions: Actions }) {
+  const [share, setShare] = React.useState<number | null>(null);
+  const [posterOpen, setPosterOpen] = React.useState(false);
+  const [at, setAt] = React.useState(1);
+  const [duration, setDuration] = React.useState(0);
+  const preview = React.useRef<HTMLVideoElement>(null);
+  const src = current?.src ?? spotSrc(spot.key);
+
+  const upload = async (file: File) => {
+    setShare(0);
+    const done = await actions.uploadVideo(spot, file, setShare);
+    setShare(null);
+    if (done) setPosterOpen(true); // the new video's poster next
+  };
+  const save = async () => { if (await actions.savePoster(spot, src, at)) setPosterOpen(false); };
+  const posterNames = posters.map((p) => p.label.toLowerCase()).join(" and ");
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="h-[72px] w-28 shrink-0 overflow-hidden rounded border border-border bg-black">
+          <video key={src} src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${spot.label}, current`} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">{spot.label}</p>
+          <p className="text-xs text-muted-foreground">MP4 (H.264), up to 50 MB · {current ? "Your upload" : "Shipped video"}</p>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <FilePicker accept="video/mp4" label="Replace" disabled={actions.busy !== null}
+            icon={share !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+            onFile={(file) => void upload(file)} />
+          {posters.length > 0 && (
+            <button type="button" className={button} disabled={actions.busy !== null} aria-expanded={posterOpen} onClick={() => setPosterOpen((o) => !o)}>
+              <ImagePlus className="h-4 w-4" aria-hidden="true" />Poster
+            </button>
+          )}
+          {current && (
+            <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.reset(spot, current)}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />Reset
+            </button>
+          )}
+        </div>
+      </div>
+      {share !== null && (
+        <div role="status" className="text-xs text-muted-foreground">
+          Uploading {Math.round(share * 100)}%
+          <progress value={share} max={1} className="mt-1 block h-2 w-full" aria-label="Video upload progress" />
+        </div>
+      )}
+      {posterOpen && (
+        <div className="space-y-3 rounded border border-border p-3">
+          <video ref={preview} key={src} src={src} muted playsInline preload="auto" className="max-h-56 w-full rounded bg-black object-contain"
+            onLoadedMetadata={(e) => { const d = e.currentTarget.duration || 0; setDuration(d); const t = Math.min(1, d); setAt(t); e.currentTarget.currentTime = t; }} />
+          <label className="block text-xs font-semibold text-muted-foreground">
+            Poster frame ({at.toFixed(1)} s): shown as the {posterNames} until the video plays
+            <input type="range" min={0} max={Math.max(0, duration - 0.05)} step={0.1} value={at} disabled={!duration || actions.busy !== null}
+              onChange={(e) => { const t = Number(e.target.value); setAt(t); if (preview.current) preview.current.currentTime = t; }}
+              className="mt-1 h-[44px] w-full accent-primary" />
+          </label>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={button} disabled={actions.busy !== null} onClick={() => setPosterOpen(false)}>Cancel</button>
+            <button type="button" className={`${button} border-primary bg-primary text-primary-foreground`} disabled={actions.busy !== null || !duration} onClick={() => void save()}>
+              {actions.busy === `${spot.key}:poster` ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Scissors className="h-4 w-4" aria-hidden="true" />}Use this frame
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GalleryBlock({ gallery, items, actions }: { gallery: SiteGallery; items: AdminSiteMediaItem[]; actions: Actions }) {
+  const full = items.length >= MAX_GALLERY_ITEMS;
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <p className="text-sm font-semibold text-foreground">
+        {gallery.label} <span className="text-xs font-normal text-muted-foreground">({items.length} of {MAX_GALLERY_ITEMS}, square)</span>
+      </p>
+      {!items.length && (
+        <p className="text-xs text-muted-foreground">
+          {gallery.fallback.length ? `Until you add photos, the page shows its ${gallery.fallback.length} shipped photos.` : "No gallery is shown on the page until you add a photo."}
+        </p>
+      )}
+      <ol className="space-y-2">
+        {items.map((item, i) => (
+          <li key={item.id} className="flex flex-wrap items-end gap-3 rounded border border-border p-2">
+            <Thumb src={item.src} alt={`Gallery photo ${i + 1}`} />
+            <GalleryText item={item} index={i} disabled={actions.busy !== null} onSave={actions.gallery.text} />
+            <div className="flex gap-1">
+              <button type="button" className={iconButton} disabled={actions.busy !== null || i === 0} aria-label={`Move gallery photo ${i + 1} up`} onClick={() => void actions.gallery.move(gallery, items, i, -1)}>
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button type="button" className={iconButton} disabled={actions.busy !== null || i === items.length - 1} aria-label={`Move gallery photo ${i + 1} down`} onClick={() => void actions.gallery.move(gallery, items, i, 1)}>
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button type="button" className={iconButton} disabled={actions.busy !== null} aria-label={`Remove gallery photo ${i + 1}`} onClick={() => void actions.gallery.remove(item)}>
+                {actions.busy === item.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <FilePicker accept={PHOTO_TYPES} label="Add photo" disabled={actions.busy !== null || full}
+        icon={actions.busy === gallery.key ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
+        onFile={(file) => void actions.gallery.add(gallery, file)} />
+    </div>
+  );
+}
+
+function GalleryText({ item, index, disabled, onSave }: { item: AdminSiteMediaItem; index: number; disabled: boolean; onSave: Actions["gallery"]["text"] }) {
+  const alt = React.useRef<HTMLInputElement>(null), caption = React.useRef<HTMLInputElement>(null);
+  const save = () => void onSave(item, alt.current?.value ?? "", caption.current?.value ?? "");
+  const field = "mt-1 w-full rounded border border-border bg-card px-3 py-2 text-xs font-normal text-foreground focus:border-primary focus:outline-none";
+  const keys = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } };
+  return (
+    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+      <label className="block text-xs font-semibold text-muted-foreground">
+        Description (for screen readers)
+        <input ref={alt} type="text" defaultValue={item.alt ?? ""} key={`a${item.id}${item.alt ?? ""}`} maxLength={MAX_ALT} disabled={disabled}
+          aria-label={`Description of gallery photo ${index + 1}`} placeholder="e.g. Blue sedan after a full wash" onBlur={save} onKeyDown={keys} className={field} />
+      </label>
+      <label className="block text-xs font-semibold text-muted-foreground">
+        Caption (optional)
+        <input ref={caption} type="text" defaultValue={item.caption ?? ""} key={`c${item.id}${item.caption ?? ""}`} maxLength={MAX_CAPTION} disabled={disabled}
+          aria-label={`Caption of gallery photo ${index + 1}`} placeholder="e.g. Toyota Fortuner, ceramic coat" onBlur={save} onKeyDown={keys} className={field} />
+      </label>
+    </div>
+  );
+}
