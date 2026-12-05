@@ -72,3 +72,36 @@ test("R5 a malformed or unknown item id is 404; read failures are 503 and rate l
   const limited: SiteMediaDeps = { ...deps(), limit: () => { throw Object.assign(new Error("slow down"), { code: "RATE_LIMITED" }); } };
   assert.equal((await handleSpotRequest(get(), "photo.full-detailing", limited)).status, 429);
 });
+
+// A 50 MB hero video must never be read whole for one request: Chrome's first request is "bytes=0-".
+const PART = 4 * 1024 * 1024;
+const BIG = Buffer.alloc(PART * 2 + 10, 7);
+const bigMeta: SpotMeta = { ...videoMeta, byteSize: BIG.length };
+const ranges: string[] = [];
+const bigDeps = (): SiteMediaDeps => ({
+  ...deps({ "landing.hero.video": bigMeta }),
+  readMediaBytes: async (_id, _variant, range) => {
+    ranges.push(range ? `${range.start}-${range.end}` : "all");
+    return range ? BIG.subarray(range.start, range.end + 1) : BIG;
+  },
+});
+
+test("R6 an open or large range gets at most one 4 MiB part", async () => {
+  ranges.length = 0;
+  const res = await handleSpotRequest(get({ Range: "bytes=0-" }), "landing.hero.video", bigDeps());
+  assert.equal(res.status, 206);
+  assert.equal(res.headers.get("Content-Range"), `bytes 0-${PART - 1}/${BIG.length}`);
+  assert.equal((await res.arrayBuffer()).byteLength, PART);
+  const tail = await handleSpotRequest(get({ Range: `bytes=${PART * 2}-` }), "landing.hero.video", bigDeps());
+  assert.equal(tail.headers.get("Content-Range"), `bytes ${PART * 2}-${BIG.length - 1}/${BIG.length}`);
+  assert.deepEqual(ranges, [`0-${PART - 1}`, `${PART * 2}-${BIG.length - 1}`], "never the whole file");
+});
+
+test("R7 a request with no range streams the file part by part", async () => {
+  ranges.length = 0;
+  const res = await handleSpotRequest(get(), "landing.hero.video", bigDeps());
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Length"), String(BIG.length));
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), BIG);
+  assert.deepEqual(ranges, [`0-${PART - 1}`, `${PART}-${PART * 2 - 1}`, `${PART * 2}-${BIG.length - 1}`]);
+});

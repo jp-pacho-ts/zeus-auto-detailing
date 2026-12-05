@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { siteSpot, type SiteSpot } from "@/lib/site-media";
+import { siteSpot, VIDEO_PART_BYTES as PART, type SiteSpot } from "@/lib/site-media";
 import { rateLimit } from "./http";
 import * as reads from "./site-media";
 import type { SpotMeta } from "./site-media";
@@ -51,10 +51,33 @@ const notModified = (request: Request, meta: SpotMeta, cache: string) =>
 async function serve(request: Request, meta: SpotMeta, cache: "SPOT" | "ITEM", deps: SiteMediaDeps): Promise<Response> {
   const same = notModified(request, meta, cache === "SPOT" ? SPOT_CACHE : "public, max-age=31536000, immutable");
   if (same) return same;
-  const range = reads.parseRange(request.headers.get("Range"), meta.byteSize);
-  if (range === "UNSATISFIABLE") return plain(416, { "Content-Range": `bytes */${meta.byteSize}` });
-  const body = await deps.readMediaBytes(meta.id, "MAIN", range, { signal: request.signal });
+  const asked = reads.parseRange(request.headers.get("Range"), meta.byteSize);
+  if (asked === "UNSATISFIABLE") return plain(416, { "Content-Range": `bytes */${meta.byteSize}` });
+  const options = { signal: request.signal };
+  if (!asked && meta.byteSize > PART) return streamed(meta, cache, deps, options);
+  // At most the one stored part the range starts in, so a 50 MB video is never held in memory for one request ("bytes=0-" is
+  // how a browser opens a video). A shorter 206 is valid: the player asks for the next range.
+  const range = asked && { start: asked.start, end: Math.min(asked.end, (Math.floor(asked.start / PART) + 1) * PART - 1) };
+  const body = await deps.readMediaBytes(meta.id, "MAIN", range, options);
   return body ? reads.siteMediaResponse({ meta, body, range, cache }) : plain(404);
+}
+
+// A whole large upload without a Range header (a download, not a player): sent one stored part at a time.
+async function streamed(meta: SpotMeta, cache: "SPOT" | "ITEM", deps: SiteMediaDeps, options: { signal: AbortSignal }): Promise<Response> {
+  const first = await deps.readMediaBytes(meta.id, "MAIN", { start: 0, end: PART - 1 }, options);
+  if (!first) return plain(404);
+  let next = PART;
+  const body = new ReadableStream<Uint8Array>({
+    start: (controller) => controller.enqueue(new Uint8Array(first)),
+    async pull(controller) {
+      if (next >= meta.byteSize) return controller.close();
+      const part = await deps.readMediaBytes(meta.id, "MAIN", { start: next, end: Math.min(next + PART, meta.byteSize) - 1 }, options);
+      if (!part) return controller.error(new Error("Site media part missing"));
+      next += PART;
+      controller.enqueue(new Uint8Array(part));
+    },
+  });
+  return reads.siteMediaResponse({ meta, body, range: null, cache });
 }
 
 async function guarded(request: Request, deps: SiteMediaDeps, work: () => Promise<Response>): Promise<Response> {

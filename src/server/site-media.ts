@@ -101,13 +101,13 @@ export async function readStorageUsed(options: ReadOptions = {}): Promise<number
 }
 
 // A fixed, server-derived type; inline; never sniffed, framed into another origin or allowed to run anything.
-export function siteMediaResponse({ meta, body, range, cache }: { meta: SpotMeta; body: Buffer; range: Range | null; cache: "SPOT" | "ITEM" }): Response {
+export function siteMediaResponse({ meta, body, range, cache }: { meta: SpotMeta; body: Buffer | ReadableStream<Uint8Array>; range: Range | null; cache: "SPOT" | "ITEM" }): Response {
   if (!TYPES.has(meta.contentType)) throw new Error("Unexpected site media content type");
-  return new Response(new Uint8Array(body), {
+  return new Response(body instanceof ReadableStream ? body : new Uint8Array(body), {
     status: range ? 206 : 200,
     headers: {
       "Content-Type": meta.contentType,
-      "Content-Length": String(body.byteLength),
+      "Content-Length": String(body instanceof ReadableStream ? meta.byteSize : body.byteLength),
       ...(range ? { "Content-Range": `bytes ${range.start}-${range.end}/${meta.byteSize}` } : {}),
       "Accept-Ranges": "bytes",
       ETag: `"${meta.contentHash}"`,
