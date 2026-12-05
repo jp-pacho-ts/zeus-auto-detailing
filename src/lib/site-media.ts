@@ -15,6 +15,7 @@ export type SiteSpot = {
   alt: string;
   posterOf?: string;
 };
+export type SiteGalleryItem = { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number };
 export type SiteGallery = { key: string; page: SitePage; label: string; aspect: number; fallback: readonly (readonly [src: string, alt: string])[] };
 
 export const MAX_IMAGE_INPUT_BYTES = 20 * 1024 * 1024;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { PrismaClient } from "@prisma/client";
 import { AdminIdSchema } from "@/lib/admin-validation";
-import { itemSrc, siteSpot } from "@/lib/site-media";
+import { itemSrc, siteSpot, type SiteGalleryItem } from "@/lib/site-media";
 import { createSemaphore } from "./auth/semaphore";
 import { prisma } from "./db";
 
@@ -15,7 +15,7 @@ const TYPES = new Set(["image/webp", "image/png", "image/jpeg", "video/mp4"]);
 const permit = createSemaphore(SITE_MEDIA_READ_POLICY.permit);
 
 export type SpotMeta = { id: string; contentType: string; byteSize: number; contentHash: string; width: number | null; height: number | null };
-export type GalleryItem = { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number };
+export type GalleryItem = SiteGalleryItem;
 export type Range = { start: number; end: number };
 type ReadOptions = { db?: PrismaClient; signal?: AbortSignal };
 type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];

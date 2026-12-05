@@ -8,6 +8,8 @@ import { LandingLifecycle } from "./landing-lifecycle";
 import { servicePage } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
+import { SiteGallery } from "./site-gallery";
+import type { SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
@@ -19,7 +21,7 @@ const SERVICES = [
 
 // Built from the /preview/landing sections (hero, About frame, concern list, gallery, closing band, footer) so both pages read as one site.
 // Copy is the landing's approved About and service text; the shop's own story is not in the repo yet, so none is invented.
-export function AboutPage() {
+export function AboutPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   const photo = (slug: string, sizes: string, priority = false) => { const p = landingPhoto(slug)!; return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
@@ -84,6 +86,7 @@ export function AboutPage() {
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">Inside the shop</p><h2 id="landing-gallery-title">Photographed at Zeus<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">From the first wash to the final coat.</p></div>
         <div className="landing-gallery-grid"><figure>{photo("arcane-graphene", "(max-width: 767px) 100vw, 60vw")}<figcaption>Beyond the shine <span>Coating application</span></figcaption></figure><figure>{photo("basic-wash", "(max-width: 767px) 100vw, 40vw")}<figcaption>The finishing touch <span>Wash</span></figcaption></figure></div>
+        <SiteGallery items={gallery} fallback={[]} />
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">
@@ -101,7 +104,7 @@ export function AboutPage() {
           </div>
           <div className="landing-band-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/landing/eclipse.webp" alt="Detailer applying coating to a white pickup's hood with an applicator block" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={landingPhoto("eclipse-graphene")!.src} alt="Detailer applying coating to a white pickup's hood with an applicator block" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

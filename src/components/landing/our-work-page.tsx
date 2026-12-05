@@ -9,6 +9,8 @@ import { LandingLifecycle } from "./landing-lifecycle";
 import { servicePage } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
+import { SiteGallery } from "./site-gallery";
+import type { SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
@@ -83,7 +85,7 @@ const PROMISES = [
   { link: "Your booking", title: "A booking you can change", text: "Change your booking online with the details from your booking.", href: "/book/manage" },
 ] as const;
 
-export function OurWorkPage() {
+export function OurWorkPage({ gallery = [] }: { gallery?: readonly SiteGalleryItem[] } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   const photo = (slug: string, sizes: string, priority = false) => { const p = landingPhoto(slug)!; return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
@@ -149,6 +151,13 @@ export function OurWorkPage() {
         ))}</div>
       </section>
 
+      {gallery.length > 0 && (
+        <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
+          <div className="landing-section-heading"><div><p className="landing-eyebrow">Recent work</p><h2 id="landing-gallery-title">Finished at Zeus<span className="landing-gold-dot">.</span></h2></div></div>
+          <SiteGallery items={gallery} fallback={[]} />
+        </section>
+      )}
+
       <section id="feedback" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-feedback-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">Our customers</p><h2 id="landing-feedback-title">What customers say<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">See our latest finished cars on <a href={brandConfig.facebookPageUrl}>Facebook</a> and <a href={brandConfig.instagram}>Instagram</a>.</p></div>
         <div className="landing-gallery-slots"><p>Customer feedback <span>Customer feedback will appear here.</span></p></div>
@@ -169,7 +178,7 @@ export function OurWorkPage() {
           </div>
           <div className="landing-band-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/landing/arcane.webp" alt="Gloved detailer wiping coating across a white pickup's hood" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={landingPhoto("arcane-graphene")!.src} alt="Gloved detailer wiping coating across a white pickup's hood" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

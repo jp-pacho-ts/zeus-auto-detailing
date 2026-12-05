@@ -68,10 +68,10 @@ function files(dir: string): string[] {
   });
 }
 
-test("no component still hard-codes a public media path outside the registry", { todo: "Task 6" }, () => {
+test("no component still hard-codes a public media path outside the registry", () => {
   const found: string[] = [];
   for (const file of SCANNED.flatMap(files)) {
-    for (const m of readFileSync(file, "utf8").matchAll(/["'`]\/(media|images)\/[^"'`]*["'`]/g)) {
+    for (const m of readFileSync(file, "utf8").matchAll(/\/(?:media|images)\/[\w./${}-]*\.(?:png|jpe?g|webp|mp4|webm|gif|svg)/g)) {
       if (!KEPT.some((k) => k.test(m[0]))) found.push(`${file}: ${m[0]}`);
     }
   }

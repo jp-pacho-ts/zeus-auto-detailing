@@ -35,7 +35,7 @@ test("our work: step by step for every detailing service, catalog inclusions ver
 
 test("our work: only approved shop photos, feedback is a labelled slot with no invented or sample reviews", () => {
   const srcs = [...html.matchAll(/url=([^&"]+)/g)].map((m) => decodeURIComponent(m[1]));
-  assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith("/media/landing/") || src.startsWith("/images/")), srcs.join(", "));
+  assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith("/api/site-media/spot/photo.") || src.startsWith("/api/site-media/spot/logo.")), srcs.join(", "));
   assert.match(text, /Customer feedback will appear here\./);
   assert.doesNotMatch(html, /<blockquote|aggregateRating|reviewCount|Sample review|landing-review-frame/);
   // Hours are confirmed by phone on every preview page; none are stated here.

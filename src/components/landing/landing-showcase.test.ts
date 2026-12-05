@@ -32,8 +32,8 @@ test("What we do: the process stage names each category, links its catalog servi
   assert.match(work, /href="#services-WASH"[^>]*>See wash prices</);
   assert.match(work, /href="#services-GRAPHENE"[^>]*>See graphene prices</);
   // Wash = signature-wash, Detailing = exterior-detailing, Graphene = arcane (identity 5.3); never the coatings photo.
-  const photos = [...work.matchAll(/url=%2Fmedia%2Flanding%2F([a-z-]+)\.webp/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(photos)], ["signature-wash", "exterior-detailing", "arcane"]);
+  const photos = [...work.matchAll(/url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.([a-z-]+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(photos)], ["signature-wash", "exterior-detailing", "arcane-graphene"]);
   assert.doesNotMatch(work, /\b0?[123]\.|<ol/, "no numbering: the work is not a fixed sequence");
 });
 
@@ -42,7 +42,7 @@ test("Coatings: package panels show prices, shared inclusions appear once, and t
   const title = /<h2[^>]*aria-label="Coatings and films"[^>]*><span class="landing-bleed-line" aria-hidden="true"><span class="landing-bleed-text">Coatings<\/span><\/span> <span class="landing-bleed-line" aria-hidden="true"><span class="landing-bleed-text">and films/;
   assert.match(coatings, title);
   assert.match(section(page("OPEN", null), "coatings"), title, "the title renders without the catalog");
-  assert.match(coatings, /url=%2Fmedia%2Flanding%2Feclipse\.webp/);
+  assert.match(coatings, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.eclipse-graphene/);
   assert.doesNotMatch(coatings, /landing-coating-edge/, "the edge frame that drew the black strip is gone");
   assert.match(coatings, /<h3[^>]*>Compare graphene packages<\/h3>/);
   assert.match(coatings, /<select id="landing-compare-size"/);
@@ -63,7 +63,7 @@ test("Coatings: packages with identical inclusions have no comparison matrix", (
   const coatings = section(page("OPEN", catalog({ services: identical })), "coatings");
   assert.match(coatings, /<h4>Eclipse<\/h4>/);
   assert.match(coatings, /<h4>Kenzo<\/h4>/);
-  assert.match(coatings, /url=%2Fmedia%2Flanding%2Fkenzo\.webp/);
+  assert.match(coatings, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.kenzo-graphene/);
   assert.doesNotMatch(coatings, /<table/);
 });
 
@@ -84,8 +84,8 @@ test("FAQ: only the confirmed questions, as buttons; answers follow the booking 
 
 test("Hero: original responsive posters support looping workshop video; availability remains available outside the hero", () => {
   const html = page("PAUSED");
-  assert.match(html, /srcSet="\/media\/home\/hero-poster-720\.jpg"/);
-  assert.match(html, /src="\/media\/home\/hero-poster\.jpg"/);
+  assert.match(html, /srcSet="\/api\/site-media\/spot\/landing\.hero\.poster-phone"/);
+  assert.match(html, /src="\/api\/site-media\/spot\/landing\.hero\.poster"/);
   assert.match(html, /<video[^>]*loop=""/);
   assert.match(html, /Online booking is paused\. Call or message us to book\./);
   const css = readFileSync("src/components/landing/landing.css", "utf8");

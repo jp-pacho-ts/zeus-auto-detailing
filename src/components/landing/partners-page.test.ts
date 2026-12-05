@@ -67,7 +67,8 @@ test("partners: built from the landing's sections, header menu and footer reach 
 
 test("partners photo files: every referenced WebP exists, under 250 KB, no EXIF/XMP/ICC chunk; the folder holds nothing else", () => {
   const html = page();
-  const used = new Set([...html.matchAll(/(?:url=%2Fmedia%2Fpartners%2F|src="\/media\/partners\/)([a-z-]+)\.webp/g)].map((m) => `${m[1]}.webp`));
+  // Fixed photos are website CMS spots (partners.<name>, shipped file public/media/partners/<name>.webp); the gallery shows the shipped files.
+  const used = new Set([...html.matchAll(/(?:url=%2Fapi%2Fsite-media%2Fspot%2Fpartners\.|src="\/api\/site-media\/spot\/partners\.|url=%2Fmedia%2Fpartners%2F|src="\/media\/partners\/)([a-z-]+)/g)].map((m) => `${m[1]}.webp`));
   assert.deepEqual(readdirSync("public/media/partners").sort(), [...used].sort());
   for (const name of used) {
     const file = readFileSync(`public/media/partners/${name}`);

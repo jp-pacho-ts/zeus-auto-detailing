@@ -220,7 +220,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
           <div className="landing-band-media">
             {/* Keep the approved workshop image available in the static page. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/landing/full-detailing.webp" alt="Detailer machine-polishing the hood of a white pickup" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={landingPhoto("full-detailing")!.src} alt="Detailer machine-polishing the hood of a white pickup" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

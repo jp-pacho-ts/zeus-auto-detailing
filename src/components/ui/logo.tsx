@@ -20,7 +20,7 @@ export function Logo({
     return (
       <div className={`inline-flex min-h-[44px] items-center select-none ${className}`}>
         <Image
-          src="/images/logo.png"
+          src={brandConfig.logoUrl}
           alt={brandConfig.businessName}
           width={width}
           height={height}
@@ -37,7 +37,7 @@ export function Logo({
     return (
       <div className={`inline-flex min-h-[44px] items-center select-none ${className}`}>
         <Image
-          src="/images/logo-light.png"
+          src={brandConfig.logoLightUrl}
           alt={brandConfig.businessName}
           width={width}
           height={height}
@@ -54,7 +54,7 @@ export function Logo({
     <div className={`inline-flex min-h-[44px] items-center select-none ${className}`}>
       {/* Light mode logo (black subtext) */}
       <Image
-        src="/images/logo-light.png"
+        src={brandConfig.logoLightUrl}
         alt={brandConfig.businessName}
         width={width}
         height={height}
@@ -65,7 +65,7 @@ export function Logo({
       />
       {/* Dark mode logo (white subtext) */}
       <Image
-        src="/images/logo.png"
+        src={brandConfig.logoUrl}
         alt={brandConfig.businessName}
         width={width}
         height={height}

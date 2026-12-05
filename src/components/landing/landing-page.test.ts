@@ -64,7 +64,7 @@ test("booking states reach every pill and card arrow; PAUSED arrows call the sho
 test("no JS: toggles remain disabled until hydration and the closing workshop image is visible without doors", () => {
   const html = page("OPEN");
   assert.match(html, /<button type="button" class="landing-toggle" aria-pressed="false" disabled="">/);
-  assert.match(html, /class="landing-band-media"><img src="\/media\/landing\/full-detailing\.webp"/);
+  assert.match(html, /class="landing-band-media"><img src="\/api\/site-media\/spot\/photo\.full-detailing"/);
   assert.match(html, /alt="Detailer machine-polishing the hood of a white pickup"/);
   assert.doesNotMatch(html, /class="landing-door/);
 });
@@ -75,8 +75,8 @@ test("photos (17.13): a photo only on its own service, lazy next/image with size
   const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN" }));
   // Editorial process/coating images are separate from slug-bound catalog cards (P1-89 D4).
   const servicesHtml = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
-  const imgs = servicesHtml.match(/<img [^>]*url=%2Fmedia%2Flanding%2F[^>]+>/g) ?? [];
-  assert.deepEqual(imgs.map((img) => img.match(/url=%2Fmedia%2Flanding%2F([a-z-]+)\.webp/)?.[1]).sort(), ["basic-wash", "kenzo"]);
+  const imgs = servicesHtml.match(/<img [^>]*url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.[^>]+>/g) ?? [];
+  assert.deepEqual(imgs.map((img) => img.match(/url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.([a-z-]+)/)?.[1]).sort(), ["basic-wash", "kenzo-graphene"]);
   for (const img of imgs) {
     assert.match(img, /loading="lazy"/);
     assert.doesNotMatch(img, /fetchPriority|fetchpriority/);
@@ -92,7 +92,10 @@ test("photo files (17.13): one 4:3 WebP per mapped service, under 250 KB, with n
   const { readFileSync, readdirSync } = require("node:fs") as typeof import("node:fs");
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { LANDING_PHOTOS } = require("./landing-photos") as typeof import("./landing-photos");
-  const sources = Object.values(LANDING_PHOTOS).map((p) => p.src);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { siteSpot } = require("@/lib/site-media") as typeof import("@/lib/site-media");
+  // Each photo is a website CMS spot; its shipped file is the spot's fallback.
+  const sources = Object.values(LANDING_PHOTOS).map((p) => siteSpot(p.src.replace("/api/site-media/spot/", ""))!.fallback);
   assert.equal(new Set(sources).size, sources.length, "no photo on two different services");
   // public/ is served as-is: the folder holds only the mapped photos, never notes or originals (N10).
   assert.deepEqual(readdirSync("public/media/landing").sort(), sources.map((src) => src.replace("/media/landing/", "")).sort());
@@ -113,7 +116,7 @@ test("photos: a slug that names an Object prototype key renders a compact price 
   services[0].slug = "constructor"; services[1].slug = "__proto__";
   const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN" }));
   const servicesHtml = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
-  assert.doesNotMatch(servicesHtml, /url=%2Fmedia%2Flanding%2F/);
+  assert.doesNotMatch(servicesHtml, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\./);
   assert.equal(servicesHtml.match(/landing-service-card--compact/g)?.length, 2);
 });
 
