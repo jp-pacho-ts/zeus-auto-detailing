@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { LandingComingSoon } from "@/components/landing/landing-coming-soon";
 import { menuPage } from "@/components/landing/landing-pages";
 import { landingPhoto } from "@/components/landing/landing-photos";
+import { loadSpotVersions } from "@/server/site-media";
+import { SpotVersions } from "@/components/site-media-versions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Coming soon | Zeus Auto Detailing", robots: { index: false, follow: false } };
@@ -11,5 +13,6 @@ export const metadata: Metadata = { title: "Coming soon | Zeus Auto Detailing", 
 export default async function MenuComingSoonPage({ params }: { params: Promise<{ page: string }> }) {
   const page = menuPage((await params).page);
   if (!page) notFound();
-  return <LandingComingSoon title={page.title} photo={landingPhoto(page.photo)} />;
+  const versions = await loadSpotVersions();
+  return <><SpotVersions versions={versions} /><LandingComingSoon title={page.title} photo={landingPhoto(page.photo)} /></>;
 }

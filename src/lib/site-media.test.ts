@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { inspectDepositImage } from "@/server/deposit-image";
-import { PAGE_SHAPES, SITE_GALLERIES, SITE_SPOTS, itemSrc, siteGallery, siteSpot, spotSrc } from "./site-media";
+import { PAGE_SHAPES, SITE_GALLERIES, SITE_SPOTS, itemSrc, setSpotVersions, siteGallery, siteSpot, spotSrc } from "./site-media";
 
 test("every spot's fallback file exists and its crop shape matches the file", () => {
   for (const s of SITE_SPOTS) {
@@ -56,6 +56,19 @@ test("lookups ignore prototype keys", () => {
 test("public URLs", () => {
   assert.equal(spotSrc("logo.dark"), "/api/site-media/spot/logo.dark");
   assert.equal(itemSrc("abc"), "/api/site-media/item/abc");
+});
+
+// CEO 2026-12-06 "when cropping its not effective changing in the pages": the spot URL never changed, so the browser and Next's
+// image optimizer kept the old picture for minutes. The URL now names the published upload, so a new crop is a new URL.
+test("a spot URL carries its upload's version; a shipped file keeps the plain URL", () => {
+  setSpotVersions({ "about.hero": "abc123def456" });
+  try {
+    assert.equal(spotSrc("about.hero"), "/api/site-media/spot/about.hero?v=abc123def456");
+    assert.equal(spotSrc("landing.about"), "/api/site-media/spot/landing.about");
+  } finally {
+    setSpotVersions({});
+  }
+  assert.equal(spotSrc("about.hero"), "/api/site-media/spot/about.hero");
 });
 
 // Files under public/ that stay in code (CEO 2026-12-05): payment QR codes, the hand-cut footer wordmark, kiosk icons, and

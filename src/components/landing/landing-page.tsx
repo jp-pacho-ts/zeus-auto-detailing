@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ArrowDown, ArrowUpRight, MessageCircle, Phone } from "lucide-react";
+import type { SiteSpotVersions } from "@/lib/site-media";
 import { brandConfig } from "@/config/brand";
 import type { BookingCatalog } from "@/types/catalog-contracts";
 import type { LandingStatus } from "@/server/landing/status";
@@ -30,7 +31,7 @@ const STAGES = [
 ] as const;
 
 // Contact and pricing facts come from brandConfig and the current catalog.
-export function LandingPage({ catalog, status }: { catalog: BookingCatalog | null; status: LandingStatus }) {
+export function LandingPage({ catalog, status, versions }: { catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions }) {
   const phone = brandConfig.contactPhone.replace(/\s/g, "");
   const tel = `tel:${phone}`;
   const booking = bookingAction();
@@ -39,7 +40,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`;
   const pausedLine = "Online booking is paused. Call or message us to book.";
   const unknownLine = <>We could not check online booking just now. <a href={tel}>Call the shop</a></>;
-  const photo = (key: string, sizes: string) => { const p = pagePhoto(key); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} style={p.position ? { objectPosition: p.position } : undefined} />; };
+  const photo = (key: string, sizes: string) => { const p = pagePhoto(key, versions); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} style={p.position ? { objectPosition: p.position } : undefined} />; };
   // FAQ 1 to 8 (strategy 9.2): an item ships only when its answer is a fact the page holds.
   const multiDayCoating = !!display?.services.some((s) => s.category === "GRAPHENE" && s.offers.some((o) => o.duration.kind === "MULTI_DAY"));
   const motorcycles = !!display?.vehicleCategories.some((s) => s.code === "MOTOR");

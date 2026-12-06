@@ -4,12 +4,13 @@ import { attachHeroVideo } from "@/components/home/hero-video-controller";
 import { HERO_PHONE_MAX_WIDTH } from "@/components/home/hero-video";
 import { spotSrc } from "@/lib/site-media";
 
+// Getters: each read names the upload current when the page renders (spotSrc's ?v=).
 const LANDING_VIDEO_FILES = {
-  desktop: spotSrc("landing.hero.video"),
-  phone: spotSrc("landing.hero.video-phone"),
+  get desktop() { return spotSrc("landing.hero.video"); },
+  get phone() { return spotSrc("landing.hero.video-phone"); },
 };
 // Its own posters (website CMS), taken from a frame of the landing video; until one is uploaded they are the home posters.
-const LANDING_POSTER_FILES = { desktop: spotSrc("landing.hero.poster"), phone: spotSrc("landing.hero.poster-phone") };
+const LANDING_POSTER_FILES = { get desktop() { return spotSrc("landing.hero.poster"); }, get phone() { return spotSrc("landing.hero.poster-phone"); } };
 
 // LE correction: original shop footage loops. Shared home playback policy stays unchanged.
 export function LandingVideo() {

@@ -1,7 +1,7 @@
 import "server-only";
 import type { PrismaClient } from "@prisma/client";
 import { AdminIdSchema } from "@/lib/admin-validation";
-import { itemSrc, siteSpot, type SiteGalleryItem } from "@/lib/site-media";
+import { itemSrc, setSpotVersions, siteSpot, type SiteGalleryItem } from "@/lib/site-media";
 import { createSemaphore } from "./auth/semaphore";
 import { prisma } from "./db";
 
@@ -44,11 +44,38 @@ export function parseRange(header: string | null, size: number): Range | null | 
   return start >= size || end < start ? "UNSATISFIABLE" : { start, end };
 }
 
-const metaCache = new Map<string, { meta: SpotMeta | null; at: number }>();
-// Drops one spot's cached metadata, or all of it.
+// One per process (globalThis): Next can load this module more than once (a page, the picture route and the admin route each
+// with a copy), and an admin change must drop what all of them read.
+const shared = globalThis as unknown as {
+  zeusSpotMeta?: Map<string, { meta: SpotMeta | null; at: number }>;
+  zeusSpotVersions?: { versions: Record<string, string>; at: number } | null;
+};
+const metaCache = (shared.zeusSpotMeta ??= new Map());
+// Drops one spot's cached metadata, or all of it, and the cached spot versions.
 export function invalidateSiteMedia(slot?: string): void {
   if (slot === undefined) metaCache.clear();
   else metaCache.delete(slot);
+  shared.zeusSpotVersions = null;
+}
+
+// CEO 2026-12-06: each published spot upload's version (the first 12 hex of its content hash) for the pages' picture URLs
+// (spotSrc's ?v=), so a new photo or crop is a new URL that no cache has kept. Same 30 s cache as the metadata.
+export async function readSpotVersions(options: ReadOptions = {}): Promise<Record<string, string>> {
+  const cached = shared.zeusSpotVersions;
+  if (cached && Date.now() - cached.at < SITE_MEDIA_READ_POLICY.metaTtlMs) return cached.versions;
+  const rows = await readOnly(options, (tx) => tx.$queryRawUnsafe<{ slot: string; version: string }[]>(
+    `SELECT slot, left("contentHash", 12) AS version FROM site_media WHERE ready AND position IS NULL`));
+  const versions = Object.fromEntries(rows.filter((r) => siteSpot(r.slot)).map((r) => [r.slot, r.version]));
+  shared.zeusSpotVersions = { versions, at: Date.now() };
+  return versions;
+}
+
+// A public page calls this before it renders, then renders <SpotVersions versions={...} /> first: its server components and its
+// client components then build the same picture URLs. A failed read keeps the plain URLs (the pictures still show).
+export async function loadSpotVersions(): Promise<Record<string, string>> {
+  const versions = await readSpotVersions().catch(() => ({}));
+  setSpotVersions(versions);
+  return versions;
 }
 
 const META_COLUMNS = `id, "contentType", "byteSize", "contentHash", width, height`;

@@ -1,15 +1,16 @@
 import { spotSrc } from "@/lib/site-media";
 
 // Pure choice of the homepage background video file. No DOM access, so it is unit-tested and safe to import anywhere.
+// Getters: each read names the upload current when the page renders (spotSrc's ?v=), not when this module loaded.
 export const HERO_VIDEO_FILES = {
-  desktop: spotSrc("home.hero.video"),
-  phone: spotSrc("home.hero.video-phone"),
-} as const;
+  get desktop() { return spotSrc("home.hero.video"); },
+  get phone() { return spotSrc("home.hero.video-phone"); },
+};
 
 export const HERO_POSTER_FILES = {
-  desktop: spotSrc("home.hero.poster"),
-  phone: spotSrc("home.hero.poster-phone"),
-} as const;
+  get desktop() { return spotSrc("home.hero.poster"); },
+  get phone() { return spotSrc("home.hero.poster-phone"); },
+};
 
 /** Widest viewport (CSS px) that gets the lighter 720p file and poster. Keep in step with the media query in the styles. */
 export const HERO_PHONE_MAX_WIDTH = 800;

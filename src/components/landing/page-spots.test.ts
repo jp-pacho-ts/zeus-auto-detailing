@@ -66,3 +66,39 @@ test("P5 the Services page hero banner is its own spot with the hero's shape", (
   assert.deepEqual([spot.page, spot.label, spot.aspect, spot.phoneAspect], ["Services", "Hero banner", 1.76, 0.48]);
   for (const key of ["about.hero", "ourwork.hero", "partners.hero-kit", "landing.hero.poster"]) assert.deepEqual([siteSpot(key)?.aspect, siteSpot(key)?.phoneAspect], [1.76, 0.48], key);
 });
+
+// CEO 2026-12-06 "when cropping its not effective changing in the pages": every picture URL names the upload the page was
+// rendered with (set per request, after these modules loaded), so a new crop is a new URL that no cache has seen.
+test("P6 every picture on a page carries the version current when the page renders", async () => {
+  const { setSpotVersions } = await import("@/lib/site-media");
+  const { brandConfig } = await import("@/config/brand");
+  const { HERO_POSTER_FILES, HERO_VIDEO_FILES } = await import("@/components/home/hero-video");
+  const { landingPhoto, pagePhoto } = await import("./landing-photos");
+  const versions = Object.fromEntries(SITE_SPOTS.map((s, i) => [s.key, `v${i}x`]));
+  setSpotVersions(versions);
+  try {
+    const v = (key: string) => `/api/site-media/spot/${key}?v=${versions[key]}`;
+    assert.equal(pagePhoto("about.hero").src, v("about.hero"));
+    assert.equal(landingPhoto("basic-wash")?.src, v("photo.basic-wash"));
+    assert.equal(brandConfig.logoUrl, v("logo.dark"));
+    assert.equal(brandConfig.logoLightUrl, v("logo.light"));
+    assert.equal(HERO_POSTER_FILES.desktop, v("home.hero.poster"));
+    assert.equal(HERO_VIDEO_FILES.phone, v("home.hero.video-phone"));
+    const html = renderToStaticMarkup(createElement(LandingPage, { catalog, status: "OPEN" })) + renderToStaticMarkup(createElement(AboutPage));
+    for (const key of ["landing.about", "landing.band", "landing.hero.poster", "landing.hero.poster-phone", "menu.about", "logo.dark", "about.hero"]) {
+      assert.ok(shows(html, key), `${key} is shown at ${spotSrc(key)}`);
+    }
+    assert.doesNotMatch(html, /site-media(%2F|\/)spot(%2F|\/)[a-z0-9.-]+("|&)/, "no picture keeps the plain URL");
+  } finally {
+    setSpotVersions({});
+  }
+});
+
+test("the Our Services section uses the Landing tab's current photo versions", () => {
+  const versions = { "landing.care-wash": "111111111111", "landing.care-detailing": "222222222222", "landing.care-graphene": "333333333333" };
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog, status: "OPEN", versions }));
+  for (const [key, version] of Object.entries(versions)) {
+    assert.ok(html.includes(`url=${encodeURIComponent(`/api/site-media/spot/${key}?v=${version}`)}&`), key);
+    assert.match(siteSpot(key)!.label, /^Our services:/);
+  }
+});

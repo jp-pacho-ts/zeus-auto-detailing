@@ -5,6 +5,8 @@ import { getBookingCatalog } from "@/server/catalog";
 import { getLandingStatus } from "@/server/landing/status";
 import { ServiceDetailPage, ServicesListPage, SERVICES_HOME, categoryAnchor } from "@/components/landing/landing-service-pages";
 import { categoryPage } from "@/components/landing/landing-pages";
+import { loadSpotVersions } from "@/server/site-media";
+import { SpotVersions } from "@/components/site-media-versions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +29,10 @@ export default async function ServicePage({ params }: Props) {
   // The landing's category links (wash, detailing, graphene-coating) open that category on the services page.
   const category = categoryPage(slug);
   if (category) redirect(`${SERVICES_HOME}#${categoryAnchor(category.kind)}`);
-  const [catalog, status] = await Promise.all([loadCatalog(), getLandingStatus()]);
+  const [catalog, status, versions] = await Promise.all([loadCatalog(), getLandingStatus(), loadSpotVersions()]);
   // The catalog is down: the list page's "unavailable" notice, not a 404 for a service that may well exist.
-  if (!catalog.ok) return <ServicesListPage catalog={null} status={status} />;
+  if (!catalog.ok) return <><SpotVersions versions={versions} /><ServicesListPage versions={versions} catalog={null} status={status} /></>;
   const service = catalog.data.services.find((s) => s.slug === slug);
   if (!service) notFound();
-  return <ServiceDetailPage catalog={catalog.data} service={service} status={status} />;
+  return <><SpotVersions versions={versions} /><ServiceDetailPage versions={versions} catalog={catalog.data} service={service} status={status} /></>;
 }

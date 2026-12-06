@@ -39,7 +39,7 @@ const video = (key: string, page: SitePage, label: string, fallback: string): Si
 const poster = (key: string, page: SitePage, label: string, fallback: string, posterOf: string): SiteSpot =>
   ({ ...image(key, page, label, fallback, 16 / 9, ""), posterOf });
 
-const PHOTO_NOTE = "service cards without their own cover, the Services pages and coming-soon pages";
+const PHOTO_NOTE = "service photo on the Services pages and other website sections";
 const LANDING_PHOTO_SPOTS: [slug: string, file: string, label: string, alt: string][] = [
   ["basic-wash", "basic-wash", "Basic wash photo", "Zeus detailer drying a blue sedan's roof with a microfiber towel"],
   ["signature-wash", "signature-wash", "Signature wash photo", "Gloved hand drying a blue sedan beside the tail light"],
@@ -58,9 +58,9 @@ const PAGE_PHOTOS: [key: string, page: SitePage, label: string, photo: string][]
   ["menu.partners", "All pages", "Menu photo: Partnership link", "kenzo-graphene"],
   ["landing.about", "Landing", "About section photo", "full-detailing"],
   ["landing.concerns", "Landing", "Concerns section photo", "signature-wash"],
-  ["landing.care-wash", "Landing", "Care section: Wash photo", "basic-wash"],
-  ["landing.care-detailing", "Landing", "Care section: Detailing photo", "exterior-detailing"],
-  ["landing.care-graphene", "Landing", "Care section: Graphene coating photo", "eclipse-graphene"],
+  ["landing.care-wash", "Landing", "Our services: Wash photo", "basic-wash"],
+  ["landing.care-detailing", "Landing", "Our services: Detailing photo", "exterior-detailing"],
+  ["landing.care-graphene", "Landing", "Our services: Graphene coating photo", "eclipse-graphene"],
   ["landing.work-wash", "Landing", "Workshop section: Wash photo", "signature-wash"],
   ["landing.work-detailing", "Landing", "Workshop section: Detailing photo", "exterior-detailing"],
   ["landing.work-graphene", "Landing", "Workshop section: Graphene photo", "arcane-graphene"],
@@ -179,5 +179,15 @@ const GALLERIES = new Map(SITE_GALLERIES.map((g) => [g.key, g]));
 export const siteSpot = (key: string) => SPOTS.get(key);
 export const siteGallery = (key: string) => GALLERIES.get(key);
 
-export const spotSrc = (key: string) => `/api/site-media/spot/${key}`;
+// CEO 2026-12-06: a spot URL names its published upload (?v=, the content hash's start), so a new photo or crop is a new URL
+// and no cache (the browser's, Next's image optimizer) keeps showing the old one. Set per request before the page renders:
+// on the server by loadSpotVersions, in the browser by <SpotVersions> (src/components/site-media-versions.tsx). A spot with
+// no upload, or no versions known, keeps the plain URL.
+export type SiteSpotVersions = Readonly<Record<string, string>>;
+let versions: SiteSpotVersions = {};
+export const setSpotVersions = (next: Readonly<Record<string, string>>) => { versions = next; };
+export const spotSrc = (key: string, current: SiteSpotVersions = versions) => {
+  const v = Object.hasOwn(current, key) ? current[key] : undefined;
+  return v ? `/api/site-media/spot/${key}?v=${encodeURIComponent(v)}` : `/api/site-media/spot/${key}`;
+};
 export const itemSrc = (id: string) => `/api/site-media/item/${id}`;

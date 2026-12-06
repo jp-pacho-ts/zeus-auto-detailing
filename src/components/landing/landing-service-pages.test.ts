@@ -84,3 +84,13 @@ test("a service with no media still renders, and a paused shop books by phone", 
   assert.match(html, /href="tel:/);
   assert.match(html, /Call to book/);
 });
+
+test("the Wash card and detail hero show the current Website upload over a catalog cover", () => {
+  const versions = { "photo.basic-wash": "abc123def456" };
+  const list = renderToStaticMarkup(createElement(ServicesListPage, { catalog, status: "OPEN", versions }));
+  const detail = renderToStaticMarkup(createElement(ServiceDetailPage, { catalog, service: wash, status: "OPEN", versions }));
+  for (const html of [list, detail]) {
+    assert.match(html, /url=%2Fapi%2Fsite-media%2Fspot%2Fphoto\.basic-wash%3Fv%3Dabc123def456/);
+    assert.doesNotMatch(html, /url=%2Fapi%2Fservices%2Fphotos%2Fc0/);
+  }
+});

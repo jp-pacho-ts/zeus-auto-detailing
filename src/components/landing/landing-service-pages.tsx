@@ -11,6 +11,7 @@ import { ServicePagesMotion } from "./landing-service-motion";
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
 import { CATEGORY_LABEL, SERVICES_HOME, categoryAnchor, servicePage } from "./landing-pages";
+import type { SiteSpotVersions } from "@/lib/site-media";
 import { landingPhoto, pagePhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
 import { bookingAction, servicePrice, serviceArrow } from "./landing-model";
 import "./landing.css";
@@ -116,26 +117,26 @@ function Unavailable() {
   </section>;
 }
 
-function ServiceCard({ catalog, service, status }: { catalog: Pick<BookingCatalog, "services">; service: ServicePackage; status: LandingStatus }) {
+function ServiceCard({ catalog, service, status, versions }: { catalog: Pick<BookingCatalog, "services">; service: ServicePackage; status: LandingStatus; versions?: SiteSpotVersions }) {
   return <LandingCard anchor={`service-${service.slug}`} addOn={service.type === "ADD_ON"} duration={durationRange(service)} title={service.name}
-    priceTag={<PriceTag service={service} />} arrow={serviceArrow(catalog, undefined, service, status, phone())} photo={servicePhoto(service)}
+    priceTag={<PriceTag service={service} />} arrow={serviceArrow(catalog, undefined, service, status, phone())} photo={servicePhoto(service, versions)}
     action={<a className="landing-text-link lsp-view" href={serviceHref(service.slug)}>View service<ArrowRight aria-hidden="true" /></a>}>
     {service.description && <p className="landing-card-text">{service.description}</p>}
   </LandingCard>;
 }
 
-function Cards({ catalog, services, status }: { catalog: Pick<BookingCatalog, "services">; services: ServicePackage[]; status: LandingStatus }) {
-  const photographed = services.filter((s) => servicePhoto(s)), compact = services.filter((s) => !servicePhoto(s));
+function Cards({ catalog, services, status, versions }: { catalog: Pick<BookingCatalog, "services">; services: ServicePackage[]; status: LandingStatus; versions?: SiteSpotVersions }) {
+  const photographed = services.filter((s) => servicePhoto(s, versions)), compact = services.filter((s) => !servicePhoto(s, versions));
   return <>
-    {photographed.length > 0 && <div className="landing-grid">{photographed.map((s) => <ServiceCard key={s.id} catalog={catalog} service={s} status={status} />)}</div>}
-    {compact.length > 0 && <div className="landing-rate-list">{compact.map((s) => <ServiceCard key={s.id} catalog={catalog} service={s} status={status} />)}</div>}
+    {photographed.length > 0 && <div className="landing-grid">{photographed.map((s) => <ServiceCard key={s.id} catalog={catalog} service={s} status={status} versions={versions} />)}</div>}
+    {compact.length > 0 && <div className="landing-rate-list">{compact.map((s) => <ServiceCard key={s.id} catalog={catalog} service={s} status={status} versions={versions} />)}</div>}
   </>;
 }
 
-export function ServicesListPage({ catalog, status }: { catalog: BookingCatalog | null; status: LandingStatus }) {
+export function ServicesListPage({ catalog, status, versions }: { catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions }) {
   const groups = CATEGORY_ORDER.map((category) => ({ category, services: catalog?.services.filter((s) => s.category === category) ?? [] })).filter((g) => g.services.length);
   return <Shell>
-    <Hero photo={pagePhoto("services.hero")} title="Our services" line="Car & motorcycle care in Tacloban City" book={bookingAction()}
+    <Hero photo={pagePhoto("services.hero", versions)} title="Our services" line="Car & motorcycle care in Tacloban City" book={bookingAction()}
       cue={{ href: groups.length ? `#${categoryAnchor(groups[0].category)}` : "#landing-main", label: "See services" }} />
     {!catalog ? <Unavailable /> : <>
       <nav className="landing-wrap lsp-jump" aria-label="Service categories">
@@ -145,18 +146,18 @@ export function ServicesListPage({ catalog, status }: { catalog: BookingCatalog 
         <div className="landing-section-heading">
           <div><p className="landing-eyebrow">{String(i + 1).padStart(2, "0")} · {g.services.length} {g.services.length === 1 ? "service" : "services"}</p><h2 id={`${categoryAnchor(g.category)}-title`}>{CATEGORY_LABEL[g.category]}<span className="landing-gold-dot">.</span></h2></div>
         </div>
-        <Cards catalog={catalog} services={g.services} status={status} />
+        <Cards catalog={catalog} services={g.services} status={status} versions={versions} />
       </section>)}
     </>}
   </Shell>;
 }
 
-export function ServiceDetailPage({ catalog, service, status }: { catalog: BookingCatalog; service: ServicePackage; status: LandingStatus }) {
+export function ServiceDetailPage({ catalog, service, status, versions }: { catalog: BookingCatalog; service: ServicePackage; status: LandingStatus; versions?: SiteSpotVersions }) {
   const label = CATEGORY_LABEL[service.category];
-  const cover = servicePhoto(service) ?? landingPhoto(CATEGORY_PHOTO[service.category]);
+  const cover = servicePhoto(service, versions) ?? landingPhoto(CATEGORY_PHOTO[service.category], versions);
   // The About frame shows a second shot: the first gallery photo, else the category's work photo.
   const first = service.gallery[0];
-  const aboutPhoto: LandingPhoto | undefined = first ? { src: first.src, alt: "" } : landingPhoto(CATEGORY_PHOTO[service.category]);
+  const aboutPhoto: LandingPhoto | undefined = first ? { src: first.src, alt: "" } : landingPhoto(CATEGORY_PHOTO[service.category], versions);
   const book = serviceArrow(catalog, undefined, service, status, phone());
   const duration = durationRange(service);
   const text = paragraphs(service.longDescription);
@@ -173,7 +174,7 @@ export function ServiceDetailPage({ catalog, service, status }: { catalog: Booki
   </ol></nav>;
   // Two or more included items get the workshop scene; its shots are the service's own photos, then the shop's.
   const showSteps = service.inclusions.length >= 2;
-  const stepPhotos = [cover, ...service.gallery.map((p): LandingPhoto => ({ src: p.src, alt: "" })), landingPhoto(CATEGORY_PHOTO[service.category]), landingPhoto("full-detailing"), landingPhoto("exterior-detailing")]
+  const stepPhotos = [cover, ...service.gallery.map((p): LandingPhoto => ({ src: p.src, alt: "" })), landingPhoto(CATEGORY_PHOTO[service.category], versions), landingPhoto("full-detailing", versions), landingPhoto("exterior-detailing", versions)]
     .filter((p, i, all): p is LandingPhoto => !!p && all.findIndex((q) => q?.src === p.src) === i);
   const facts = <><PriceTag service={service} />{duration && <p className="lsp-hero-time">{duration}</p>}</>;
   return <Shell>
@@ -239,7 +240,7 @@ export function ServiceDetailPage({ catalog, service, status }: { catalog: Booki
     {more.length > 0 && <section className="landing-section landing-wrap lsp-more" aria-labelledby="lsp-more-title">
       <div className="landing-section-heading"><div><p className="landing-eyebrow">{label}</p><h2 id="lsp-more-title">More services<span className="landing-gold-dot">.</span></h2></div>
         <a className="landing-text-link" href={`${SERVICES_HOME}#${categoryAnchor(service.category)}`}>All {label.toLowerCase()}<ArrowRight aria-hidden="true" /></a></div>
-      <Cards catalog={catalog} services={more} status={status} />
+      <Cards catalog={catalog} services={more} status={status} versions={versions} />
     </section>}
 
     <div className="landing-wrap lsp-back"><a className="landing-text-link" href={SERVICES_HOME}><ArrowLeft aria-hidden="true" />All services</a></div>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getBookingCatalog } from "@/server/catalog";
 import { getLandingStatus } from "@/server/landing/status";
 import { ServicesListPage } from "@/components/landing/landing-service-pages";
+import { loadSpotVersions } from "@/server/site-media";
+import { SpotVersions } from "@/components/site-media-versions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -11,6 +13,6 @@ export const metadata: Metadata = {
 };
 
 export default async function ServicesPage() {
-  const [catalog, status] = await Promise.all([getBookingCatalog(), getLandingStatus()]);
-  return <ServicesListPage catalog={catalog.ok ? catalog.data : null} status={status} />;
+  const [catalog, status, versions] = await Promise.all([getBookingCatalog(), getLandingStatus(), loadSpotVersions()]);
+  return <><SpotVersions versions={versions} /><ServicesListPage versions={versions} catalog={catalog.ok ? catalog.data : null} status={status} /></>;
 }

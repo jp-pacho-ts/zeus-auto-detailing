@@ -82,3 +82,44 @@ test("P3 the spot cache keeps a value until it is dropped", { skip }, async () =
   assert.equal(await read.readItemMeta("not-a-uuid", opts()), null);
   assert.equal(await read.readItemMeta(second, opts()), null, "a spot upload is not a gallery item");
 });
+
+// CEO 2026-12-06 "when cropping its not effective changing in the pages": the pages' picture URLs carry each published spot
+// upload's version; a new upload is seen once this process drops its cache, which an admin change does at once.
+test("P5 spot versions name each published spot upload, and follow a new one once the cache is dropped", { skip }, async () => {
+  const data = bytes(30, 7);
+  await upload("about.band", data);
+  await begin("about.hero", bytes(30, 8)); // pending: not a version
+  read.invalidateSiteMedia("about.band");
+  const first = await read.readSpotVersions(opts());
+  assert.equal(first["about.band"], createHash("sha256").update(data).digest("hex").slice(0, 12));
+  assert.equal(first["about.hero"], undefined);
+  assert.ok(!Object.keys(first).some((k) => k.startsWith("gallery.")), "gallery photos have their own URLs");
+  const next = bytes(30, 9);
+  await upload("about.band", next);
+  assert.equal((await read.readSpotVersions(opts()))["about.band"], first["about.band"], "cached");
+  read.invalidateSiteMedia("about.band");
+  assert.equal((await read.readSpotVersions(opts()))["about.band"], createHash("sha256").update(next).digest("hex").slice(0, 12));
+});
+
+// Found in the browser check: Next can load this module twice (a page and the admin route each with its own copy), and the
+// admin's save must still drop the copy the pages read, or a new crop waits out the 30 s cache.
+test("P6 an admin change drops the spot versions and metadata every copy of this module reads", { skip }, async () => {
+  const file = require.resolve("./site-media");
+  const kept = require.cache[file];
+  delete require.cache[file];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- a fresh copy needs the require cache
+  const page = require("./site-media") as typeof import("./site-media"); // a second copy, as a page's
+  require.cache[file] = kept;
+  assert.notEqual(page, read, "two copies");
+  await upload("ourwork.band", bytes(20, 1));
+  read.invalidateSiteMedia("ourwork.band");
+  const first = (await page.readSpotVersions(opts()))["ourwork.band"];
+  const firstMeta = await page.readSpotMeta("ourwork.band", opts()); // the picture route's copy
+  const next = bytes(20, 2);
+  const nextId = await upload("ourwork.band", next);
+  read.invalidateSiteMedia("ourwork.band"); // the admin route's copy
+  assert.notEqual(first, undefined);
+  assert.notEqual(firstMeta?.id, nextId);
+  assert.equal((await page.readSpotVersions(opts()))["ourwork.band"], createHash("sha256").update(next).digest("hex").slice(0, 12));
+  assert.equal((await page.readSpotMeta("ourwork.band", opts()))?.id, nextId, "the new URL is never answered with the old picture");
+});

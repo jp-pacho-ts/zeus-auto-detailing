@@ -63,7 +63,7 @@ export async function getSiteMediaOverview(actor: StaffActor, options: AdminOpti
     spots: SITE_SPOTS.map((spot) => {
       const r = bySlot.get(spot.key)?.[0];
       // The spot URL plus the upload's hash: a new upload is a new URL, so no cache shows the old one.
-      return { key: spot.key, current: r ? { id: r.id, src: `${spotSrc(spot.key)}?v=${r.contentHash.slice(0, 12)}`, width: r.width, height: r.height, alt: r.alt, hasOriginal: r.originalSize !== null, crop: r.crop } : null };
+      return { key: spot.key, current: r ? { id: r.id, src: spotSrc(spot.key, { [spot.key]: r.contentHash.slice(0, 12) }), width: r.width, height: r.height, alt: r.alt, hasOriginal: r.originalSize !== null, crop: r.crop } : null };
     }),
     galleries: SITE_GALLERIES.map((g) => ({
       key: g.key,

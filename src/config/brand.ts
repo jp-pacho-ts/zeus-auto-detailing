@@ -38,8 +38,9 @@ export const brandConfig = {
   bayCapacity: 2,
   locale: "en-PH",
   // Website CMS spots: the admin's upload, or /images/logo.png and /images/logo-light.png.
-  logoUrl: spotSrc("logo.dark"),
-  logoLightUrl: spotSrc("logo.light"),
+  // Getters: each read names the upload current when the page renders (spotSrc's ?v=).
+  get logoUrl() { return spotSrc("logo.dark"); },
+  get logoLightUrl() { return spotSrc("logo.light"); },
   // P1-18 optional deposit: the shop's own accounts (LE-supplied). Customers pay outside the system
   // and may send a screenshot; nothing here computes or moves money.
   payment: {
