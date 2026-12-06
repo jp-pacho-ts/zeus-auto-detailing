@@ -6,12 +6,13 @@ import { LandingHeader } from "./landing-header";
 import { LandingHeroAction } from "./landing-hero-action";
 import { LandingFooter } from "./landing-footer";
 import { LandingLifecycle } from "./landing-lifecycle";
-import { categoryHref } from "./landing-pages";
+import { categoryAnchor, categoryHref, SERVICES_HOME } from "./landing-pages";
 import { bookingAction } from "./landing-model";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
 const COATING_SERVICE = categoryHref("graphene-coating");
+const TINT_SERVICE = `${SERVICES_HOME}#${categoryAnchor("TINT")}`;
 const media = (slug: string) => `/media/partners/${slug}.webp`;
 
 // Copy from the owner's brief (2026-12-02). Eclipse has no supplied brief: only what its own label prints.
@@ -57,6 +58,18 @@ export const PARTNER_COATINGS = [
 const BRANDS = [
   { origin: "Malaysia", name: "IGL Coatings", text: "A Malaysian maker of low-VOC ceramic coatings, used in more than 50 countries. Kenzo and Arcane are two of its graphene coatings." },
   { origin: "Philippines", name: "Intergalactic Chemicals", text: "A Philippine car-care brand of detailing chemicals and coatings. Eclipse is its graphene coating." },
+  { origin: "Korea", name: "Nexus Tint Philippines", text: "A Korean window-film brand made by NEXFIL and sold here by Nexus Tint Philippines. Its films carry a 10-year warranty, as nexustint.ph states." },
+] as const;
+
+// Owner 2026-12-06: the six Nexus shades Zeus installs, with the owner's photos, light to dark. Specs only where
+// nexustint.ph publishes them (/eclipse, /ice-blue, read 2026-12-06): [code, VLT, IR rejected, UV rejected, TSER].
+export const NEXUS_FILMS = [
+  { slug: "nexus-85r", name: "NEX 85R", photo: "nexus-85r", alt: "Car side window with NEX 85R film, a light green tint", specs: [] },
+  { slug: "ice-blue", name: "Ice Blue", photo: "nexus-ice-blue", alt: "Car side window with Ice Blue film, a deep blue tint", specs: [["1090", "10%", "95%", "99%", "65%"], ["2590", "25%", "93%", "99%", "63%"]] },
+  { slug: "nexus-65", name: "NEX 65", photo: "nexus-65", alt: "Car side window with NEX 65 film, a smoky grey tint", specs: [] },
+  { slug: "choco-black", name: "Choco Black", photo: "nexus-choco-black", alt: "Car side window with Choco Black film, a dark tint", specs: [] },
+  { slug: "cold-black", name: "Cold Black", photo: "nexus-cold-black", alt: "Car side window with Cold Black film, a dark cool-toned tint", specs: [] },
+  { slug: "nexus-eclipse", name: "Eclipse", photo: "nexus-eclipse", alt: "Car side window with Nexus Eclipse film, a black tint with a deep-blue hue", specs: [["1095", "10%", "92%", "99%", "72%"], ["3095", "30%", "92%", "99%", "70%"]] },
 ] as const;
 
 // Research 2026-12-04: IGL technical data sheets Ecocoat Kenzo 154303 v1.18 (2023-09-07) and Ecocoat Arcane 154387 v1.00
@@ -99,7 +112,7 @@ export function PartnersPage() {
         <div className="landing-wrap landing-hero-copy">
           <h1 id="landing-hero-title">
             <span className="landing-hero-line"><span>Our partners<span className="landing-gold-dot">.</span></span></span>{" "}
-            <span className="landing-hero-line landing-hero-sub"><span>The graphene coatings we apply at Zeus</span></span>
+            <span className="landing-hero-line landing-hero-sub"><span>The coatings and window films we use at Zeus</span></span>
           </h1>
           <a className="landing-scroll-cue" href="#about" aria-label="Meet the brands we work with"><span>Meet the brands</span><ArrowDown aria-hidden="true" /></a>
           <div className="landing-hero-bar">
@@ -113,18 +126,19 @@ export function PartnersPage() {
           <div className="landing-about-photo"><Image src={media("kenzo-card")} alt="IGL Coatings card: Kenzo, graphene reinforced, in a green and black card holder" width={1600} height={1067} sizes="100vw" /></div>
           <div className="landing-wrap landing-about-heading">
             <p className="landing-eyebrow">Partnership</p>
-            <h2 id="landing-about-title">Products we trust on your paint<span className="landing-gold-dot">.</span></h2>
+            <h2 id="landing-about-title">Products we trust on your car<span className="landing-gold-dot">.</span></h2>
           </div>
         </div>
         <div className="landing-wrap landing-about-copy">
-          <p className="landing-about-lead">The coatings our team applies in our graphene coating service.</p>
-          <p>We work with IGL Coatings and Intergalactic Chemicals. These are the products we use in the shop. We do not sell the products.</p>
+          <p className="landing-about-lead">The coatings and window films our team applies in our services.</p>
+          <p>We work with IGL Coatings, Intergalactic Chemicals and Nexus Tint Philippines. These are the products we use in the shop. We do not sell the products.</p>
           <p>Kenzo and Arcane have won international awards for innovation. Each coating below lists its specifications and awards.</p>
           <a className="landing-text-link" href={COATING_SERVICE}>Explore graphene coating<ArrowUpRight aria-hidden="true" /></a>
           <dl className="landing-about-facts">
-            <div><dt>Brands</dt><dd>IGL Coatings · Intergalactic Chemicals</dd></div>
+            <div><dt>Brands</dt><dd>IGL Coatings · Intergalactic Chemicals · Nexus</dd></div>
             <div><dt>Coatings</dt><dd>Kenzo · Arcane · Eclipse</dd></div>
-            <div><dt>Used in</dt><dd>Graphene coating service</dd></div>
+            <div><dt>Films</dt><dd>6 Nexus shades</dd></div>
+            <div><dt>Used in</dt><dd>Graphene coating and window tint</dd></div>
           </dl>
         </div>
       </section>
@@ -167,6 +181,38 @@ export function PartnersPage() {
           <a className="landing-text-link" href={COATING_SERVICE}>Applied in our graphene coating service<ArrowUpRight aria-hidden="true" /></a>
         </div>
       </section>)}
+
+      {/* Owner 2026-12-06: the same window in six shades; desktop crossfades them in place (partners-scenes.ts). */}
+      <section id="tint" className="landing-section partners-tint" style={{ "--shades": NEXUS_FILMS.length } as CSSProperties} aria-labelledby="partners-tint-title">
+        <div className="partners-tint-stage">
+          <div className="landing-wrap landing-section-heading partners-tint-heading">
+            <div>
+              <Image className="partners-tint-logo" src={media("nexus-logo")} alt="Nexus Tint Philippines" width={190} height={77} />
+              <h2 id="partners-tint-title">The window film we install<span className="landing-gold-dot">.</span></h2>
+            </div>
+            <div>
+              <p className="landing-muted">Six Nexus shades, light to dark. Made by NEXFIL, with a 10-year warranty, as nexustint.ph states.</p>
+              <a className="landing-text-link" href={TINT_SERVICE}>Applied in our window tint service<ArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </div>
+          <div className="landing-wrap partners-tint-frame">{NEXUS_FILMS.map((f) => (
+            <figure key={f.slug} id={f.slug} className="partners-tint-shot" data-shade={f.slug}>
+              <Image src={media(f.photo)} alt={f.alt} width={875} height={575} sizes="(min-width: 1024px) 1100px, (max-width: 767px) 100vw, 50vw" />
+              <figcaption>
+                <span className="partners-tint-name">{f.name}</span>
+                {f.specs.length > 0 && <table className="partners-tint-specs">
+                  <thead><tr><th scope="col">Shade</th><th scope="col">Light in</th><th scope="col">IR cut</th><th scope="col">UV cut</th><th scope="col">Heat cut</th></tr></thead>
+                  <tbody>{f.specs.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
+                </table>}
+              </figcaption>
+            </figure>
+          ))}</div>
+          <div className="landing-wrap partners-tint-progress" aria-hidden="true">
+            <ol className="partners-tint-names">{NEXUS_FILMS.map((f) => <li key={f.slug}>{f.name}</li>)}</ol>
+            <span className="landing-stage-counter"><b data-tint-shot>01</b><span>/</span>{String(NEXUS_FILMS.length).padStart(2, "0")}</span>
+          </div>
+        </div>
+      </section>
 
       <section id="process" className="landing-section landing-wrap landing-stage partners-steps" style={{ "--steps": STEPS.length } as CSSProperties} aria-labelledby="partners-process-title">
         <div className="landing-stage-viewport">

@@ -68,9 +68,29 @@ test("partners: built from the landing's sections, header menu and footer reach 
   assert.equal(html.match(/landing-pill landing-gold/g)?.length, 3);
 });
 
+test("partners: Nexus window film, six shades, published specs only", () => {
+  const html = page();
+  const tint = html.slice(html.indexOf('<section id="tint"'), html.indexOf('<section id="process"'));
+  assert.deepEqual([...tint.matchAll(/data-shade="([a-z0-9-]+)"/g)].map((m) => m[1]), ["nexus-85r", "ice-blue", "nexus-65", "choco-black", "cold-black", "nexus-eclipse"]);
+  assert.match(tint, /<b data-tint-shot="true">01<\/b><span>\/<\/span>06/);
+  assert.equal(tint.match(/class="partners-tint-specs"/g)?.length, 2);
+  assert.match(tint, /<td>1095<\/td><td>10%<\/td><td>92%<\/td><td>99%<\/td><td>72%<\/td>/);
+  assert.match(tint, /<td>2590<\/td><td>25%<\/td><td>93%<\/td><td>99%<\/td><td>63%<\/td>/);
+  assert.match(tint, /href="\/preview\/services#category-tint">Applied in our window tint service/);
+  const brands = html.slice(html.indexOf('<section id="brands"'), html.indexOf('<section id="coatings"'));
+  assert.match(brands, /<span>Korea<\/span>Nexus Tint Philippines<\/h3><p>A Korean window-film brand made by NEXFIL/);
+  assert.match(html, /The coatings and window films we use at Zeus/);
+  assert.match(html, /We do not sell the products\./);
+});
+
+test("partners: every id on the page is unique", () => {
+  const ids = [...page().matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});
+
 test("partners photo files: every referenced WebP exists, under 250 KB, no EXIF/XMP/ICC chunk; the folder holds nothing else", () => {
   const html = page();
-  const used = new Set([...html.matchAll(/(?:url=%2Fmedia%2Fpartners%2F|src="\/media\/partners\/)([a-z-]+)\.webp/g)].map((m) => `${m[1]}.webp`));
+  const used = new Set([...html.matchAll(/(?:url=%2Fmedia%2Fpartners%2F|src="\/media\/partners\/)([a-z0-9-]+)\.webp/g)].map((m) => `${m[1]}.webp`));
   assert.deepEqual(readdirSync("public/media/partners").sort(), [...used].sort());
   for (const name of used) {
     const file = readFileSync(`public/media/partners/${name}`);

@@ -1090,4 +1090,20 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
 .landing .partners-product-background{max-width:52ch;margin:20px 0 0;color:var(--mfg);font-size:16px}
 .partners-steps .landing-stage-names{list-style:none;margin:0;padding:0}
 .partners-steps.is-motion-scene{height:calc(var(--steps) * 70svh + 100svh)}
+/* Nexus window film: a card grid by default; partners-scenes.ts turns it into the pinned crossfade on desktop. */
+.partners-tint{border-top:1px solid var(--line)}
+.partners-tint-logo{display:block;width:150px;height:auto;margin-bottom:20px}
+.partners-tint-heading>div:last-child{max-width:30rem}
+.partners-tint-heading .landing-muted{margin:0 0 14px;font-size:15px}
+.partners-tint-frame{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+.partners-tint-shot{margin:0}
+.partners-tint-shot img{display:block;width:100%;height:auto;aspect-ratio:875/575;object-fit:cover}
+.partners-tint-shot figcaption{padding-top:14px}
+.partners-tint-name{display:block;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:20px;line-height:1.1;text-transform:uppercase}
+.partners-tint-specs{width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.partners-tint-specs th{padding:0 8px 6px 0;color:var(--gold-hover);font-size:11px;font-weight:500;letter-spacing:.08em;text-align:left;text-transform:uppercase}
+.partners-tint-specs td{padding:6px 8px 6px 0;border-top:1px solid var(--line)}
+.partners-tint-progress{display:none}
+@media (max-width:900px){.partners-tint-heading{flex-direction:column;align-items:flex-start}.partners-tint-frame{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.partners-tint-frame{grid-template-columns:minmax(0,1fr)}}
 .landing .partners-steps .landing-step-links{display:block;max-width:46ch;margin:0;font-size:15px;line-height:1.6}
