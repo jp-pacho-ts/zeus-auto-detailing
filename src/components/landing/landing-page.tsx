@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ArrowDown, ArrowUpRight, MessageCircle, Phone } from "lucide-react";
+import type { SiteReview } from "@/lib/site-reviews";
 import type { SiteSpotVersions } from "@/lib/site-media";
 import { brandConfig } from "@/config/brand";
 import type { BookingCatalog } from "@/types/catalog-contracts";
@@ -31,7 +32,7 @@ const STAGES = [
 ] as const;
 
 // Contact and pricing facts come from brandConfig and the current catalog.
-export function LandingPage({ catalog, status, versions }: { catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions }) {
+export function LandingPage({ catalog, status, versions, reviews }: { catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions; reviews?: readonly SiteReview[] }) {
   const phone = brandConfig.contactPhone.replace(/\s/g, "");
   const tel = `tel:${phone}`;
   const booking = bookingAction();
@@ -159,7 +160,7 @@ export function LandingPage({ catalog, status, versions }: { catalog: BookingCat
           </div>
         </div>
       </section>
-      <LandingReviews />
+      <LandingReviews reviews={reviews} />
       {display ? <LandingServices catalog={display} phone={phone} messenger={brandConfig.facebookMessengerUrl} status={status} /> : <>
         <section id="services" className="landing-price-preview" aria-labelledby="landing-price-preview-title">
           <div className="landing-price-preview-photo">{photo("landing.prices", "(max-width: 767px) 100vw, 66vw")}</div>

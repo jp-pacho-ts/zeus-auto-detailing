@@ -29,6 +29,6 @@ export { previewEmail, sendTestEmail } from "./settings-tools";
 export { listUsers, createUser, updateUser, resetUserPassword, deleteUser } from "./users";
 export { listAdminServices, updateAdminService, createAdminService, toggleAdminService, deleteAdminService } from "./services";
 export { getServiceMedia, addServicePhoto, removeServicePhoto, setServicePhotoCaption, orderServiceGallery, MAX_SERVICE_PHOTO_BODY_BYTES } from "./service-media";
-export { getSiteMediaOverview, saveSiteImage, setSiteMediaMeta, removeSiteMedia, orderSiteGallery, readSiteMediaOriginal, startSiteVideo, putSiteVideoPart, finishSiteVideo, MAX_SITE_IMAGE_BODY_BYTES } from "./site-media";
+export { getSiteMediaOverview, setSiteReview, saveSiteImage, setSiteMediaMeta, removeSiteMedia, orderSiteGallery, readSiteMediaOriginal, startSiteVideo, putSiteVideoPart, finishSiteVideo, MAX_SITE_IMAGE_BODY_BYTES } from "./site-media";
 export { getWeeklyPayroll, savePayrollAdjustment, setPayrollPaid } from "./payroll";
 export { getAdminNotifications } from "./notifications";

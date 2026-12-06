@@ -123,3 +123,16 @@ test("P6 an admin change drops the spot versions and metadata every copy of this
   assert.equal((await page.readSpotVersions(opts()))["ourwork.band"], createHash("sha256").update(next).digest("hex").slice(0, 12));
   assert.equal((await page.readSpotMeta("ourwork.band", opts()))?.id, nextId, "the new URL is never answered with the old picture");
 });
+
+test("Customer Experiences text has its own admin-only write and survives photo removal", { skip }, async () => {
+  const slot = "landing.review-1";
+  const service = "Interior wash";
+  const quote = "The carpets look great.";
+  await assert.rejects(app.$executeRaw`INSERT INTO site_reviews (slot, service, quote) VALUES (${slot}, ${service}, ${quote})`);
+  await assert.rejects(app.$executeRaw`SELECT admin_set_site_review(${"unknown-staff"}, ${slot}, ${service}, ${quote})`);
+  await app.$executeRaw`SELECT admin_set_site_review(${ADMIN}, ${slot}, ${service}, ${quote})`;
+  const id = await upload(slot, bytes(16));
+  await app.$executeRaw`SELECT admin_site_media_remove(${ADMIN}, ${id})`;
+  assert.deepEqual(await read.readSiteReviews(opts()), [{ slot, service, quote }]);
+  await assert.rejects(app.$executeRaw`SELECT admin_set_site_review(${ADMIN}, ${slot}, ${service}, ${"x".repeat(221)})`);
+});

@@ -1500,3 +1500,11 @@ model ServiceSizeCommission {
   @@id([serviceId, sizeCode])
   @@map("service_size_commissions")
 }
+
+model SiteReview {
+  slot    String @id
+  service String
+  quote   String
+
+  @@map("site_reviews")
+}

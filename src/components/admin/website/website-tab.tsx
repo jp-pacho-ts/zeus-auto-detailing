@@ -6,6 +6,7 @@ import {
   MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_SPOTS, siteGallery, siteSpot, spotSrc,
   type SiteGallery, type SiteSpot,
 } from "@/lib/site-media";
+import { MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, SAMPLE_REVIEWS, type SiteReview } from "@/lib/site-reviews";
 import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
 import { adminRequest } from "../bookings/client";
@@ -243,11 +244,15 @@ export function WebsiteTab({ role }: { role: UserRole }) {
                 const g = siteGallery(key);
                 if (g) return <li key={key} className="col-span-full"><GalleryBlock gallery={g} items={items(key)} afterPhotos={i > 0} actions={actions} /></li>;
                 const spot = siteSpot(key)!;
+                const sample = SAMPLE_REVIEWS.find((review) => review.slot === key);
+                const saved = data.reviews?.find((review) => review.slot === key);
                 return (
                   <li key={key}>
                     {spot.kind === "VIDEO"
                       ? <VideoRow spot={spot} current={current(key)} posters={postersFor(key, data)} actions={actions} />
                       : <SpotRow spot={spot} current={current(key)} actions={actions} />}
+                    {sample && <ReviewEditor review={saved ?? { ...sample, quote: "" }} disabled={busy !== null} onSave={(review) =>
+                      run(review.slot, () => adminRequest(API, { method: "PUT", body: review }))} />}
                   </li>
                 );
               })}
@@ -351,6 +356,27 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
         )}
       </div>
     </div>
+  );
+}
+
+function ReviewEditor({ review, disabled, onSave }: { review: SiteReview; disabled: boolean; onSave: (review: SiteReview) => Promise<boolean> }) {
+  const [saved, setSaved] = React.useState(false);
+  const field = "block w-full rounded border border-border bg-background px-3 py-2 text-sm";
+  return (
+    <form className="mt-2 space-y-2 rounded border border-border p-3" onChange={() => setSaved(false)} onSubmit={async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      setSaved(await onSave({ slot: review.slot, service: String(data.get("service")), quote: String(data.get("quote")) }));
+    }}>
+      <label className="block space-y-1 text-xs font-semibold">Service label
+        <input className={field} name="service" defaultValue={review.service} required maxLength={MAX_REVIEW_SERVICE} disabled={disabled} />
+      </label>
+      <label className="block space-y-1 text-xs font-semibold">Customer quote
+        <input className={field} name="quote" defaultValue={review.quote} required maxLength={MAX_REVIEW_QUOTE} disabled={disabled} />
+      </label>
+      <button type="submit" className={button} disabled={disabled}>Publish text</button>
+      <span role="status" className="ml-2 text-xs">{saved ? "Published" : ""}</span>
+    </form>
   );
 }
 

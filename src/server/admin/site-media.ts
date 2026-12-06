@@ -9,8 +9,9 @@ import { createSemaphore } from "@/server/auth/semaphore";
 import { inspectDepositImage, MAX_PROOF_BYTES } from "@/server/deposit-image";
 import { inspectMp4 } from "@/server/mp4-inspect";
 import { invalidateSiteMedia } from "@/server/site-media";
-import { AdminIdSchema, SiteGalleryOrderSchema, SiteImageUploadSchema, SiteMediaMetaSchema, SiteVideoStartSchema } from "@/lib/admin-validation";
+import { AdminIdSchema, SiteGalleryOrderSchema, SiteImageUploadSchema, SiteMediaMetaSchema, SiteReviewSchema, SiteVideoStartSchema } from "@/lib/admin-validation";
 import { itemSrc, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, SITE_GALLERIES, SITE_SPOTS, siteGallery, siteSpot, spotSrc, VIDEO_PART_BYTES } from "@/lib/site-media";
+import type { SiteReview } from "@/lib/site-reviews";
 import type { AdminError, AdminSiteMedia, AdminSiteMediaCrop } from "@/types/admin-contracts";
 import { authorize, parse, type AdminOptions, type StaffActor } from "./context";
 import { proofImageResponse } from "./deposit";
@@ -51,14 +52,16 @@ type Row = { id: string; slot: string; position: number | null; alt: string | nu
 
 export async function getSiteMediaOverview(actor: StaffActor, options: AdminOptions = {}): Promise<AdminSiteMedia> {
   authorize(actor, "SETTINGS_READ");
-  const { rows, total } = await withStaffDb("STAFF_READ", async (tx) => ({
+  const { rows, total, reviews } = await withStaffDb("STAFF_READ", async (tx) => ({
     rows: await tx.$queryRaw<Row[]>`
       SELECT id, slot, position, alt, caption, width, height, "contentHash", "originalSize", crop FROM site_media WHERE ready ORDER BY slot, position`,
+    reviews: await tx.$queryRaw<SiteReview[]>`SELECT slot, service, quote FROM site_reviews ORDER BY slot`,
     total: (await tx.$queryRaw<{ n: bigint | null }[]>`SELECT sum("byteSize" + COALESCE("originalSize", 0)) AS n FROM site_media`)[0]?.n ?? null,
   }), { access: "read", db: options.db, signal: options.signal });
   const bySlot = new Map<string, Row[]>();
   for (const r of rows) bySlot.set(r.slot, [...(bySlot.get(r.slot) ?? []), r]);
   return {
+    reviews,
     storageBytes: Number(total ?? 0),
     spots: SITE_SPOTS.map((spot) => {
       const r = bySlot.get(spot.key)?.[0];
@@ -70,6 +73,13 @@ export async function getSiteMediaOverview(actor: StaffActor, options: AdminOpti
       items: (bySlot.get(g.key) ?? []).map((r) => ({ id: r.id, src: itemSrc(r.id), alt: r.alt, caption: r.caption, width: r.width ?? 0, height: r.height ?? 0, hasOriginal: r.originalSize !== null, crop: r.crop })),
     })),
   };
+}
+
+export async function setSiteReview(actor: StaffActor, body: unknown, options: AdminOptions = {}): Promise<SiteReview> {
+  authorize(actor, "SETTINGS_WRITE");
+  const review = parse(SiteReviewSchema, body);
+  await siteMediaWrite(options, (tx) => tx.$executeRaw`SELECT admin_set_site_review(${actor.staffId}, ${review.slot}, ${review.service}, ${review.quote})`);
+  return review;
 }
 
 function inspect(base64: string, field: string) {

@@ -738,6 +738,7 @@ export interface AdminSiteMediaCrop { x: number; y: number; w: number; h: number
 export interface AdminSiteMediaCurrent { id: string; src: string; width: number | null; height: number | null; alt: string | null; hasOriginal: boolean; crop: AdminSiteMediaCrop | null }
 export interface AdminSiteMediaItem { id: string; src: string; alt: string | null; caption: string | null; width: number; height: number; hasOriginal: boolean; crop: AdminSiteMediaCrop | null }
 export interface AdminSiteMedia {
+  reviews?: import("@/lib/site-reviews").SiteReview[];
   storageBytes: number;
   spots: { key: string; current: AdminSiteMediaCurrent | null }[];
   galleries: { key: string; items: AdminSiteMediaItem[] }[];

@@ -120,3 +120,15 @@ test("workshop has natural proportions without buttons and feedback follows the 
   assert.ok(html.indexOf('id="reviews"') > html.indexOf('id="work"'));
   assert.ok(html.indexOf('id="reviews"') < html.indexOf('id="services"'));
 });
+
+test("saved Customer Experiences copy replaces just that card's sample", () => {
+  const html = renderToStaticMarkup(createElement(LandingPage, {
+    catalog: null, status: "OPEN",
+    reviews: [{ slot: "landing.review-1", service: "Interior wash", quote: "The seats & carpets look great." }],
+  }));
+  const section = html.slice(html.indexOf('id="reviews"'), html.indexOf('id="services"'));
+  assert.equal(section.match(/The seats &amp; carpets look great\./g)?.length, 2);
+  assert.equal(section.match(/Interior wash/g)?.length, 2);
+  assert.equal(section.match(/class="landing-review-sample">Sample review</g)?.length, 6);
+  assert.doesNotMatch(section, /Easy to book|Sample reviews for this preview/);
+});

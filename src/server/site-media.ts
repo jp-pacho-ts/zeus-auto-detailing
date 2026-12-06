@@ -1,4 +1,5 @@
 import "server-only";
+import type { SiteReview } from "@/lib/site-reviews";
 import type { PrismaClient } from "@prisma/client";
 import { AdminIdSchema } from "@/lib/admin-validation";
 import { itemSrc, setSpotVersions, siteSpot, type SiteGalleryItem } from "@/lib/site-media";
@@ -76,6 +77,10 @@ export async function loadSpotVersions(): Promise<Record<string, string>> {
   const versions = await readSpotVersions().catch(() => ({}));
   setSpotVersions(versions);
   return versions;
+}
+
+export function readSiteReviews(options: ReadOptions = {}): Promise<SiteReview[]> {
+  return readOnly(options, (tx) => tx.$queryRaw<SiteReview[]>`SELECT slot, service, quote FROM site_reviews ORDER BY slot`);
 }
 
 const META_COLUMNS = `id, "contentType", "byteSize", "contentHash", width, height`;

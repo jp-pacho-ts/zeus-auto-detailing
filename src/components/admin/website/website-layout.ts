@@ -16,7 +16,7 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Concerns", "landing.concerns"),
     section("Care", "landing.care-wash", "landing.care-detailing", "landing.care-graphene"),
     section("Workshop", "landing.work-wash", "landing.work-detailing", "landing.work-graphene"),
-    section("Reviews", ...numbered("landing.review-", 4)),
+    section("Customer Experiences", ...numbered("landing.review-", 4)),
     section("Services and prices", "landing.prices"),
     section("Coatings", "landing.coatings"),
     section("Gallery", "landing.gallery-1", "landing.gallery-2"),
