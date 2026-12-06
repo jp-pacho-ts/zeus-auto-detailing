@@ -7,12 +7,14 @@ require.extensions[".css"] = () => {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { AboutPage } = require("./about-page") as typeof import("./about-page");
 
-test("about: one H1, the landing's About frame and service links, the menu opens this page", () => {
+test("about: one H1 with the owner's tagline, cars and motorcycles, a link to every service category", () => {
   const html = renderToStaticMarkup(createElement(AboutPage));
   assert.equal(html.match(/<h1[\s>]/g)?.length, 1);
-  assert.match(html, /<h1 id="landing-hero-title">.*About Zeus/);
-  assert.match(html, /Professional care for your vehicle/);
-  for (const page of ["wash", "detailing", "graphene-coating"]) assert.match(html, new RegExp(`href="/preview/services/${page}"`));
+  assert.match(html, /<h1 id="landing-hero-title">.*About Zeus.*Good paint deserves great protection/);
+  assert.match(html, /we take pride in making every vehicle look its best/);
+  assert.match(html, /Motorcycles get the same care/);
+  for (const kind of ["wash", "detailing", "graphene", "tint", "ppf", "repaint"]) assert.match(html, new RegExp(`href="/preview/services#category-${kind}"`));
+  assert.match(html, /href="\/preview\/ourwork"/);
   assert.match(html, /href="\/preview\/about"/);
   // Hours are confirmed by phone on every preview page; none are stated here.
   assert.doesNotMatch(html, /08:00|Monday/);
