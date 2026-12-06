@@ -14,12 +14,34 @@ import "./landing.css";
 const LANDING = "/preview/landing";
 
 // Built from the /preview/landing sections (hero, workshop stage, concern list, gallery slot, closing band, footer) so both pages read as one site.
-// Each step says only what its own approved shop photo shows; no shop story, stats or reviews are invented.
+// No shop story, stats or reviews are invented.
+// Each slide names the work its photo stands for, four steps each (LE 2026-12-06: "more in depth, the specific work").
+// Prep and Coat use the owner's graphene process word for word; Wash and Polish reuse the steps approved 2026-12-04.
 const STEPS = [
-  { key: "wash", name: "Wash", photo: "signature-wash", text: "Washed, then dried by hand with microfiber towels.", page: "wash", link: "Explore wash" },
-  { key: "polish", name: "Polish", photo: "exterior-detailing", text: "Machine polishing and multi-stage paint correction bring back the gloss.", page: "detailing", link: "Explore detailing" },
-  { key: "prep", name: "Prep", photo: "kenzo-graphene", text: "Before a coating, a panel-prep spray leaves the paint clean.", page: "graphene-coating", link: "Explore coatings" },
-  { key: "coat", name: "Coat", photo: "eclipse-graphene", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings" },
+  { key: "wash", name: "Wash", photo: "signature-wash", text: "Washed, then dried by hand with microfiber towels.", page: "wash", link: "Explore wash", work: [
+    ["Pre-rinse", "Loose dirt and grit come off first, roof down, before a mitt touches the paint."],
+    ["Hand wash", "Car shampoo, panel by panel from the top down."],
+    ["Hand dry", "Microfiber towels, so no water spots dry on the paint."],
+    ["Cabin and tires", "Seats, carpets and mats vacuumed; tires dressed with tire black."],
+  ] },
+  { key: "polish", name: "Polish", photo: "exterior-detailing", text: "Machine polishing and multi-stage paint correction bring back the gloss.", page: "detailing", link: "Explore detailing", work: [
+    ["Vehicle Inspection", "Inspect paint condition, scratches, swirl marks, and existing defects."],
+    ["Decontamination", "Apply iron remover, tar remover if needed, and clay bar treatment."],
+    ["Paint Correction", "Machine polish to remove imperfections and enhance gloss."],
+    ["Protection", "Wax or sealant on the corrected paint."],
+  ] },
+  { key: "prep", name: "Prep", photo: "kenzo-graphene", text: "Before a coating, a panel-prep spray leaves the paint clean.", page: "graphene-coating", link: "Explore coatings", work: [
+    ["Exterior Wash", "Pre-wash, foam wash, hand wash, and thoroughly rinse."],
+    ["Decontamination", "Apply iron remover, tar remover if needed, and clay bar treatment."],
+    ["Paint Correction", "Machine polish to remove imperfections and enhance gloss."],
+    ["Panel Preparation", "Remove polishing oils and residue using approved panel prep."],
+  ] },
+  { key: "coat", name: "Coat", photo: "eclipse-graphene", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings", work: [
+    ["Graphene Coating Application", "Apply evenly using an applicator with overlapping horizontal and vertical passes."],
+    ["Leveling and Buffing", "Observe the correct flash time, wipe off excess coating, and check for high spots."],
+    ["Final Inspection", "Inspect all panels under detailing lights."],
+    ["Curing", "Keep the vehicle indoors and dry according to the manufacturer's curing instructions."],
+  ] },
 ] as const;
 
 // Each step is a name and one line, the owner's format. Graphene steps are the owner's own process (2026-12-04), word for word;
@@ -109,7 +131,7 @@ export function OurWorkPage() {
         </div>
       </section>
 
-      <section id="work" className="landing-section landing-wrap landing-stage" aria-labelledby="landing-work-title" tabIndex={-1}>
+      <section id="work" className="landing-section landing-wrap landing-stage ourwork-stage" aria-labelledby="landing-work-title" tabIndex={-1}>
         <div className="landing-stage-viewport">
           <div className="landing-section-heading">
             <div><p className="landing-eyebrow">Inside the shop</p><h2 id="landing-work-title">How we work on your vehicle</h2></div>
@@ -120,7 +142,7 @@ export function OurWorkPage() {
               <div className="landing-step-photo">{photo(step.photo, "(min-width: 1024px) 100vw, (max-width: 767px) 100vw, 63vw")}</div>
               <div className="landing-step-copy">
                 <h3 className="landing-step-name">{step.name}</h3>
-                <p className="landing-step-links">{step.text}</p>
+                <div className="landing-step-links"><p>{step.text}</p><ol className="ourwork-step-work">{step.work.map(([name, line]) => <li key={name}><strong>{name}</strong>{line}</li>)}</ol></div>
                 <a className="landing-step-prices" href={servicePage(step.page)}>{step.link}<ArrowUpRight aria-hidden="true" /></a>
               </div>
             </article>)}</div>

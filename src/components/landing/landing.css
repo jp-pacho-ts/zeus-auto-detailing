@@ -299,6 +299,17 @@ html:has([data-landing-preview]),body:has([data-landing-preview]){background:#09
 .is-motion-scene .landing-step h3{grid-column:1/-1;font-size:clamp(64px,10.5vw,168px);line-height:.92;letter-spacing:-.01em;margin:0 0 clamp(14px,2svh,24px);padding-bottom:.06em}
 .is-motion-scene .landing-step-links{color:var(--fg);margin:0}
 .is-motion-scene .landing-step-prices{border-bottom-color:rgb(255 255 255 / .26)}
+/* Our work: each slide lists the four steps of its work under the title, full width above the link. */
+.ourwork-step-work{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:16px 0 18px;padding:16px 0 0;border-top:1px solid rgb(255 255 255 / .18);counter-reset:ourwork-step}
+.ourwork-step-work li{counter-increment:ourwork-step;font-size:13px;line-height:1.5;color:var(--mfg)}
+.ourwork-step-work strong{display:block;margin-bottom:4px;color:var(--fg);font-size:14px;font-weight:600}
+.ourwork-step-work strong::before{content:counter(ourwork-step,decimal-leading-zero) "  ";color:var(--gold);font-variant-numeric:tabular-nums}
+.ourwork-stage .landing-step-links{display:block;max-width:none;font-size:15px}
+.ourwork-stage .landing-step-links>p{margin:0}
+.is-motion-scene.ourwork-stage .landing-step-links{grid-column:1/-1}
+.is-motion-scene.ourwork-stage .landing-step h3{font-size:clamp(56px,8vw,128px)}
+@media (min-width:1024px){.ourwork-step-work{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px clamp(20px,2.5vw,40px)}}
+@media (max-width:639px){.ourwork-step-work{grid-template-columns:1fr;gap:10px}.ourwork-step-work li{font-size:12.5px}}
 .is-motion-scene .landing-stage-progress{grid-area:3/1;position:relative;z-index:4;display:flex;align-items:center;gap:20px;min-height:48px;padding:0 var(--edge) clamp(16px,3svh,28px)}
 .landing-stage-progress-line{flex:1;height:1px;background:rgb(255 255 255 / .18)}
 .landing-stage-progress i{display:block;width:100%;height:100%;background:var(--gold);transform-origin:left}
