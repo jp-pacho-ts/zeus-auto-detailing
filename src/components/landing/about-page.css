@@ -1,0 +1,42 @@
+/* /preview/about as a magazine feature (CEO 2026-12-06): the landing's type, gold, hairline rules and motion,
+   laid out like a printed story. Scoped to about-* classes so the landing keeps its own layout. */
+.landing .landing-eyebrow .about-no{color:var(--fg);margin-right:.9em}
+
+/* Feature opening: a full-width standfirst, a drop cap on the body, two columns, the tagline as the pull quote. */
+.landing-about-copy.about-editorial{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(32px,5vw,80px);padding-top:clamp(40px,5vw,72px)}
+.landing .landing-about-copy.about-editorial>.landing-about-lead{grid-column:1/-1;grid-row:auto;max-width:26ch;margin:0 0 clamp(36px,4.5vw,64px);font-size:clamp(28px,3.4vw,52px);line-height:1.14}
+.landing .about-editorial>p:not(.landing-about-lead){max-width:none;margin-bottom:0}
+.landing .about-editorial>.about-dropcap::first-letter{float:left;margin:.08em .14em 0 0;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:4.1em;font-weight:600;line-height:.8;color:var(--gold-hover)}
+.landing .about-editorial>.about-quote{grid-column:1/-1;max-width:none;margin:clamp(48px,6vw,96px) 0;padding:clamp(28px,3.4vw,48px) 0;border-block:1px solid var(--line);font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:clamp(30px,5.2vw,80px);font-weight:600;line-height:1.02;text-transform:uppercase;text-align:center;text-wrap:balance;color:var(--fg)}
+.about-quote span{color:var(--gold-hover)}
+.about-editorial>.landing-text-link{grid-column:1/-1}
+
+/* What we do as a contents page: numbered rows on hairlines. With a mouse, a row's photo fades in behind its text,
+   as on the /book editorial menu; nothing follows the pointer (CEO 2026-11-26). */
+.landing-concerns-heading .landing-eyebrow{margin-bottom:18px}
+.about-contents{list-style:none;margin:0;padding:0 0 clamp(48px,6vw,96px);border-top:1px solid var(--line)}
+.about-contents li{position:relative;overflow:clip;border-bottom:1px solid var(--line)}
+.about-contents a{position:relative;z-index:1;display:grid;grid-template-columns:4ch minmax(0,1.1fr) minmax(0,1.3fr) 24px;gap:clamp(16px,3vw,48px);align-items:baseline;padding:clamp(24px,2.8vw,40px) 0;color:var(--fg);text-decoration:none}
+.about-contents .about-no{font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--gold-hover)}
+.landing .about-contents h3{margin:0;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:clamp(26px,3.3vw,50px);font-weight:600;line-height:1;text-transform:uppercase}
+.about-contents h3 span{display:block;margin-top:12px;font-size:12px;font-weight:500;letter-spacing:.06em;line-height:1.5;color:var(--mfg)}
+.landing .about-contents p{margin:0;max-width:46ch;color:var(--mfg)}
+.about-contents svg{align-self:center;width:20px;height:20px;color:var(--gold-hover);transition:transform .3s cubic-bezier(.2,0,0,1)}
+.about-contents img{z-index:0;object-fit:cover;opacity:0;filter:brightness(.32) saturate(.8);transition:opacity .45s;pointer-events:none}
+.about-contents a:focus-visible{outline-offset:-3px}
+@media(hover:hover) and (pointer:fine){
+ .about-contents li:hover img,.about-contents li:focus-within img{opacity:1}
+ .about-contents li:hover p,.about-contents li:focus-within p{color:var(--fg)}
+ .about-contents li:hover svg,.about-contents li:focus-within svg{transform:translate(3px,-3px)}
+}
+@media(prefers-reduced-motion:reduce){.about-contents img,.about-contents svg{transition:none}}
+
+@media(max-width:900px){
+ .landing-about-copy.about-editorial{grid-template-columns:minmax(0,1fr)}
+ .landing .about-editorial>p:not(.landing-about-lead):not(.about-quote)+p:not(.about-quote){margin-top:20px}
+ .about-contents a{grid-template-columns:4ch minmax(0,1fr) 20px;grid-template-areas:"no name arrow" ". text ."}
+ .about-contents .about-no{grid-area:no}
+ .about-contents h3{grid-area:name}
+ .about-contents p{grid-area:text}
+ .about-contents svg{grid-area:arrow}
+}
