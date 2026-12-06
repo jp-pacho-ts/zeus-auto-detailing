@@ -1106,4 +1106,20 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
 .partners-tint-progress{display:none}
 @media (max-width:900px){.partners-tint-heading{flex-direction:column;align-items:flex-start}.partners-tint-frame{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:767px){.partners-tint-frame{grid-template-columns:minmax(0,1fr)}}
+.partners-tint.is-motion-scene{height:calc(var(--shades) * 60svh + 100svh);padding:0}
+.is-motion-scene .partners-tint-stage{position:sticky;top:0;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:clip}
+.is-motion-scene .partners-tint-heading{margin:0;padding-top:clamp(24px,5svh,52px);padding-bottom:clamp(14px,2.4svh,24px)}
+.is-motion-scene .partners-tint-heading h2{font-size:clamp(24px,2.5vw,40px)}
+.is-motion-scene .partners-tint-logo{width:110px;margin-bottom:10px}
+.is-motion-scene .partners-tint-frame{grid-template-columns:minmax(0,1fr);place-items:center;min-height:0}
+.is-motion-scene .partners-tint-shot{grid-area:1/1;position:relative;width:min(1100px,100%,calc((100svh - 250px) * 875 / 575));overflow:clip;background:#000}
+.is-motion-scene .partners-tint-shot::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgb(9 9 11 / .82));pointer-events:none}
+.is-motion-scene .partners-tint-shot figcaption{position:absolute;z-index:1;left:clamp(20px,3vw,40px);right:clamp(20px,3vw,40px);bottom:clamp(18px,3vw,36px);display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0}
+.is-motion-scene .partners-tint-name{font-size:clamp(44px,6.4vw,104px);line-height:.92;padding-bottom:.04em}
+.is-motion-scene .partners-tint-specs{width:auto;margin:0;font-size:12px}
+.is-motion-scene .partners-tint-specs td{padding:4px 10px 4px 0;border-color:rgb(255 255 255 / .18)}
+.is-motion-scene .partners-tint-progress{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:clamp(14px,3svh,28px)}
+.partners-tint-names{display:flex;flex-wrap:wrap;gap:6px clamp(14px,2vw,32px);margin:0;padding:0;list-style:none;color:var(--mfg);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.partners-tint-names li{transition:color .3s}
+.partners-tint-names li[data-active]{color:var(--fg);box-shadow:inset 0 -1px var(--gold-hover)}
 .landing .partners-steps .landing-step-links{display:block;max-width:46ch;margin:0;font-size:15px;line-height:1.6}
