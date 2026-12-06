@@ -23,3 +23,16 @@ test("about: one H1 with the owner's tagline, cars and motorcycles, a link to ev
   // Hours are confirmed by phone on every preview page; none are stated here.
   assert.doesNotMatch(html, /08:00|Monday/);
 });
+
+test("About What we do uses independent editable photos for all six rows", () => {
+  const kinds = ["wash", "detailing", "graphene", "tint", "ppf", "repaint"];
+  const versions = Object.fromEntries(kinds.map((kind) => [`about.service-${kind}`, "abc123def456"]));
+  const rows = (html: string) => html.split('<ol class="about-contents">')[1].split("</ol>")[0];
+  const original = rows(renderToStaticMarkup(createElement(AboutPage)));
+  assert.equal(original.match(/<img /g)?.length, 3);
+  assert.doesNotMatch(original, /about\.(gallery-2|about|band)/);
+  const published = rows(renderToStaticMarkup(createElement<NonNullable<Parameters<typeof AboutPage>[0]>>(AboutPage, { versions })));
+  for (const key of Object.keys(versions)) {
+    assert.ok(published.includes(`url=${encodeURIComponent(`/api/site-media/spot/${key}?v=abc123def456`)}&`), key);
+  }
+});

@@ -10,29 +10,28 @@ import { SERVICES_HOME, categoryAnchor } from "./landing-pages";
 import { pagePhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
 import { SiteGallery } from "./site-gallery";
-import type { SiteGalleryItem } from "@/lib/site-media";
+import { siteSpot, spotSrc, type SiteGalleryItem, type SiteSpotVersions } from "@/lib/site-media";
 import "./landing.css";
 import "./about-page.css";
 
 const LANDING = "/preview/landing";
-// Row photos reuse this page's own CMS spots (same shop photos), so the admin's About pictures show here too.
 // Service facts come from the live catalog (names, films, thicknesses) and the Our work steps; each opens its section of /preview/services.
 const SERVICES = [
-  { kind: "WASH", photo: "about.gallery-2", link: "Wash", title: "Basic, Signature and Premium", text: "A hand wash, a vacuum and tire black. Signature adds a sanitize, and Premium finishes with wax." },
-  { kind: "DETAILING", photo: "about.about", link: "Detailing", title: "Inside, outside and under the hood", text: "Interior, exterior, engine and full detailing, plus headlight restoration for lenses that have gone cloudy." },
-  { kind: "GRAPHENE", photo: "about.band", link: "Graphene coating", title: "Long-lasting paint protection", text: "Kenzo and Arcane by IGL Coatings, and Eclipse by Intergalactic Chemicals, applied by hand. Kenzo is rated for up to 5 years." },
-  { kind: "TINT", photo: null, link: "Window tint", title: "Cooler cabin, less glare", text: "Korean-made Nexus nano ceramic and sputtered films in 5%, 10% or 30% shades, with 99% UV rejection." },
-  { kind: "PPF", photo: null, link: "Paint protection film", title: "A clear layer over the paint", text: "TPU film in 7.5 mil or 8.0 mil, for paint you want to keep looking new." },
-  { kind: "REPAINT", photo: null, link: "Repaint", title: "One panel or the whole body", text: "A panel repaint for a single damaged part, or a full washover repaint." },
+  { kind: "WASH", link: "Wash", title: "Basic, Signature and Premium", text: "A hand wash, a vacuum and tire black. Signature adds a sanitize, and Premium finishes with wax." },
+  { kind: "DETAILING", link: "Detailing", title: "Inside, outside and under the hood", text: "Interior, exterior, engine and full detailing, plus headlight restoration for lenses that have gone cloudy." },
+  { kind: "GRAPHENE", link: "Graphene coating", title: "Long-lasting paint protection", text: "Kenzo and Arcane by IGL Coatings, and Eclipse by Intergalactic Chemicals, applied by hand. Kenzo is rated for up to 5 years." },
+  { kind: "TINT", link: "Window tint", title: "Cooler cabin, less glare", text: "Korean-made Nexus nano ceramic and sputtered films in 5%, 10% or 30% shades, with 99% UV rejection." },
+  { kind: "PPF", link: "Paint protection film", title: "A clear layer over the paint", text: "TPU film in 7.5 mil or 8.0 mil, for paint you want to keep looking new." },
+  { kind: "REPAINT", link: "Repaint", title: "One panel or the whole body", text: "A panel repaint for a single damaged part, or a full washover repaint." },
 ] as const;
 
 // Built from the /preview/landing sections (hero, About frame, concerns frame, gallery, closing band, footer) so the motion is the landing's;
 // CEO 2026-12-06: laid out as a magazine feature (numbered sections, standfirst, drop cap, pull quote, contents list, figures).
 // Copy: the owner's About text and tagline (2026-12-06), with details taken only from the catalog and the Our work page.
-export function AboutPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } = {}) {
+export function AboutPage({ gallery, versions }: { gallery?: readonly SiteGalleryItem[]; versions?: SiteSpotVersions } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
-  const photo = (key: string, sizes: string, priority = false) => { const p = pagePhoto(key); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
+  const photo = (key: string, sizes: string, priority = false) => { const p = pagePhoto(key, versions); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">Skip to content</a>
     <div className="landing-preview-note">Website preview</div>
@@ -86,17 +85,19 @@ export function AboutPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } 
             <h2 id="landing-concerns-title">What we do<span className="landing-gold-dot">.</span></h2>
           </div>
         </div>
-        <div className="landing-wrap"><ol className="about-contents">{SERVICES.map((s, i) => (
-          <li key={s.kind}>
-            {s.photo && <Image src={pagePhoto(s.photo).src} alt="" fill sizes="100vw" aria-hidden="true" />}
+        <div className="landing-wrap"><ol className="about-contents">{SERVICES.map((s, i) => {
+          const key = `about.service-${s.kind.toLowerCase()}`;
+          const src = spotSrc(key, versions);
+          return <li key={s.kind}>
+            {(siteSpot(key)?.fallback || (versions && Object.hasOwn(versions, key))) && <Image src={src} alt="" fill sizes="100vw" aria-hidden="true" />}
             <a href={`${SERVICES_HOME}#${categoryAnchor(s.kind)}`}>
               <span className="about-no" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <h3>{s.link}<span>{s.title}</span></h3>
               <p>{s.text}</p>
               <ArrowUpRight aria-hidden="true" />
             </a>
-          </li>
-        ))}</ol></div>
+          </li>;
+        })}</ol></div>
       </section>
 
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
@@ -120,7 +121,7 @@ export function AboutPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } 
           </div>
           <div className="landing-band-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={pagePhoto("about.band").src} alt="Detailer applying coating to a white pickup's hood with an applicator block" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={pagePhoto("about.band", versions).src} alt="Detailer applying coating to a white pickup's hood with an applicator block" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

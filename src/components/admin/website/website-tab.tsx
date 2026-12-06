@@ -112,6 +112,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const editCrop = (spot: SiteSpot, current: AdminSiteMediaCurrent | null) => run(spot.key, async () => {
     const format = spot.format as ImageFormat;
     if (!current) {
+      if (!spot.fallback) return;
       const res = await fetch(spot.fallback, { cache: "no-store" });
       if (!res.ok) throw new Error("The photo could not be loaded. Replace the photo instead.");
       const blob = await res.blob();
@@ -128,7 +129,8 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const reset = (spot: SiteSpot, current: AdminSiteMediaCurrent) => {
     const posters = spot.kind === "VIDEO" && data ? postersFor(spot.key, data) : [];
     const extra = posters.length ? " and its poster" + (posters.length > 1 ? "s" : "") : "";
-    if (!window.confirm(`Delete your upload for "${spot.label}"${extra}? The page goes back to the original ${spot.kind === "VIDEO" ? "video" : "photo"}.`)) return Promise.resolve(false);
+    const afterDelete = spot.fallback ? `The page goes back to the original ${spot.kind === "VIDEO" ? "video" : "photo"}.` : "The row will have no photo.";
+    if (!window.confirm(`Delete your upload for "${spot.label}"${extra}? ${afterDelete}`)) return Promise.resolve(false);
     return run(spot.key, async () => {
       await adminRequest(`${API}/${current.id}`, { method: "DELETE" });
       for (const p of posters) {
@@ -321,25 +323,26 @@ const card = "flex h-full flex-col gap-3 rounded border border-border p-3";
 
 function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSiteMediaCurrent | null; actions: Actions }) {
   const png = spot.format === "png";
+  const src = current?.src ?? spot.fallback;
   const spin = actions.busy === spot.key;
   return (
     <div className={card}>
-      <Preview aspect={spot.aspect ?? 3} png={png}>
+      {src && <Preview aspect={spot.aspect ?? 3} png={png}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the admin sees the stored file itself, not an optimizer copy */}
-        <img src={current?.src ?? spot.fallback} alt={`${spot.label}, current`} className={`h-full w-full ${png ? "object-contain" : "object-cover"}`} style={{ objectPosition: spot.position }} loading="lazy" />
-      </Preview>
+        <img src={src} alt={`${spot.label}, current`} className={`h-full w-full ${png ? "object-contain" : "object-cover"}`} style={{ objectPosition: spot.position }} loading="lazy" />
+      </Preview>}
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-semibold text-foreground">{cardLabel(spot)}</p>
-          <Status changed={!!current} />
+          {src ? <Status changed={!!current} /> : <span className="text-xs text-muted-foreground">No photo</span>}
         </div>
         <p className="text-xs text-muted-foreground">{shape(spot)}{png ? ", PNG with transparency" : ""}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <FilePicker accept={PHOTO_TYPES} label="Replace" disabled={actions.busy !== null}
+        <FilePicker accept={PHOTO_TYPES} label={src ? "Replace" : "Add photo"} disabled={actions.busy !== null}
           icon={spin ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
-          onFile={(file) => void actions.addPhoto(spot.key, `Replace: ${spot.label}`, spot.aspect, png ? "png" : "webp", file, guideOf(spot))} />
-        {(!current || current.hasOriginal) && (
+          onFile={(file) => void actions.addPhoto(spot.key, `${src ? "Replace" : "Add photo"}: ${spot.label}`, spot.aspect, png ? "png" : "webp", file, guideOf(spot))} />
+        {(current ? current.hasOriginal : !!spot.fallback) && (
           <button type="button" className={button} disabled={actions.busy !== null} onClick={() => void actions.editCrop(spot, current)}>
             <Scissors className="h-4 w-4" aria-hidden="true" />Crop
           </button>

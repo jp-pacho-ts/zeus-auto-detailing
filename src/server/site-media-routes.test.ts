@@ -105,3 +105,13 @@ test("R7 a request with no range streams the file part by part", async () => {
   assert.deepEqual(Buffer.from(await res.arrayBuffer()), BIG);
   assert.deepEqual(ranges, [`0-${PART - 1}`, `${PART}-${PART * 2 - 1}`, `${PART * 2}-${BIG.length - 1}`]);
 });
+
+test("an optional About row serves only a published image", async () => {
+  const slot = "about.service-tint";
+  assert.equal((await handleSpotRequest(get(), slot, deps())).status, 404);
+  const meta = { ...videoMeta, contentType: "image/webp" };
+  const response = await handleSpotRequest(get(), slot, deps({ [slot]: meta }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Type"), "image/webp");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), VIDEO);
+});

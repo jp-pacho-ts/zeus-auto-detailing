@@ -23,7 +23,7 @@ const pages: [SitePage, string][] = [
   ["Landing", renderToStaticMarkup(createElement(LandingPage, { catalog, status: "OPEN" })) + renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "UNKNOWN" }))],
 ];
 const shows = (html: string, key: string) => html.includes(`"${spotSrc(key)}"`) || html.includes(`url=${encodeURIComponent(spotSrc(key))}&`);
-const photoSpots = (page: SitePage) => SITE_SPOTS.filter((s) => s.page === page && s.kind === "IMAGE" && !s.posterOf);
+const photoSpots = (page: SitePage) => SITE_SPOTS.filter((s) => s.page === page && s.kind === "IMAGE" && !s.posterOf && !!s.fallback);
 
 test("P1 each page lists its own photos, and each listed photo is on that page", () => {
   for (const [page, html] of pages) {
