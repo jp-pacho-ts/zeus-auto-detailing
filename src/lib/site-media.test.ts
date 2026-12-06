@@ -5,8 +5,12 @@ import { test } from "node:test";
 import { inspectDepositImage } from "@/server/deposit-image";
 import { PAGE_SHAPES, SITE_GALLERIES, SITE_SPOTS, itemSrc, setSpotVersions, siteGallery, siteSpot, spotSrc } from "./site-media";
 
-test("every spot's fallback file exists and its crop shape matches the file", () => {
+test("shipped fallback files exist and match their crop shapes", () => {
   for (const s of SITE_SPOTS) {
+    if (!s.fallback) {
+      assert.deepEqual([s.page, s.kind, s.aspect], ["About", "IMAGE", 8], s.key);
+      continue;
+    }
     const bytes = readFileSync(path.join("public", s.fallback));
     if (s.kind === "VIDEO") {
       assert.equal(s.format, "mp4", s.key);

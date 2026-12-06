@@ -25,7 +25,8 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
   { id: "about", label: "About", href: "/preview/about", sections: [
     section("Hero", "about.hero"),
     section("About", "about.about"),
-    section("Services", "about.services"),
+    section("What we do", "about.services", "about.service-wash", "about.service-detailing", "about.service-graphene",
+      "about.service-tint", "about.service-ppf", "about.service-repaint"),
     section("Gallery", "about.gallery-1", "about.gallery-2", "gallery.about"),
     section("Book your visit", "about.band"),
   ] },

@@ -99,6 +99,7 @@ export function handleSpotRequest(request: Request, key: string, deps: SiteMedia
   return guarded(request, deps, async () => {
     const meta = await deps.readSpotMeta(spot.key, { signal: request.signal });
     if (meta) return serve(request, meta, "SPOT", deps);
+    if (!spot.fallback) return plain(404);
     if (spot.kind === "VIDEO") return new Response(null, { status: 307, headers: { Location: spot.fallback, "Cache-Control": "public, max-age=60" } });
     const file = await fallbackFile(spot);
     return notModified(request, file.meta, SPOT_CACHE) ?? reads.siteMediaResponse({ meta: file.meta, body: file.body, range: null, cache: "SPOT" });

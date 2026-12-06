@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "About preview | Zeus Auto Detailing"
 export const dynamic = "force-dynamic";
 export default async function AboutPreviewPage() {
   const [gallery, versions] = await Promise.all([listGallery("gallery.about").catch(() => []), loadSpotVersions()]);
-  return <><SpotVersions versions={versions} /><AboutPage gallery={gallery} /></>;
+  return <><SpotVersions versions={versions} /><AboutPage gallery={gallery} versions={versions} /></>;
 }
