@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { attachHeroVideo } from "@/components/home/hero-video-controller";
-import { HERO_POSTER_FILES, HERO_PHONE_MAX_WIDTH } from "@/components/home/hero-video";
+import { HERO_PHONE_MAX_WIDTH } from "@/components/home/hero-video";
+import { spotSrc } from "@/lib/site-media";
 
 const LANDING_VIDEO_FILES = {
-  desktop: "/media/landing-hero/zeus-cut-1080.mp4",
-  phone: "/media/landing-hero/zeus-cut-720.mp4",
+  desktop: spotSrc("landing.hero.video"),
+  phone: spotSrc("landing.hero.video-phone"),
 };
+// Its own posters (website CMS), taken from a frame of the landing video; until one is uploaded they are the home posters.
+const LANDING_POSTER_FILES = { desktop: spotSrc("landing.hero.poster"), phone: spotSrc("landing.hero.poster-phone") };
 
 // LE correction: original shop footage loops. Shared home playback policy stays unchanged.
 export function LandingVideo() {
@@ -37,7 +40,7 @@ export function LandingVideo() {
     return () => { seen.disconnect(); detach(); document.removeEventListener("visibilitychange", notify); };
   }, []);
   return <div className="landing-video-frame">
-    <picture><source media={`(max-width: ${HERO_PHONE_MAX_WIDTH}px)`} srcSet={HERO_POSTER_FILES.phone} /><img src={HERO_POSTER_FILES.desktop} alt="White car in the Zeus workshop beneath geometric detailing lights" width="1920" height="1080" fetchPriority="high" /></picture>
+    <picture><source media={`(max-width: ${HERO_PHONE_MAX_WIDTH}px)`} srcSet={LANDING_POSTER_FILES.phone} /><img src={LANDING_POSTER_FILES.desktop} alt="White car in the Zeus workshop beneath geometric detailing lights" width="1920" height="1080" fetchPriority="high" /></picture>
     <video ref={video} className="landing-loop-video" muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />
   </div>;
 }

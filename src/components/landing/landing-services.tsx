@@ -10,7 +10,7 @@ import { bookingAction, bookingHref, estimateLabels, money, pruneSelection, quot
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
 import { LandingDetails } from "./landing-details";
-import { landingPhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
+import { pagePhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
 
 export type DisplayCatalog = Omit<BookingCatalog, "catalogReleaseId" | "catalogVersion">;
 const CATEGORIES = ["WASH", "DETAILING", "GRAPHENE", "TINT", "PPF", "REPAINT"] as const;
@@ -205,7 +205,7 @@ export function LandingServices({ catalog, phone, messenger, status }: { catalog
 // Shared with the no-catalog fallback so the scene and its copy are present before animation mounts.
 // The no-catalog fallback passes `messenger` so its only action sits in the scene instead of a near-empty block below.
 export function CoatingsBleed({ messenger }: { messenger?: string } = {}) {
-  const photo = landingPhoto("eclipse-graphene")!;
+  const photo = pagePhoto("landing.coatings");
   return <div className="landing-bleed">
     <div className="landing-bleed-media"><Image src={photo.src} alt={photo.alt} width={1600} height={1200} sizes="100vw" /></div>
     <div className="landing-wrap landing-bleed-copy">

@@ -9,6 +9,7 @@ import {
   Boxes,
   ChevronDown,
   ExternalLink,
+  Images,
   PanelLeftClose,
   PanelLeftOpen,
   Wallet,
@@ -42,6 +43,7 @@ import { ExpensesTab } from "./expenses-tab";
 import { AnalyticsTab } from "./analytics-tab";
 import { SettingsTab } from "./settings-tab";
 import { UsersTab } from "./users-tab";
+import { WebsiteTab } from "./website/website-tab";
 import { UserSettingsModal, applyAdminTheme } from "./user-settings-modal";
 import { SignOutDialog } from "./sign-out-dialog";
 import { THEME_STORAGE_KEY, type AdminThemeMode, resolveEffectiveTheme } from "./user-settings/user-settings-model";
@@ -68,6 +70,7 @@ export type AdminTab =
   | "Expenses"
   | "Sales Analytics"
   | "Users"
+  | "Website"
   | "System Settings"
   | "Settings";
 
@@ -93,6 +96,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: "Expenses", group: "Management", icon: Wallet },
   { name: "Sales Analytics", group: "Management", icon: BarChart3 },
   { name: "Users", group: "Administration", icon: UserCog, adminOnly: true },
+  { name: "Website", group: "Administration", icon: Images, adminOnly: true },
   { name: "System Settings", group: "Administration", icon: Settings, adminOnly: true },
 ];
 
@@ -795,6 +799,7 @@ export function AdminPortal({ initialTab }: { initialTab?: AdminTab }) {
             {tab === "Expenses" && <ExpensesTab role={staff.role} />}
             {tab === "Sales Analytics" && <AnalyticsTab role={staff.role} />}
             {tab === "Users" && <UsersTab role={staff.role} currentUserId={staff.staffId} />}
+            {tab === "Website" && <WebsiteTab role={staff.role} />}
             {(tab === "System Settings" || tab === "Settings") && <SettingsTab role={staff.role} onChanged={shopSettings.reload} />}
           </div>
         </main>

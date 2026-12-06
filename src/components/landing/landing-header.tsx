@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { brandConfig } from "@/config/brand";
-import { LANDING_PHOTOS } from "./landing-photos";
+import { pagePhoto } from "./landing-photos";
 // LE 2026-11-21: each menu link carries a shop photo; hovering or focusing it crossfades the backdrop to that photo.
 // LE 2026-11-28: the links open their coming-soon pages (MENU_PAGES) instead of jumping to a section; About, Our work and Partnership have their own pages.
-const MENU_LINKS = [["/preview/about", "About", "full-detailing"], ["/preview/services", "Services", "signature-wash"], ["/preview/ourwork", "Our work", "exterior-detailing"], ["/preview/partners", "Partnership", "kenzo-graphene"]] as const;
+const MENU_LINKS = [["/preview/about", "About", "menu.about"], ["/preview/services", "Services", "menu.services"], ["/preview/ourwork", "Our work", "menu.ourwork"], ["/preview/partners", "Partnership", "menu.partners"]] as const;
 export function LandingHeader({ logo, label, href }: { logo: string; label: string; href: string }) {
   const [open, setOpen] = useState(false);
   // Closing keeps the menu painted for its exit animation; reduced motion closes at once.
@@ -60,7 +60,7 @@ export function LandingHeader({ logo, label, href }: { logo: string; label: stri
       <svg viewBox="0 0 28 28" aria-hidden="true"><line className="landing-menu-line-top" x1="2" y1="11" x2="26" y2="11" /><line className="landing-menu-line-bottom" x1="2" y1="17" x2="26" y2="17" /></svg>
     </button>
     <div id="landing-menu" className="landing-menu" hidden={!open && !closing} data-closing={closing && !open ? "" : undefined} onAnimationEnd={(e) => { if (e.target === e.currentTarget && !open) setClosing(false); }} onClick={(e) => { if ((e.target as Element).closest("a")) closeMenu(); }}>
-      <div className="landing-menu-media" aria-hidden="true">{MENU_LINKS.map(([target, , photo], i) => <Image key={target} src={LANDING_PHOTOS[photo].src} alt="" fill sizes="100vw" data-active={i === shot} style={{ objectPosition: LANDING_PHOTOS[photo].position }} />)}</div>
+      <div className="landing-menu-media" aria-hidden="true">{MENU_LINKS.map(([target, , photo], i) => <Image key={target} src={pagePhoto(photo).src} alt="" fill sizes="100vw" data-active={i === shot} style={{ objectPosition: pagePhoto(photo).position }} />)}</div>
       <nav className="landing-menu-links" aria-label="Site">{MENU_LINKS.map(([target, text], i) => <a key={target} href={target} onMouseEnter={() => setShot(i)} onFocus={() => setShot(i)}>{text}</a>)}</nav>
       <div className="landing-menu-side">
         <ul className="landing-menu-more" aria-label="Booking and contact">

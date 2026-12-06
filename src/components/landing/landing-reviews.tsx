@@ -1,17 +1,17 @@
 import Image from "next/image";
-import { LANDING_PHOTOS } from "./landing-photos";
+import { pagePhoto } from "./landing-photos";
 
 // Example copy for design review. Replace only with customer feedback approved for publication.
 const SAMPLE_REVIEWS = [
-  { photo: "basic-wash", service: "Wash", quote: "Easy to book, and the car looked spotless when I picked it up." },
-  { photo: "exterior-detailing", service: "Detailing", quote: "The cabin felt fresh again, especially the seats and carpets." },
-  { photo: "eclipse-graphene", service: "Graphene coating", quote: "They explained the coating options and how to care for the finish." },
-  { photo: "signature-wash", service: "Signature wash", quote: "I appreciated the care around the wheels and door edges." },
+  { photo: "landing.review-1", service: "Wash", quote: "Easy to book, and the car looked spotless when I picked it up." },
+  { photo: "landing.review-2", service: "Detailing", quote: "The cabin felt fresh again, especially the seats and carpets." },
+  { photo: "landing.review-3", service: "Graphene coating", quote: "They explained the coating options and how to care for the finish." },
+  { photo: "landing.review-4", service: "Signature wash", quote: "I appreciated the care around the wheels and door edges." },
 ] as const;
 
 function SampleReviews() {
   return SAMPLE_REVIEWS.map(({ photo, service, quote }) => {
-    const image = LANDING_PHOTOS[photo];
+    const image = pagePhoto(photo);
     return (
       <figure className="landing-review-frame" key={photo}>
         <Image

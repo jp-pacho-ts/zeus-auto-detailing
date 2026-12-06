@@ -1,3 +1,5 @@
+import { spotSrc } from "@/lib/site-media";
+
 /** Public configuration only. Keep credentials and private settings in server environment variables. */
 export const brandConfig = {
   businessName: "Zeus Auto Detailing",
@@ -35,8 +37,9 @@ export const brandConfig = {
   defaultBays: 2,
   bayCapacity: 2,
   locale: "en-PH",
-  logoUrl: "/images/logo.png",
-  logoLightUrl: "/images/logo-light.png",
+  // Website CMS spots: the admin's upload, or /images/logo.png and /images/logo-light.png.
+  logoUrl: spotSrc("logo.dark"),
+  logoLightUrl: spotSrc("logo.light"),
   // P1-18 optional deposit: the shop's own accounts (LE-supplied). Customers pay outside the system
   // and may send a screenshot; nothing here computes or moves money.
   payment: {

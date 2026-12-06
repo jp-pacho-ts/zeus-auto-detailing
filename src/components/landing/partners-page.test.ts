@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { siteGallery, siteSpot, SITE_SPOTS } from "@/lib/site-media";
 // The page imports its stylesheet; Next bundles it, node:test only needs it to load.
 require.extensions[".css"] = () => {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -101,7 +102,9 @@ test("partners: every id on the page is unique", () => {
 
 test("partners photo files: every referenced WebP exists, under 250 KB, no EXIF/XMP/ICC chunk; the folder holds nothing else", () => {
   const html = page();
-  const used = new Set([...html.matchAll(/(?:url=%2Fmedia%2Fpartners%2F|src="\/media\/partners\/)([a-z0-9-]+)\.webp/g)].map((m) => `${m[1]}.webp`));
+  // Every photo is a website CMS spot; its shipped file (public/media/partners/<name>.webp) is the spot's fallback.
+  const keys = [...html.matchAll(/(?:url=%2Fapi%2Fsite-media%2Fspot%2F|src="\/api\/site-media\/spot\/)(partners\.[a-z0-9-]+)/g)].map((m) => m[1]);
+  const used = new Set(keys.map((key) => siteSpot(key)!.fallback.replace("/media/partners/", "")));
   assert.deepEqual(readdirSync("public/media/partners").sort(), [...used].sort());
   for (const name of used) {
     const file = readFileSync(`public/media/partners/${name}`);
@@ -111,4 +114,35 @@ test("partners photo files: every referenced WebP exists, under 250 KB, no EXIF/
     for (let at = 12; at + 8 <= file.length; at += 8 + file.readUInt32LE(at + 4) + (file.readUInt32LE(at + 4) & 1)) chunks.push(file.toString("latin1", at, at + 4));
     assert.deepEqual(chunks, ["VP8 "], name);
   }
+});
+
+// Each <img>'s own source, once (a next/image srcset repeats it per width).
+const imgSrcs = (html: string) => [...html.matchAll(/<img[^>]*?\ssrc="(?:\/_next\/image\?url=)?([^&"]+)/g)].map((m) => decodeURIComponent(m[1]));
+
+// CEO 2026-12-06: the gallery's shipped photos are listed in the Website admin (each can be replaced, re-cropped or reset), and
+// photos the admin adds show after them. No photo on the page bypasses the CMS.
+test("partners gallery: the shipped photos are spots shown first, added photos follow, nothing is a bare file", () => {
+  const fixed = siteGallery("gallery.partners")!.fixed;
+  assert.equal(fixed.length, 8);
+  fixed.forEach((key, i) => {
+    const spot = siteSpot(key)!;
+    assert.equal(spot.page, "Partners", key);
+    assert.equal(spot.label, `Gallery photo ${i + 1}`, key);
+    assert.equal(spot.aspect, 1, key);
+  });
+  const added = { id: "11111111-1111-4111-8111-111111111111", src: "/api/site-media/item/11111111-1111-4111-8111-111111111111", alt: "Added", caption: null, width: 1600, height: 1600 };
+  const html = renderToStaticMarkup(PartnersPage({ gallery: [added] }));
+  const cells = imgSrcs(html.slice(html.indexOf('class="partners-gallery"')));
+  assert.deepEqual(cells.slice(0, 9), [...fixed.map((key) => `/api/site-media/spot/${key}`), added.src]);
+  assert.doesNotMatch(page(), /media%2Fpartners%2F|"\/media\/partners\//);
+});
+
+test("partners: a photo shown in two places has two spots (the Apply step and the kit section)", () => {
+  const srcs = imgSrcs(page());
+  const count = (key: string) => srcs.filter((src) => src === `/api/site-media/spot/${key}`).length;
+  assert.equal(count("partners.kenzo-trio"), 1);
+  assert.equal(count("partners.kit-trio"), 1);
+  assert.equal(siteSpot("partners.kit-trio")?.fallback, "/media/partners/kenzo-trio.webp");
+  const keys = SITE_SPOTS.filter((s) => s.page === "Partners").map((s) => s.key);
+  for (const key of keys) assert.equal(count(key), 1, key);
 });

@@ -8,12 +8,15 @@ import { LandingFooter } from "./landing-footer";
 import { LandingLifecycle } from "./landing-lifecycle";
 import { categoryAnchor, categoryHref, SERVICES_HOME } from "./landing-pages";
 import { bookingAction } from "./landing-model";
+import { SiteGallery } from "./site-gallery";
+import { siteGallery, spotSrc, type SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
 const COATING_SERVICE = categoryHref("graphene-coating");
 const TINT_SERVICE = `${SERVICES_HOME}#${categoryAnchor("TINT")}`;
-const media = (slug: string) => `/media/partners/${slug}.webp`;
+// Website CMS spots (partners.<name>): the admin's upload, else the spot's shipped file in public/media/partners/.
+const media = (slug: string) => spotSrc(`partners.${slug}`);
 
 // Copy from the owner's brief (2026-12-02). Eclipse has no supplied brief: only what its own label prints.
 // Owner 2026-12-03: these are the products the team applies in its services; Zeus does not sell them.
@@ -21,7 +24,7 @@ const media = (slug: string) => `/media/partners/${slug}.webp`;
 export const PARTNER_COATINGS = [
   {
     slug: "kenzo", name: "Kenzo", brand: "IGL Coatings", photo: "kenzo-base", photoAlt: "Kenzo base bottle, graphene reinforced, by IGL Coatings",
-    reveal: "kenzo-base-angle", revealAlt: "Kenzo base bottle lying beside the IGL Coatings card holder", stats: [[10, "H", "Hardness"], [5, " years", "Protection"]],
+    reveal: "reveal-kenzo", revealAlt: "Kenzo base bottle lying beside the IGL Coatings card holder", stats: [[10, "H", "Hardness"], [5, " years", "Protection"]],
     line: "A multi-award-winning graphene-reinforced ceramic coating.",
     specs: [["Hardness", "10H pencil"], ["Protection", "Up to 5 years"], ["Formula", "Graphene reinforced"], ["Water spots", "Better resistance"], ["Finish", "High gloss, water beads off"]],
     awards: [
@@ -38,7 +41,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "arcane", name: "Arcane", brand: "IGL Coatings", photo: "arcane", photoAlt: "Arcane Graphene bottle by IGL Coatings on its red box",
-    reveal: "arcane-angle", revealAlt: "Arcane bottle resting on its box beside a green edge", stats: [[9, "H", "Hardness"], [4, " years", "Protection"]],
+    reveal: "reveal-arcane", revealAlt: "Arcane bottle resting on its box beside a green edge", stats: [[9, "H", "Hardness"], [4, " years", "Protection"]],
     line: "A single-layer graphene ceramic coating with international awards.",
     specs: [["Hardness", "9H"], ["Protection", "Up to 4 years"], ["Technology", "Graphene Infinite"], ["Application", "Single layer"], ["Resistance", "Water spots and chemicals"], ["Finish", "High gloss, water beads off"], ["Formula", "Low-carbon graphene"]],
     awards: [
@@ -50,7 +53,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "eclipse", name: "Eclipse", brand: "Intergalactic Chemicals", photo: "eclipse", photoAlt: "Eclipse Graphene Coating bottle by Intergalactic Chemicals on its box",
-    reveal: "eclipse-angle", revealAlt: "Eclipse Graphene Coating box, up to 7 years protection", stats: [[7, " years", "Protection, as labelled"]],
+    reveal: "reveal-eclipse", revealAlt: "Eclipse Graphene Coating box, up to 7 years protection", stats: [[7, " years", "Protection, as labelled"]],
     line: "A graphene coating. Its label states up to 7 years of protection.",
     specs: [["Type", "Graphene coating"], ["Protection", "Up to 7 years, as printed on the label"]],
     awards: [], certification: null, background: null,
@@ -78,28 +81,18 @@ export const NEXUS_FILMS = [
 // Research 2026-12-04: IGL technical data sheets Ecocoat Kenzo 154303 v1.18 (2023-09-07) and Ecocoat Arcane 154387 v1.00
 // (2024-09-18), and IGL's Strip blog post (2024-10-28). Eclipse has no published sheet, so the timings name Kenzo and Arcane only.
 const STEPS = [
-  { name: "Wash", photo: "kit-box", alt: "Kenzo kit in its green box: base and top bottles, Strip spray and applicator block", text: "We wash the car and use an iron remover to dissolve iron fallout. A coating bonds chemically to the paint, so how long it lasts depends on how clean the paint is." },
-  { name: "Polish", photo: "kenzo-base-angle", alt: "Kenzo base bottle lying beside the IGL Coatings card holder", text: "We machine-polish the paint to remove bonded grime and any old coating or wax. IGL's data sheets recommend this before Kenzo or Arcane goes on." },
+  { name: "Wash", photo: "step-wash", alt: "Kenzo kit in its green box: base and top bottles, Strip spray and applicator block", text: "We wash the car and use an iron remover to dissolve iron fallout. A coating bonds chemically to the paint, so how long it lasts depends on how clean the paint is." },
+  { name: "Polish", photo: "step-polish", alt: "Kenzo base bottle lying beside the IGL Coatings card holder", text: "We machine-polish the paint to remove bonded grime and any old coating or wax. IGL's data sheets recommend this before Kenzo or Arcane goes on." },
   { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We dry the car and wipe every panel with a prep spray such as IGL's Strip to lift polish residue, wax and oils. The coating goes on right after, before dust can settle." },
   { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "Out of direct sun and on a cool panel, a few drops go on the applicator. We spread them up and down, then side to side, in overlapping sections: about 3 by 3 feet for Kenzo, 1 by 1 foot for Arcane." },
-  { name: "Level", photo: "arcane-angle", alt: "Arcane bottle resting on its box beside a green edge", text: "When the film starts to drag, we buff it level with a clean microfiber cloth: after 5 to 10 minutes for Kenzo's base, 3 to 5 minutes for Arcane and 30 seconds to 2 minutes for Kenzo's top." },
+  { name: "Level", photo: "step-level", alt: "Arcane bottle resting on its box beside a green edge", text: "When the film starts to drag, we buff it level with a clean microfiber cloth: after 5 to 10 minutes for Kenzo's base, 3 to 5 minutes for Arcane and 30 seconds to 2 minutes for Kenzo's top." },
   { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Kenzo's base cures for 2 hours before its top layer goes on. The car then stays dry for about 4 hours after Kenzo, or 2 hours after Arcane. Full cure takes 3 to 5 days." },
-  { name: "Aftercare", photo: "arcane-label", alt: "Arcane box label: hybrid polysiloxane graphene ceramic coating", text: "Until the coating has fully cured, rinse it with plain water only. After that, use a gentle car shampoo: IGL advises cleaners between pH 3 and 9, and no harsh or caustic products." },
+  { name: "Aftercare", photo: "step-aftercare", alt: "Arcane box label: hybrid polysiloxane graphene ceramic coating", text: "Until the coating has fully cured, rinse it with plain water only. After that, use a gentle car shampoo: IGL advises cleaners between pH 3 and 9, and no harsh or caustic products." },
 ] as const;
 
-const GALLERY = [
-  ["strip", "Strip panel-prep spray by IGL Coatings"],
-  ["eclipse-angle", "Eclipse Graphene Coating box, up to 7 years protection"],
-  ["arcane-angle", "Arcane bottle resting on its box beside a green edge"],
-  ["kenzo-top", "Kenzo top bottle with a white cap"],
-  ["strip-angle", "Strip bottle in the kit, bio-surfactant 0.5 % panel-prep spray"],
-  ["kenzo-base-angle", "Kenzo base bottle lying beside the IGL Coatings card holder"],
-  ["arcane-label", "Arcane box label: hybrid polysiloxane graphene ceramic coating"],
-  ["eclipse-box", "Eclipse Graphene Coating box with the bottle"],
-] as const;
 
 // Built from the /preview/landing sections (hero, About frame, concern list, workshop scene, gallery, closing band, footer) so both pages read as one site.
-export function PartnersPage() {
+export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   return <div className="landing" data-landing-preview>
@@ -250,9 +243,9 @@ export function PartnersPage() {
         <div className="landing-section-heading"><div><p className="landing-eyebrow">In the shop</p><h2 id="landing-gallery-title">What we use at the shop<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">The bottles, kits and prep sprays on our shelf, photographed at Zeus.</p></div>
         <div className="landing-gallery-grid">
           <figure><Image src={media("kit-box")} alt="Kenzo kit in its green box: base and top bottles, Strip spray and applicator block" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 60vw" /><figcaption>The Kenzo kit <span>IGL Coatings</span></figcaption></figure>
-          <figure><Image src={media("kenzo-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
+          <figure><Image src={media("kit-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
         </div>
-        <ul className="partners-gallery">{GALLERY.map(([slug, alt]) => <li key={slug}><Image src={media(slug)} alt={alt} width={1600} height={1600} sizes="(max-width: 767px) 50vw, 25vw" /></li>)}</ul>
+        <SiteGallery items={gallery} fixed={siteGallery("gallery.partners")!.fixed} />
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">

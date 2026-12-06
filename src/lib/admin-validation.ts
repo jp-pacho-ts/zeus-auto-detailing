@@ -7,6 +7,7 @@ import { MAX_STOCK, pesosToCentavos } from "./supplies";
 import { expensePesosToCentavos, isReservedCategoryName } from "./expenses";
 import { LocalDateSchema } from "./validation";
 import { MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
+import { MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, siteGallery, siteSpot } from "./site-media";
 
 const Id = z
   .string()
@@ -516,6 +517,31 @@ export const ServicePhotoUploadSchema = z.object({
 }).strict();
 export const ServicePhotoCaptionSchema = z.object({ caption: PhotoCaptionSchema }).strict();
 export const ServiceGalleryOrderSchema = z.object({ photoIds: z.array(Id).max(MAX_GALLERY_PHOTOS) }).strict();
+
+// Website media CMS (src/lib/site-media.ts). Text: as the service photo caption; an empty box is "none".
+const siteText = (max: number, what: string) => z.string().trim()
+  .max(max, `Keep the ${what} to ${max} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), `Use one line of plain text for the ${what}.`)
+  .transform((s) => s || null).nullable();
+const Base64Image = z.string().min(1, "Choose a photo.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Choose a JPEG, PNG or WebP photo.");
+// Where the crop sat on the original, in its pixels, and the zoom, kept so the admin can adjust it later.
+const CropNumber = z.number().finite().min(0).max(100_000).transform((n) => Math.round(n * 100) / 100);
+export const SiteImageUploadSchema = z.object({
+  slot: z.string().refine((s) => siteSpot(s)?.kind === "IMAGE" || siteGallery(s) !== undefined, "Choose a spot that takes a photo."),
+  image: Base64Image,
+  original: Base64Image.nullable().default(null),
+  copyOriginalFrom: Id.nullable().default(null),
+  crop: z.object({ x: CropNumber, y: CropNumber, w: CropNumber, h: CropNumber, zoom: z.number().finite().min(1).max(20).transform((n) => Math.round(n * 100) / 100) }).strict().nullable().default(null),
+  alt: siteText(MAX_ALT, "description").default(null),
+  caption: siteText(MAX_CAPTION, "caption").default(null),
+}).strict().refine((v) => !(v.original && v.copyOriginalFrom), { path: ["original"], message: "Send the original photo once." });
+export const SiteMediaMetaSchema = z.object({ alt: siteText(MAX_ALT, "description"), caption: siteText(MAX_CAPTION, "caption") }).strict();
+export const SiteVideoStartSchema = z.object({
+  slot: z.string().refine((s) => siteSpot(s)?.kind === "VIDEO", "Choose a spot that takes a video."),
+  byteSize: z.number().int().min(1, "Choose a video.").max(MAX_VIDEO_BYTES, "Use a video of 50 MB or less."),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/, "Choose the video again."),
+}).strict();
+export const SiteGalleryOrderSchema = z.object({ ids: z.array(Id).max(MAX_GALLERY_ITEMS) }).strict();
 
 export const ServiceUpdateSchema = z
   .object({
