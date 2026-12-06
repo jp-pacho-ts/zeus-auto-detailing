@@ -112,6 +112,23 @@ const PARTNER_SPOTS: [name: string, label: string, aspect: number][] = [
   ["kenzo-top", "Cure step photo", TALL],
   ["kit-box", "Kit section: first photo", 1600 / 1066],
   ["arcane-box", "Arcane box photo", 1600 / 1066],
+  ["nexus-logo", "Nexus logo", 190 / 77],
+  ["nexus-85r", "Window film: NEX 85R", 875 / 575],
+  ["nexus-ice-blue", "Window film: Ice Blue", 875 / 575],
+  ["nexus-65", "Window film: NEX 65", 875 / 575],
+  ["nexus-choco-black", "Window film: Choco Black", 875 / 575],
+  ["nexus-cold-black", "Window film: Cold Black", 875 / 575],
+  ["nexus-eclipse", "Window film: Eclipse", 875 / 575],
+];
+// Owner 2026-12-06: the coating openers and the added process steps reuse shipped photos under their own spots.
+const PARTNER_SHARED: [name: string, label: string, file: string, aspect: number][] = [
+  ["reveal-kenzo", "Kenzo opening photo", "kenzo-base-angle", TALL],
+  ["reveal-arcane", "Arcane opening photo", "arcane-angle", TALL],
+  ["reveal-eclipse", "Eclipse opening photo", "eclipse-angle", TALL],
+  ["step-wash", "Wash step photo", "kit-box", 1600 / 1066],
+  ["step-polish", "Polish step photo", "kenzo-base-angle", TALL],
+  ["step-level", "Level step photo", "arcane-angle", TALL],
+  ["step-aftercare", "Aftercare step photo", "arcane-label", TALL],
 ];
 
 // CEO 2026-12-06: a photo is cropped to the shape of the box it fills on the website. Measured in the browser on the preview
@@ -134,6 +151,9 @@ export const PAGE_SHAPES: Readonly<Record<string, readonly [desktop: number, pho
   "partners.kenzo-base": PRODUCT, "partners.arcane": PRODUCT, "partners.eclipse": PRODUCT,
   "partners.strip": STEP, "partners.kenzo-trio": STEP, "partners.kenzo-top": STEP, "partners.kit-box": FOUR_THREE, "partners.kit-trio": FOUR_THREE,
   "partners.arcane-box": BAND,
+  "partners.nexus-logo": [190 / 77], "partners.step-wash": STEP, "partners.step-polish": STEP, "partners.step-level": STEP, "partners.step-aftercare": STEP,
+  "partners.reveal-kenzo": [1067 / 1600, 0.75], "partners.reveal-arcane": [1067 / 1600, 0.75], "partners.reveal-eclipse": [1067 / 1600, 0.75],
+  ...Object.fromEntries(["85r", "ice-blue", "65", "choco-black", "cold-black", "eclipse"].map((s) => [`partners.nexus-${s}`, [875 / 575] as const])),
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`partners.gallery-${i + 1}`, [1] as const])),
 };
 // The shop photos' CSS focal points (landing-photos.ts shows them at these); centred when not listed.
@@ -164,6 +184,7 @@ export const SITE_SPOTS: readonly SiteSpot[] = ([
   }),
   ...PARTNER_SPOTS.map(([name, label, aspect]) => image(`partners.${name}`, "Partners", label, `/media/partners/${name}.webp`, aspect, "")),
   image("partners.kit-trio", "Partners", "Kit section: second photo", "/media/partners/kenzo-trio.webp", WIDE, ""),
+  ...PARTNER_SHARED.map(([name, label, file, aspect]) => image(`partners.${name}`, "Partners", label, `/media/partners/${file}.webp`, aspect, "")),
   ...PARTNER_GALLERY.map(([file, alt], i) => image(`partners.gallery-${i + 1}`, "Partners", `Gallery photo ${i + 1}`, `/media/partners/${file}.webp`, 1, alt)),
 ] satisfies SiteSpot[]).map(shaped);
 

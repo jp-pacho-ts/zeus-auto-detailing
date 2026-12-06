@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { mountTextChoreography } from "./landing-text-choreography";
 import { mountCareScene } from "./landing-work-scene";
+import { mountCoatingReveals, mountTintScene } from "./partners-scenes";
 import { HOME_INTRO_PENDING_STYLE_ID } from "@/components/home/home-intro-prepaint";
 import "lenis/dist/lenis.css";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -139,6 +140,11 @@ export function LandingLifecycle() {
       const stage = root.querySelector<HTMLElement>(".landing-stage");
       return stage ? mountCareScene(stage) : undefined;
     });
+    media.add("(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)", () => {
+      const tint = root.querySelector<HTMLElement>("#tint.partners-tint");
+      return tint ? mountTintScene(tint) : undefined;
+    });
+    media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => mountCoatingReveals(root));
     media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => mountTextChoreography(root, true));
     media.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => mountTextChoreography(root, false));
     let live = true, scheduled = 0;

@@ -51,8 +51,11 @@ test("partners: brand intros, coating background and the application steps from 
   assert.doesNotMatch(section("eclipse"), /partners-product-background/);
   const steps = section("process");
   assert.match(steps, /class="landing-section landing-wrap landing-stage partners-steps"/);
-  assert.deepEqual([...steps.matchAll(/<h3 class="landing-step-name">([^<]+)<\/h3>/g)].map((m) => m[1]), ["Prep", "Apply", "Cure"]);
-  assert.match(steps, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>03/);
+  assert.deepEqual([...steps.matchAll(/<h3 class="landing-step-name">([^<]+)<\/h3>/g)].map((m) => m[1]), ["Wash", "Polish", "Prep", "Apply", "Level", "Cure", "Aftercare"]);
+  assert.match(steps, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>07/);
+  assert.match(steps, /style="--steps:7"/);
+  // Timings from IGL's Kenzo (154303) and Arcane (154387) data sheets.
+  for (const fact of [/3 by 3 feet for Kenzo, 1 by 1 foot for Arcane/, /5 to 10 minutes for Kenzo&#x27;s base, 3 to 5 minutes for Arcane/, /about 4 hours after Kenzo, or 2 hours after Arcane/, /Full cure takes 3 to 5 days/, /pH 3 and 9/]) assert.match(steps, fact);
 });
 
 test("partners: built from the landing's sections, header menu and footer reach both pages", () => {
@@ -64,6 +67,37 @@ test("partners: built from the landing's sections, header menu and footer reach 
   assert.match(landing, /<ul class="landing-footer-links">.*href="\/preview\/partners">Partners<.*href="#visit"/);
   // Gold only for booking: hero, closing band and the phone bar.
   assert.equal(html.match(/landing-pill landing-gold/g)?.length, 3);
+});
+
+test("partners: Nexus window film, six shades, published specs only", () => {
+  const html = page();
+  const tint = html.slice(html.indexOf('<section id="tint"'), html.indexOf('<section id="process"'));
+  assert.deepEqual([...tint.matchAll(/data-shade="([a-z0-9-]+)"/g)].map((m) => m[1]), ["nexus-85r", "ice-blue", "nexus-65", "choco-black", "cold-black", "nexus-eclipse"]);
+  assert.match(tint, /<b data-tint-shot="true">01<\/b><span>\/<\/span>06/);
+  assert.equal(tint.match(/class="partners-tint-specs"/g)?.length, 2);
+  assert.match(tint, /<td>1095<\/td><td>10%<\/td><td>92%<\/td><td>99%<\/td><td>72%<\/td>/);
+  assert.match(tint, /<td>2590<\/td><td>25%<\/td><td>93%<\/td><td>99%<\/td><td>63%<\/td>/);
+  assert.match(tint, /href="\/preview\/services#category-tint">Applied in our window tint service/);
+  const brands = html.slice(html.indexOf('<section id="brands"'), html.indexOf('<section id="coatings"'));
+  assert.match(brands, /<span>Korea<\/span>Nexus Tint Philippines<\/h3><p>A Korean window-film brand made by NEXFIL/);
+  assert.match(html, /The coatings and window films we use at Zeus/);
+  assert.match(html, /We do not sell the products\./);
+});
+
+test("partners: coating reveals render final numbers without script", () => {
+  const html = page();
+  assert.equal(html.match(/class="partners-reveal"/g)?.length, 3);
+  assert.match(html, /<span data-count="10">10<\/span>H/);
+  assert.match(html, /<span data-count="4">4<\/span> years/);
+  assert.match(html, /<span data-count="7">7<\/span> years/);
+  assert.doesNotMatch(html, /data-count="\d+">0</);
+  // One h2 per coating, in its reveal panel.
+  for (const c of PARTNER_COATINGS) assert.equal(html.match(new RegExp(`id="partners-${c.slug}-title"`, "g"))?.length, 1);
+});
+
+test("partners: every id on the page is unique", () => {
+  const ids = [...page().matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });
 
 test("partners photo files: every referenced WebP exists, under 250 KB, no EXIF/XMP/ICC chunk; the folder holds nothing else", () => {

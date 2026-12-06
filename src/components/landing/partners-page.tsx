@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUpRight, Award, BadgeCheck } from "lucide-react";
 import { brandConfig } from "@/config/brand";
@@ -5,7 +6,7 @@ import { LandingHeader } from "./landing-header";
 import { LandingHeroAction } from "./landing-hero-action";
 import { LandingFooter } from "./landing-footer";
 import { LandingLifecycle } from "./landing-lifecycle";
-import { categoryHref } from "./landing-pages";
+import { categoryAnchor, categoryHref, SERVICES_HOME } from "./landing-pages";
 import { bookingAction } from "./landing-model";
 import { SiteGallery } from "./site-gallery";
 import { siteGallery, spotSrc, type SiteGalleryItem } from "@/lib/site-media";
@@ -13,7 +14,8 @@ import "./landing.css";
 
 const LANDING = "/preview/landing";
 const COATING_SERVICE = categoryHref("graphene-coating");
-// Website CMS spots (partners.<name>): the admin's upload, else public/media/partners/<name>.webp.
+const TINT_SERVICE = `${SERVICES_HOME}#${categoryAnchor("TINT")}`;
+// Website CMS spots (partners.<name>): the admin's upload, else the spot's shipped file in public/media/partners/.
 const media = (slug: string) => spotSrc(`partners.${slug}`);
 
 // Copy from the owner's brief (2026-12-02). Eclipse has no supplied brief: only what its own label prints.
@@ -22,6 +24,7 @@ const media = (slug: string) => spotSrc(`partners.${slug}`);
 export const PARTNER_COATINGS = [
   {
     slug: "kenzo", name: "Kenzo", brand: "IGL Coatings", photo: "kenzo-base", photoAlt: "Kenzo base bottle, graphene reinforced, by IGL Coatings",
+    reveal: "reveal-kenzo", revealAlt: "Kenzo base bottle lying beside the IGL Coatings card holder", stats: [[10, "H", "Hardness"], [5, " years", "Protection"]],
     line: "A multi-award-winning graphene-reinforced ceramic coating.",
     specs: [["Hardness", "10H pencil"], ["Protection", "Up to 5 years"], ["Formula", "Graphene reinforced"], ["Water spots", "Better resistance"], ["Finish", "High gloss, water beads off"]],
     awards: [
@@ -38,6 +41,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "arcane", name: "Arcane", brand: "IGL Coatings", photo: "arcane", photoAlt: "Arcane Graphene bottle by IGL Coatings on its red box",
+    reveal: "reveal-arcane", revealAlt: "Arcane bottle resting on its box beside a green edge", stats: [[9, "H", "Hardness"], [4, " years", "Protection"]],
     line: "A single-layer graphene ceramic coating with international awards.",
     specs: [["Hardness", "9H"], ["Protection", "Up to 4 years"], ["Technology", "Graphene Infinite"], ["Application", "Single layer"], ["Resistance", "Water spots and chemicals"], ["Finish", "High gloss, water beads off"], ["Formula", "Low-carbon graphene"]],
     awards: [
@@ -49,6 +53,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "eclipse", name: "Eclipse", brand: "Intergalactic Chemicals", photo: "eclipse", photoAlt: "Eclipse Graphene Coating bottle by Intergalactic Chemicals on its box",
+    reveal: "reveal-eclipse", revealAlt: "Eclipse Graphene Coating box, up to 7 years protection", stats: [[7, " years", "Protection, as labelled"]],
     line: "A graphene coating. Its label states up to 7 years of protection.",
     specs: [["Type", "Graphene coating"], ["Protection", "Up to 7 years, as printed on the label"]],
     awards: [], certification: null, background: null,
@@ -59,13 +64,30 @@ export const PARTNER_COATINGS = [
 const BRANDS = [
   { origin: "Malaysia", name: "IGL Coatings", text: "A Malaysian maker of low-VOC ceramic coatings, used in more than 50 countries. Kenzo and Arcane are two of its graphene coatings." },
   { origin: "Philippines", name: "Intergalactic Chemicals", text: "A Philippine car-care brand of detailing chemicals and coatings. Eclipse is its graphene coating." },
+  { origin: "Korea", name: "Nexus Tint Philippines", text: "A Korean window-film brand made by NEXFIL and sold here by Nexus Tint Philippines. Its films carry a 10-year warranty, as nexustint.ph states." },
 ] as const;
 
-// Kenzo's data sheet: base, buff, about 2 hours' cure, then top. Arcane is one layer.
+// Owner 2026-12-06: the six Nexus shades Zeus installs, with the owner's photos, light to dark. Specs only where
+// nexustint.ph publishes them (/eclipse, /ice-blue, read 2026-12-06): [code, VLT, IR rejected, UV rejected, TSER].
+export const NEXUS_FILMS = [
+  { slug: "nexus-85r", name: "NEX 85R", photo: "nexus-85r", alt: "Car side window with NEX 85R film, a light green tint", specs: [] },
+  { slug: "ice-blue", name: "Ice Blue", photo: "nexus-ice-blue", alt: "Car side window with Ice Blue film, a deep blue tint", specs: [["1090", "10%", "95%", "99%", "65%"], ["2590", "25%", "93%", "99%", "63%"]] },
+  { slug: "nexus-65", name: "NEX 65", photo: "nexus-65", alt: "Car side window with NEX 65 film, a smoky grey tint", specs: [] },
+  { slug: "choco-black", name: "Choco Black", photo: "nexus-choco-black", alt: "Car side window with Choco Black film, a dark tint", specs: [] },
+  { slug: "cold-black", name: "Cold Black", photo: "nexus-cold-black", alt: "Car side window with Cold Black film, a dark cool-toned tint", specs: [] },
+  { slug: "nexus-eclipse", name: "Eclipse", photo: "nexus-eclipse", alt: "Car side window with Nexus Eclipse film, a black tint with a deep-blue hue", specs: [["1095", "10%", "92%", "99%", "72%"], ["3095", "30%", "92%", "99%", "70%"]] },
+] as const;
+
+// Research 2026-12-04: IGL technical data sheets Ecocoat Kenzo 154303 v1.18 (2023-09-07) and Ecocoat Arcane 154387 v1.00
+// (2024-09-18), and IGL's Strip blog post (2024-10-28). Eclipse has no published sheet, so the timings name Kenzo and Arcane only.
 const STEPS = [
-  { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We wash the paint, then wipe every panel with a prep spray such as IGL's Strip to lift dust, polish residue, wax and oils." },
-  { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "We apply the coating panel by panel and buff it level. Kenzo goes on in two layers, a base and a top; Arcane is a single layer." },
-  { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Each layer cures before the next step. Kenzo's base cures for about 2 hours before its top layer goes on." },
+  { name: "Wash", photo: "step-wash", alt: "Kenzo kit in its green box: base and top bottles, Strip spray and applicator block", text: "We wash the car and use an iron remover to dissolve iron fallout. A coating bonds chemically to the paint, so how long it lasts depends on how clean the paint is." },
+  { name: "Polish", photo: "step-polish", alt: "Kenzo base bottle lying beside the IGL Coatings card holder", text: "We machine-polish the paint to remove bonded grime and any old coating or wax. IGL's data sheets recommend this before Kenzo or Arcane goes on." },
+  { name: "Prep", photo: "strip", alt: "Strip panel-prep spray by IGL Coatings", text: "We dry the car and wipe every panel with a prep spray such as IGL's Strip to lift polish residue, wax and oils. The coating goes on right after, before dust can settle." },
+  { name: "Apply", photo: "kenzo-trio", alt: "Kenzo base, Strip panel-prep spray and Kenzo top side by side", text: "Out of direct sun and on a cool panel, a few drops go on the applicator. We spread them up and down, then side to side, in overlapping sections: about 3 by 3 feet for Kenzo, 1 by 1 foot for Arcane." },
+  { name: "Level", photo: "step-level", alt: "Arcane bottle resting on its box beside a green edge", text: "When the film starts to drag, we buff it level with a clean microfiber cloth: after 5 to 10 minutes for Kenzo's base, 3 to 5 minutes for Arcane and 30 seconds to 2 minutes for Kenzo's top." },
+  { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Kenzo's base cures for 2 hours before its top layer goes on. The car then stays dry for about 4 hours after Kenzo, or 2 hours after Arcane. Full cure takes 3 to 5 days." },
+  { name: "Aftercare", photo: "step-aftercare", alt: "Arcane box label: hybrid polysiloxane graphene ceramic coating", text: "Until the coating has fully cured, rinse it with plain water only. After that, use a gentle car shampoo: IGL advises cleaners between pH 3 and 9, and no harsh or caustic products." },
 ] as const;
 
 
@@ -86,7 +108,7 @@ export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[]
         <div className="landing-wrap landing-hero-copy">
           <h1 id="landing-hero-title">
             <span className="landing-hero-line"><span>Our partners<span className="landing-gold-dot">.</span></span></span>{" "}
-            <span className="landing-hero-line landing-hero-sub"><span>The graphene coatings we apply at Zeus</span></span>
+            <span className="landing-hero-line landing-hero-sub"><span>The coatings and window films we use at Zeus</span></span>
           </h1>
           <a className="landing-scroll-cue" href="#about" aria-label="Meet the brands we work with"><span>Meet the brands</span><ArrowDown aria-hidden="true" /></a>
           <div className="landing-hero-bar">
@@ -100,18 +122,19 @@ export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[]
           <div className="landing-about-photo"><Image src={media("kenzo-card")} alt="IGL Coatings card: Kenzo, graphene reinforced, in a green and black card holder" width={1600} height={1067} sizes="100vw" /></div>
           <div className="landing-wrap landing-about-heading">
             <p className="landing-eyebrow">Partnership</p>
-            <h2 id="landing-about-title">Products we trust on your paint<span className="landing-gold-dot">.</span></h2>
+            <h2 id="landing-about-title">Products we trust on your car<span className="landing-gold-dot">.</span></h2>
           </div>
         </div>
         <div className="landing-wrap landing-about-copy">
-          <p className="landing-about-lead">The coatings our team applies in our graphene coating service.</p>
-          <p>We work with IGL Coatings and Intergalactic Chemicals. These are the products we use in the shop. We do not sell the products.</p>
+          <p className="landing-about-lead">The coatings and window films our team applies in our services.</p>
+          <p>We work with IGL Coatings, Intergalactic Chemicals and Nexus Tint Philippines. These are the products we use in the shop. We do not sell the products.</p>
           <p>Kenzo and Arcane have won international awards for innovation. Each coating below lists its specifications and awards.</p>
           <a className="landing-text-link" href={COATING_SERVICE}>Explore graphene coating<ArrowUpRight aria-hidden="true" /></a>
           <dl className="landing-about-facts">
-            <div><dt>Brands</dt><dd>IGL Coatings · Intergalactic Chemicals</dd></div>
+            <div><dt>Brands</dt><dd>IGL Coatings · Intergalactic Chemicals · Nexus</dd></div>
             <div><dt>Coatings</dt><dd>Kenzo · Arcane · Eclipse</dd></div>
-            <div><dt>Used in</dt><dd>Graphene coating service</dd></div>
+            <div><dt>Films</dt><dd>6 Nexus shades</dd></div>
+            <div><dt>Used in</dt><dd>Graphene coating and window tint</dd></div>
           </dl>
         </div>
       </section>
@@ -141,11 +164,19 @@ export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[]
         ))}</div>
       </section>
 
-      {PARTNER_COATINGS.map((c, i) => <section key={c.slug} id={c.slug} className={`landing-section landing-wrap partners-product${i % 2 ? " landing-ground-muted" : ""}`} aria-labelledby={`partners-${c.slug}-title`}>
+      {/* Owner 2026-12-06: each coating opens full-screen (partners-scenes.ts); the numbers render final for no-JS and reduced motion. */}
+      {PARTNER_COATINGS.map((c, i) => <section key={c.slug} id={c.slug} className="partners-coating" aria-labelledby={`partners-${c.slug}-title`}>
+        <div className="partners-reveal">
+          <div className="partners-reveal-photo"><Image src={media(c.reveal)} alt={c.revealAlt} width={1067} height={1600} sizes="(max-width: 767px) 100vw, 50vw" /></div>
+          <div className="landing-wrap partners-reveal-copy">
+            <p className="landing-eyebrow">{c.brand}</p>
+            <h2 id={`partners-${c.slug}-title`}>{c.name}<span className="landing-gold-dot">.</span></h2>
+            <dl className="partners-reveal-stats">{c.stats.map(([value, unit, label]) => <div key={label}><dt>{label}</dt><dd><span data-count={value}>{value}</span>{unit}</dd></div>)}</dl>
+          </div>
+        </div>
+        <div className={`landing-section landing-wrap partners-product${i % 2 ? " landing-ground-muted" : ""}`}>
         <div className="partners-product-photo"><Image src={media(c.photo)} alt={c.photoAlt} width={1067} height={1600} sizes="(max-width: 900px) 100vw, 40vw" /></div>
         <div className="partners-product-copy">
-          <p className="landing-eyebrow">{c.brand}</p>
-          <h2 id={`partners-${c.slug}-title`}>{c.name}<span className="landing-gold-dot">.</span></h2>
           <p className="partners-product-lead">{c.line}</p>
           {c.background && <p className="partners-product-background">{c.background}</p>}
           <dl className="partners-specs">{c.specs.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -153,13 +184,46 @@ export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[]
           {c.certification && <p className="partners-cert"><BadgeCheck aria-hidden="true" /><span><strong>Certification.</strong> {c.certification}</span></p>}
           <a className="landing-text-link" href={COATING_SERVICE}>Applied in our graphene coating service<ArrowUpRight aria-hidden="true" /></a>
         </div>
+        </div>
       </section>)}
 
-      <section id="process" className="landing-section landing-wrap landing-stage partners-steps" aria-labelledby="partners-process-title">
+      {/* Owner 2026-12-06: the same window in six shades; desktop crossfades them in place (partners-scenes.ts). */}
+      <section id="tint" className="landing-section partners-tint" style={{ "--shades": NEXUS_FILMS.length } as CSSProperties} aria-labelledby="partners-tint-title">
+        <div className="partners-tint-stage">
+          <div className="landing-wrap landing-section-heading partners-tint-heading">
+            <div>
+              <Image className="partners-tint-logo" src={media("nexus-logo")} alt="Nexus Tint Philippines" width={190} height={77} />
+              <h2 id="partners-tint-title">The window film we install<span className="landing-gold-dot">.</span></h2>
+            </div>
+            <div>
+              <p className="landing-muted">Six Nexus shades, light to dark. Made by NEXFIL, with a 10-year warranty, as nexustint.ph states.</p>
+              <a className="landing-text-link" href={TINT_SERVICE}>Applied in our window tint service<ArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </div>
+          <div className="landing-wrap partners-tint-frame">{NEXUS_FILMS.map((f) => (
+            <figure key={f.slug} id={f.slug} className="partners-tint-shot" data-shade={f.slug}>
+              <Image src={media(f.photo)} alt={f.alt} width={875} height={575} sizes="(min-width: 1024px) 1100px, (max-width: 767px) 100vw, 50vw" />
+              <figcaption>
+                <span className="partners-tint-name">{f.name}</span>
+                {f.specs.length > 0 && <table className="partners-tint-specs">
+                  <thead><tr><th scope="col">Film</th><th scope="col">Light in</th><th scope="col">IR cut</th><th scope="col">UV cut</th><th scope="col">Heat cut</th></tr></thead>
+                  <tbody>{f.specs.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
+                </table>}
+              </figcaption>
+            </figure>
+          ))}</div>
+          <div className="landing-wrap partners-tint-progress" aria-hidden="true">
+            <ol className="partners-tint-names">{NEXUS_FILMS.map((f) => <li key={f.slug}>{f.name}</li>)}</ol>
+            <span className="landing-stage-counter"><b data-tint-shot>01</b><span>/</span>{String(NEXUS_FILMS.length).padStart(2, "0")}</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="process" className="landing-section landing-wrap landing-stage partners-steps" style={{ "--steps": STEPS.length } as CSSProperties} aria-labelledby="partners-process-title">
         <div className="landing-stage-viewport">
           <div className="landing-section-heading">
             <div><p className="landing-eyebrow">Our process</p><h2 id="partners-process-title">How we apply a coating</h2></div>
-            <p className="landing-muted">The same care for every coating we use.</p>
+            <p className="landing-muted">{STEPS.length} steps, following the maker&apos;s data sheet.</p>
           </div>
           <div className="landing-stage-track"><ol className="landing-stage-names">{STEPS.map((step) => <li key={step.name} className="landing-step" data-step={step.name}>
             <div className="landing-step-photo"><Image src={media(step.photo)} alt={step.alt} width={1600} height={1200} sizes="(min-width: 1024px) 100vw, (max-width: 767px) 100vw, 63vw" /></div>

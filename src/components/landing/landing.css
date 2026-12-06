@@ -299,6 +299,17 @@ html:has([data-landing-preview]),body:has([data-landing-preview]){background:#09
 .is-motion-scene .landing-step h3{grid-column:1/-1;font-size:clamp(64px,10.5vw,168px);line-height:.92;letter-spacing:-.01em;margin:0 0 clamp(14px,2svh,24px);padding-bottom:.06em}
 .is-motion-scene .landing-step-links{color:var(--fg);margin:0}
 .is-motion-scene .landing-step-prices{border-bottom-color:rgb(255 255 255 / .26)}
+/* Our work: each slide lists the four steps of its work under the title, full width above the link. */
+.ourwork-step-work{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:16px 0 18px;padding:16px 0 0;border-top:1px solid rgb(255 255 255 / .18);counter-reset:ourwork-step}
+.ourwork-step-work li{counter-increment:ourwork-step;font-size:13px;line-height:1.5;color:var(--mfg)}
+.ourwork-step-work strong{display:block;margin-bottom:4px;color:var(--fg);font-size:14px;font-weight:600}
+.ourwork-step-work strong::before{content:counter(ourwork-step,decimal-leading-zero) "  ";color:var(--gold);font-variant-numeric:tabular-nums}
+.ourwork-stage .landing-step-links{display:block;max-width:none;font-size:15px}
+.ourwork-stage .landing-step-links>p{margin:0}
+.is-motion-scene.ourwork-stage .landing-step-links{grid-column:1/-1}
+.is-motion-scene.ourwork-stage .landing-step h3{font-size:clamp(56px,8vw,128px)}
+@media (min-width:1024px){.ourwork-step-work{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px clamp(20px,2.5vw,40px)}}
+@media (max-width:639px){.ourwork-step-work{grid-template-columns:1fr;gap:10px}.ourwork-step-work li{font-size:12.5px}}
 .is-motion-scene .landing-stage-progress{grid-area:3/1;position:relative;z-index:4;display:flex;align-items:center;gap:20px;min-height:48px;padding:0 var(--edge) clamp(16px,3svh,28px)}
 .landing-stage-progress-line{flex:1;height:1px;background:rgb(255 255 255 / .18)}
 .landing-stage-progress i{display:block;width:100%;height:100%;background:var(--gold);transform-origin:left}
@@ -1090,4 +1101,48 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
 .partners-brands{border-bottom:1px solid var(--line)}
 .landing .partners-product-background{max-width:52ch;margin:20px 0 0;color:var(--mfg);font-size:16px}
 .partners-steps .landing-stage-names{list-style:none;margin:0;padding:0}
+.partners-steps.is-motion-scene{height:calc(var(--steps) * 70svh + 100svh)}
+/* Coating reveal: a full-height opener, giant name left, the bottle filling the right half; partners-scenes.ts animates it. */
+.partners-reveal{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:end;min-height:100svh;overflow:clip;background:#000;border-top:1px solid var(--line)}
+.partners-reveal-photo{position:absolute;inset:0 0 0 auto;width:min(52%,calc(100svh * 1067 / 1600))}
+.partners-reveal-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.partners-reveal-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000,transparent 38%),linear-gradient(to top,rgb(0 0 0 / .7),transparent 40%);pointer-events:none}
+.partners-reveal-copy{position:relative;z-index:1;padding-block:clamp(56px,12svh,140px)}
+.partners-reveal h2{margin:0;font-size:clamp(48px,14vw,232px);line-height:.86;letter-spacing:-.01em;padding-bottom:.04em}
+.partners-reveal-stats{display:flex;flex-wrap:wrap;gap:16px clamp(32px,6vw,96px);margin:clamp(24px,4svh,44px) 0 0}
+.partners-reveal-stats dt{color:var(--mfg);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.partners-reveal-stats dd{margin:4px 0 0;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:clamp(40px,5vw,84px);line-height:1;font-variant-numeric:tabular-nums}
+@media (max-width:767px){.partners-reveal{min-height:auto;align-items:stretch}.partners-reveal-photo{position:relative;inset:auto;width:100%;height:62svh}.partners-reveal-photo::after{background:linear-gradient(to top,#000,transparent 45%)}.partners-reveal-copy{margin-top:-96px;padding-block:0 48px}}
+/* Nexus window film: a card grid by default; partners-scenes.ts turns it into the pinned crossfade on desktop. */
+.partners-tint{border-top:1px solid var(--line)}
+.partners-tint-logo{display:block;width:150px;height:auto;margin-bottom:20px}
+.partners-tint-heading>div:last-child{max-width:30rem}
+.partners-tint-heading .landing-muted{margin:0 0 14px;font-size:15px}
+.partners-tint-frame{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+.partners-tint-shot{margin:0}
+.partners-tint-shot img{display:block;width:100%;height:auto;aspect-ratio:875/575;object-fit:cover}
+.partners-tint-shot figcaption{padding-top:14px}
+.partners-tint-name{display:block;font-family:LandingDisplay,LandingGeist,"Helvetica Neue",Arial,sans-serif;font-size:20px;line-height:1.1;text-transform:uppercase}
+.partners-tint-specs{width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.partners-tint-specs th{padding:0 8px 6px 0;color:var(--gold-hover);font-size:11px;font-weight:500;letter-spacing:.08em;text-align:left;text-transform:uppercase}
+.partners-tint-specs td{padding:6px 8px 6px 0;border-top:1px solid var(--line)}
+.partners-tint-progress{display:none}
+@media (max-width:900px){.partners-tint-heading{flex-direction:column;align-items:flex-start}.partners-tint-frame{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.partners-tint-frame{grid-template-columns:minmax(0,1fr)}}
+.partners-tint.is-motion-scene{height:calc(var(--shades) * 60svh + 100svh);padding:0}
+.is-motion-scene .partners-tint-stage{position:sticky;top:0;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:clip}
+.is-motion-scene .partners-tint-heading{margin:0;padding-top:clamp(24px,5svh,52px);padding-bottom:clamp(14px,2.4svh,24px)}
+.is-motion-scene .partners-tint-heading h2{font-size:clamp(24px,2.5vw,40px)}
+.is-motion-scene .partners-tint-logo{width:110px;margin-bottom:10px}
+.is-motion-scene .partners-tint-frame{grid-template-columns:minmax(0,1fr);place-items:center;min-height:0}
+.is-motion-scene .partners-tint-shot{grid-area:1/1;position:relative;width:min(1100px,100%,calc((100svh - 250px) * 875 / 575));overflow:clip;background:#000}
+.is-motion-scene .partners-tint-shot::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgb(9 9 11 / .82));pointer-events:none}
+.is-motion-scene .partners-tint-shot figcaption{position:absolute;z-index:1;left:clamp(20px,3vw,40px);right:clamp(20px,3vw,40px);bottom:clamp(18px,3vw,36px);display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0}
+.is-motion-scene .partners-tint-name{font-size:clamp(44px,6.4vw,104px);line-height:.92;padding-bottom:.04em}
+.is-motion-scene .partners-tint-specs{width:auto;margin:0;font-size:12px}
+.is-motion-scene .partners-tint-specs td{padding:4px 10px 4px 0;border-color:rgb(255 255 255 / .18)}
+.is-motion-scene .partners-tint-progress{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:clamp(14px,3svh,28px)}
+.partners-tint-names{display:flex;flex-wrap:wrap;gap:6px clamp(14px,2vw,32px);margin:0;padding:0;list-style:none;color:var(--mfg);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.partners-tint-names li{transition:color .3s}
+.partners-tint-names li[data-active]{color:var(--fg);box-shadow:inset 0 -1px var(--gold-hover)}
 .landing .partners-steps .landing-step-links{display:block;max-width:46ch;margin:0;font-size:15px;line-height:1.6}

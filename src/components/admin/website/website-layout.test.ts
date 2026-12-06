@@ -32,7 +32,7 @@ test("W3 sections follow the page from top to bottom", () => {
   assert.deepEqual(titles("Landing"), ["Hero", "About", "Concerns", "Care", "Workshop", "Reviews", "Services and prices", "Coatings", "Gallery", "Book your visit"]);
   assert.deepEqual(titles("About"), ["Hero", "About", "Services", "Gallery", "Book your visit"]);
   assert.deepEqual(titles("Our work"), ["Hero", "How we work", "Promise", "Gallery", "Book your visit"]);
-  assert.deepEqual(titles("Partnership"), ["Hero", "About", "Coatings", "Products", "Process", "Kit and gallery", "Book your visit"]);
+  assert.deepEqual(titles("Partnership"), ["Hero", "About", "Coatings", "Products", "Window film", "Process", "Kit and gallery", "Book your visit"]);
   const gallery = WEBSITE_TABS.find((t) => t.label === "Partnership")!.sections.find((s) => s.title === "Kit and gallery")!.keys;
   assert.equal(gallery.at(-1), "gallery.partners", "photos you add show after the eight fixed ones");
 });
