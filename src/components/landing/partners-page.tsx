@@ -213,7 +213,7 @@ export function PartnersPage() {
               <figcaption>
                 <span className="partners-tint-name">{f.name}</span>
                 {f.specs.length > 0 && <table className="partners-tint-specs">
-                  <thead><tr><th scope="col">Shade</th><th scope="col">Light in</th><th scope="col">IR cut</th><th scope="col">UV cut</th><th scope="col">Heat cut</th></tr></thead>
+                  <thead><tr><th scope="col">Film</th><th scope="col">Light in</th><th scope="col">IR cut</th><th scope="col">UV cut</th><th scope="col">Heat cut</th></tr></thead>
                   <tbody>{f.specs.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
                 </table>}
               </figcaption>
