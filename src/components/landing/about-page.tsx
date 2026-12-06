@@ -60,10 +60,9 @@ export function AboutPage() {
         </div>
         <div className="landing-wrap landing-about-copy">
           <p className="landing-about-lead">At Zeus Auto Detailing, we take pride in making every vehicle look its best.</p>
-          <p>We offer professional detailing and paint protection that bring back the shine and help your car keep its finish. Quality work and attention to detail go into every job, whether it&apos;s a quick wash or a full graphene coating.</p>
-          <p>Motorcycles get the same care. Bring in your bike for a wash, a detail or a coating, and choose the motorcycle size to see its prices.</p>
-          <p>We take our time with the paint. Before we polish, we check it for scratches, swirl marks and older damage. Cars are washed by hand from the roof down and dried with microfiber towels. Machine polishing brings back the gloss, and a graphene coating goes on by hand, one panel at a time.</p>
-          <p>Not sure what your vehicle needs? Tell us what you drive and how you use it, and we&apos;ll recommend a service.</p>
+          {/* Two paragraphs and a link: the About frame's lead spans three grid rows beside them. */}
+          <p>We offer professional detailing and paint protection that bring back the shine and help your car keep its finish. Quality work and attention to detail go into every job, whether it&apos;s a quick wash or a full graphene coating. Motorcycles get the same care: bring in your bike and choose the motorcycle size to see its prices.</p>
+          <p>We take our time with the paint. Before we polish, we check it for scratches, swirl marks and older damage. We wash by hand from the roof down, dry with microfiber towels, and apply graphene coatings by hand, one panel at a time. Not sure what your vehicle needs? Tell us what you drive and how you use it, and we&apos;ll recommend a service.</p>
           <Link className="landing-text-link" href="/preview/ourwork">See how we work<ArrowUpRight aria-hidden="true" /></Link>
           <dl className="landing-about-facts">
             <div><dt>Call or message</dt><dd><a href={tel}>{brandConfig.displayPhone}</a></dd></div>
