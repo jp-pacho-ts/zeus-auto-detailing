@@ -10,19 +10,21 @@ import { SERVICES_HOME, categoryAnchor } from "./landing-pages";
 import { landingPhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
 import "./landing.css";
+import "./about-page.css";
 
 const LANDING = "/preview/landing";
 // Service facts come from the live catalog (names, films, thicknesses) and the Our work steps; each opens its section of /preview/services.
 const SERVICES = [
-  { kind: "WASH", link: "Wash", title: "Basic, Signature and Premium", text: "A hand wash, a vacuum and tire black. Signature adds a sanitize, and Premium finishes with wax." },
-  { kind: "DETAILING", link: "Detailing", title: "Inside, outside and under the hood", text: "Interior, exterior, engine and full detailing, plus headlight restoration for lenses that have gone cloudy." },
-  { kind: "GRAPHENE", link: "Graphene coating", title: "Long-lasting paint protection", text: "Kenzo and Arcane by IGL Coatings, and Eclipse by Intergalactic Chemicals, applied by hand. Kenzo is rated for up to 5 years." },
-  { kind: "TINT", link: "Window tint", title: "Cooler cabin, less glare", text: "Korean-made Nexus nano ceramic and sputtered films in 5%, 10% or 30% shades, with 99% UV rejection." },
-  { kind: "PPF", link: "Paint protection film", title: "A clear layer over the paint", text: "TPU film in 7.5 mil or 8.0 mil, for paint you want to keep looking new." },
-  { kind: "REPAINT", link: "Repaint", title: "One panel or the whole body", text: "A panel repaint for a single damaged part, or a full washover repaint." },
+  { kind: "WASH", photo: "basic-wash", link: "Wash", title: "Basic, Signature and Premium", text: "A hand wash, a vacuum and tire black. Signature adds a sanitize, and Premium finishes with wax." },
+  { kind: "DETAILING", photo: "exterior-detailing", link: "Detailing", title: "Inside, outside and under the hood", text: "Interior, exterior, engine and full detailing, plus headlight restoration for lenses that have gone cloudy." },
+  { kind: "GRAPHENE", photo: "eclipse-graphene", link: "Graphene coating", title: "Long-lasting paint protection", text: "Kenzo and Arcane by IGL Coatings, and Eclipse by Intergalactic Chemicals, applied by hand. Kenzo is rated for up to 5 years." },
+  { kind: "TINT", photo: null, link: "Window tint", title: "Cooler cabin, less glare", text: "Korean-made Nexus nano ceramic and sputtered films in 5%, 10% or 30% shades, with 99% UV rejection." },
+  { kind: "PPF", photo: null, link: "Paint protection film", title: "A clear layer over the paint", text: "TPU film in 7.5 mil or 8.0 mil, for paint you want to keep looking new." },
+  { kind: "REPAINT", photo: null, link: "Repaint", title: "One panel or the whole body", text: "A panel repaint for a single damaged part, or a full washover repaint." },
 ] as const;
 
-// Built from the /preview/landing sections (hero, About frame, concern list, gallery, closing band, footer) so both pages read as one site.
+// Built from the /preview/landing sections (hero, About frame, concerns frame, gallery, closing band, footer) so the motion is the landing's;
+// CEO 2026-12-06: laid out as a magazine feature (numbered sections, standfirst, drop cap, pull quote, contents list, figures).
 // Copy: the owner's About text and tagline (2026-12-06), with details taken only from the catalog and the Our work page.
 export function AboutPage() {
   const booking = bookingAction();
@@ -54,15 +56,16 @@ export function AboutPage() {
         <div className="landing-about-frame">
           <div className="landing-about-photo">{photo("exterior-detailing", "100vw")}</div>
           <div className="landing-wrap landing-about-heading">
-            <p className="landing-eyebrow">About Zeus</p>
+            <p className="landing-eyebrow"><span className="about-no">01</span>Who we are</p>
             <h2 id="landing-about-title">Every vehicle, at its best<span className="landing-gold-dot">.</span></h2>
           </div>
         </div>
-        <div className="landing-wrap landing-about-copy">
+        {/* Paragraphs stay direct children of .landing-about-copy: the landing's text choreography fades them in. */}
+        <div className="landing-wrap landing-about-copy about-editorial">
           <p className="landing-about-lead">At Zeus Auto Detailing, we take pride in making every vehicle look its best.</p>
-          {/* Two paragraphs and a link: the About frame's lead spans three grid rows beside them. */}
-          <p>We offer professional detailing and paint protection that bring back the shine and help your car keep its finish. Quality work and attention to detail go into every job, whether it&apos;s a quick wash or a full graphene coating. Motorcycles get the same care: bring in your bike and choose the motorcycle size to see its prices.</p>
+          <p className="about-dropcap">We offer professional detailing and paint protection that bring back the shine and help your car keep its finish. Quality work and attention to detail go into every job, whether it&apos;s a quick wash or a full graphene coating. Motorcycles get the same care: bring in your bike for a wash, a detail or a coating, and choose the motorcycle size to see its prices.</p>
           <p>We take our time with the paint. Before we polish, we check it for scratches, swirl marks and older damage. We wash by hand from the roof down, dry with microfiber towels, and apply graphene coatings by hand, one panel at a time. Not sure what your vehicle needs? Tell us what you drive and how you use it, and we&apos;ll recommend a service.</p>
+          <p className="about-quote"><span aria-hidden="true">&ldquo;</span>Good paint deserves great protection<span aria-hidden="true">.&rdquo;</span></p>
           <Link className="landing-text-link" href="/preview/ourwork">See how we work<ArrowUpRight aria-hidden="true" /></Link>
           <dl className="landing-about-facts">
             <div><dt>Call or message</dt><dd><a href={tel}>{brandConfig.displayPhone}</a></dd></div>
@@ -76,20 +79,26 @@ export function AboutPage() {
         <div className="landing-concerns-frame">
           <div className="landing-concerns-photo">{photo("signature-wash", "100vw")}</div>
           <div className="landing-wrap landing-concerns-heading">
+            <p className="landing-eyebrow"><span className="about-no">02</span>Contents</p>
             <h2 id="landing-concerns-title">What we do<span className="landing-gold-dot">.</span></h2>
           </div>
         </div>
-        <div className="landing-wrap landing-concern-list">{SERVICES.map((s) => (
-          <article className="landing-concern" key={s.kind}>
-            <h3><a href={`${SERVICES_HOME}#${categoryAnchor(s.kind)}`}><span>{s.link}</span>{s.title}<ArrowUpRight aria-hidden="true" /></a></h3>
-            <p>{s.text}</p>
-          </article>
-        ))}</div>
+        <div className="landing-wrap"><ol className="about-contents">{SERVICES.map((s, i) => (
+          <li key={s.kind}>
+            {s.photo && <Image src={landingPhoto(s.photo)!.src} alt="" fill sizes="100vw" aria-hidden="true" />}
+            <a href={`${SERVICES_HOME}#${categoryAnchor(s.kind)}`}>
+              <span className="about-no" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <h3>{s.link}<span>{s.title}</span></h3>
+              <p>{s.text}</p>
+              <ArrowUpRight aria-hidden="true" />
+            </a>
+          </li>
+        ))}</ol></div>
       </section>
 
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
-        <div className="landing-section-heading"><div><p className="landing-eyebrow">Inside the shop</p><h2 id="landing-gallery-title">Photographed at Zeus<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">Our own team at work in Tacloban City, from the first rinse to the final coat.</p></div>
-        <div className="landing-gallery-grid"><figure>{photo("arcane-graphene", "(max-width: 767px) 100vw, 60vw")}<figcaption>Beyond the shine <span>Coating application</span></figcaption></figure><figure>{photo("basic-wash", "(max-width: 767px) 100vw, 40vw")}<figcaption>The finishing touch <span>Wash</span></figcaption></figure></div>
+        <div className="landing-section-heading"><div><p className="landing-eyebrow"><span className="about-no">03</span>Inside the shop</p><h2 id="landing-gallery-title">Photographed at Zeus<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">Our own team at work in Tacloban City, from the first rinse to the final coat.</p></div>
+        <div className="landing-gallery-grid"><figure>{photo("arcane-graphene", "(max-width: 767px) 100vw, 60vw")}<figcaption>Fig. 01 · Beyond the shine <span>Coating application</span></figcaption></figure><figure>{photo("basic-wash", "(max-width: 767px) 100vw, 40vw")}<figcaption>Fig. 02 · The finishing touch <span>Wash</span></figcaption></figure></div>
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">

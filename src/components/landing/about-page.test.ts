@@ -15,6 +15,10 @@ test("about: one H1 with the owner's tagline, cars and motorcycles, a link to ev
   assert.match(html, /Motorcycles get the same care/);
   for (const kind of ["wash", "detailing", "graphene", "tint", "ppf", "repaint"]) assert.match(html, new RegExp(`href="/preview/services#category-${kind}"`));
   assert.match(html, /href="\/preview\/ourwork"/);
+  // Magazine layout: the tagline is the pull quote and What we do is a six-row contents list.
+  assert.match(html, /class="about-quote"[^>]*>.*Good paint deserves great protection/);
+  assert.equal(html.match(/<ol class="about-contents">/g)?.length, 1);
+  assert.equal(html.split('<ol class="about-contents">')[1].split("</ol>")[0].match(/<li>/g)?.length, 6);
   assert.match(html, /href="\/preview\/about"/);
   // Hours are confirmed by phone on every preview page; none are stated here.
   assert.doesNotMatch(html, /08:00|Monday/);
