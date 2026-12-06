@@ -21,6 +21,7 @@ const media = (slug: string) => `/media/partners/${slug}.webp`;
 export const PARTNER_COATINGS = [
   {
     slug: "kenzo", name: "Kenzo", brand: "IGL Coatings", photo: "kenzo-base", photoAlt: "Kenzo base bottle, graphene reinforced, by IGL Coatings",
+    reveal: "kenzo-base-angle", revealAlt: "Kenzo base bottle lying beside the IGL Coatings card holder", stats: [[10, "H", "Hardness"], [5, " years", "Protection"]],
     line: "A multi-award-winning graphene-reinforced ceramic coating.",
     specs: [["Hardness", "10H pencil"], ["Protection", "Up to 5 years"], ["Formula", "Graphene reinforced"], ["Water spots", "Better resistance"], ["Finish", "High gloss, water beads off"]],
     awards: [
@@ -37,6 +38,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "arcane", name: "Arcane", brand: "IGL Coatings", photo: "arcane", photoAlt: "Arcane Graphene bottle by IGL Coatings on its red box",
+    reveal: "arcane-angle", revealAlt: "Arcane bottle resting on its box beside a green edge", stats: [[9, "H", "Hardness"], [4, " years", "Protection"]],
     line: "A single-layer graphene ceramic coating with international awards.",
     specs: [["Hardness", "9H"], ["Protection", "Up to 4 years"], ["Technology", "Graphene Infinite"], ["Application", "Single layer"], ["Resistance", "Water spots and chemicals"], ["Finish", "High gloss, water beads off"], ["Formula", "Low-carbon graphene"]],
     awards: [
@@ -48,6 +50,7 @@ export const PARTNER_COATINGS = [
   },
   {
     slug: "eclipse", name: "Eclipse", brand: "Intergalactic Chemicals", photo: "eclipse", photoAlt: "Eclipse Graphene Coating bottle by Intergalactic Chemicals on its box",
+    reveal: "eclipse-angle", revealAlt: "Eclipse Graphene Coating box, up to 7 years protection", stats: [[7, " years", "Protection, as labelled"]],
     line: "A graphene coating. Its label states up to 7 years of protection.",
     specs: [["Type", "Graphene coating"], ["Protection", "Up to 7 years, as printed on the label"]],
     awards: [], certification: null, background: null,
@@ -168,17 +171,26 @@ export function PartnersPage() {
         ))}</div>
       </section>
 
-      {PARTNER_COATINGS.map((c, i) => <section key={c.slug} id={c.slug} className={`landing-section landing-wrap partners-product${i % 2 ? " landing-ground-muted" : ""}`} aria-labelledby={`partners-${c.slug}-title`}>
+      {/* Owner 2026-12-06: each coating opens full-screen (partners-scenes.ts); the numbers render final for no-JS and reduced motion. */}
+      {PARTNER_COATINGS.map((c, i) => <section key={c.slug} id={c.slug} className="partners-coating" aria-labelledby={`partners-${c.slug}-title`}>
+        <div className="partners-reveal">
+          <div className="partners-reveal-photo"><Image src={media(c.reveal)} alt={c.revealAlt} width={1067} height={1600} sizes="(max-width: 767px) 100vw, 50vw" /></div>
+          <div className="landing-wrap partners-reveal-copy">
+            <p className="landing-eyebrow">{c.brand}</p>
+            <h2 id={`partners-${c.slug}-title`}>{c.name}<span className="landing-gold-dot">.</span></h2>
+            <dl className="partners-reveal-stats">{c.stats.map(([value, unit, label]) => <div key={label}><dt>{label}</dt><dd><span data-count={value}>{value}</span>{unit}</dd></div>)}</dl>
+          </div>
+        </div>
+        <div className={`landing-section landing-wrap partners-product${i % 2 ? " landing-ground-muted" : ""}`}>
         <div className="partners-product-photo"><Image src={media(c.photo)} alt={c.photoAlt} width={1067} height={1600} sizes="(max-width: 900px) 100vw, 40vw" /></div>
         <div className="partners-product-copy">
-          <p className="landing-eyebrow">{c.brand}</p>
-          <h2 id={`partners-${c.slug}-title`}>{c.name}<span className="landing-gold-dot">.</span></h2>
           <p className="partners-product-lead">{c.line}</p>
           {c.background && <p className="partners-product-background">{c.background}</p>}
           <dl className="partners-specs">{c.specs.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           {c.awards.length > 0 && <><h3 className="landing-eyebrow partners-awards-title">Awards</h3><ul className="partners-awards">{c.awards.map(([event, result]) => <li key={event + result}><Award aria-hidden="true" /><span><strong>{event}</strong><span>{result}</span></span></li>)}</ul></>}
           {c.certification && <p className="partners-cert"><BadgeCheck aria-hidden="true" /><span><strong>Certification.</strong> {c.certification}</span></p>}
           <a className="landing-text-link" href={COATING_SERVICE}>Applied in our graphene coating service<ArrowUpRight aria-hidden="true" /></a>
+        </div>
         </div>
       </section>)}
 

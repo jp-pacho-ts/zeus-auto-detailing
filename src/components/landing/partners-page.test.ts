@@ -83,6 +83,17 @@ test("partners: Nexus window film, six shades, published specs only", () => {
   assert.match(html, /We do not sell the products\./);
 });
 
+test("partners: coating reveals render final numbers without script", () => {
+  const html = page();
+  assert.equal(html.match(/class="partners-reveal"/g)?.length, 3);
+  assert.match(html, /<span data-count="10">10<\/span>H/);
+  assert.match(html, /<span data-count="4">4<\/span> years/);
+  assert.match(html, /<span data-count="7">7<\/span> years/);
+  assert.doesNotMatch(html, /data-count="\d+">0</);
+  // One h2 per coating, in its reveal panel.
+  for (const c of PARTNER_COATINGS) assert.equal(html.match(new RegExp(`id="partners-${c.slug}-title"`, "g"))?.length, 1);
+});
+
 test("partners: every id on the page is unique", () => {
   const ids = [...page().matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
