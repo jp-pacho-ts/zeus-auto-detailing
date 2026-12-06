@@ -19,6 +19,18 @@ test("our work: one H1, four shop steps on the landing's workshop stage, each li
   for (const page of ["wash", "detailing", "graphene-coating"]) assert.match(html, new RegExp(`href="/preview/services/${page}"`));
 });
 
+test("our work: every workshop slide lists the four named steps of its work", () => {
+  const work = html.slice(html.indexOf('id="work"'), html.indexOf('id="steps"'));
+  const slides = work.split('class="landing-step"').slice(1);
+  assert.equal(slides.length, 4);
+  for (const slide of slides) {
+    const list = slide.slice(slide.indexOf('<ol class="ourwork-step-work">'), slide.indexOf("</ol>"));
+    assert.equal(list.match(/<li><strong>/g)?.length, 4, slide.slice(0, 120));
+  }
+  // The owner's graphene wording, word for word, on the Prep and Coat slides.
+  for (const line of ["Remove polishing oils and residue using approved panel prep.", "Apply evenly using an applicator with overlapping horizontal and vertical passes.", "Inspect all panels under detailing lights."]) assert.ok(work.includes(line), line);
+});
+
 test("our work: step by step for every detailing service, catalog inclusions verbatim, no cure-time claims", () => {
   const steps = html.slice(html.indexOf('id="steps"'), html.indexOf('id="promise"'));
   assert.match(steps, /<h2 id="landing-faq-title">Step by step, service by service<\/h2>/);
