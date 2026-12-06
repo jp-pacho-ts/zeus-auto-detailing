@@ -1,12 +1,14 @@
+import { spotSrc } from "@/lib/site-media";
+
 // Pure choice of the homepage background video file. No DOM access, so it is unit-tested and safe to import anywhere.
 export const HERO_VIDEO_FILES = {
-  desktop: "/media/home/hero-1080.mp4",
-  phone: "/media/home/hero-720.mp4",
+  desktop: spotSrc("home.hero.video"),
+  phone: spotSrc("home.hero.video-phone"),
 } as const;
 
 export const HERO_POSTER_FILES = {
-  desktop: "/media/home/hero-poster.jpg",
-  phone: "/media/home/hero-poster-720.jpg",
+  desktop: spotSrc("home.hero.poster"),
+  phone: spotSrc("home.hero.poster-phone"),
 } as const;
 
 /** Widest viewport (CSS px) that gets the lighter 720p file and poster. Keep in step with the media query in the styles. */

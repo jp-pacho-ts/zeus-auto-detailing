@@ -123,6 +123,61 @@ model ServiceMediaAuditEvent {
   @@map("service_media_audit_events")
 }
 
+// Website media CMS (20261205000000_site_media): uploads for named spots and galleries of the public pages. Written only by the
+// admin_site_media_* functions; zeus_app reads. A unique index outside Prisma keeps one published upload per spot.
+model SiteMedia {
+  id               String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slot             String
+  position         Int?
+  kind             String
+  contentType      String
+  byteSize         Int
+  originalSize     Int?
+  width            Int?
+  height           Int?
+  contentHash      String
+  alt              String?
+  caption          String?
+  crop             Json?
+  ready            Boolean         @default(false)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  createdByStaffId String
+  createdBy        Staff           @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  publishedAt      DateTime?       @db.Timestamptz(3)
+  parts            SiteMediaPart[]
+
+  // The migration makes this unique DEFERRABLE INITIALLY DEFERRED (renumbering inside one statement).
+  @@unique([slot, position], map: "site_media_slot_position")
+  @@map("site_media")
+}
+
+model SiteMediaPart {
+  mediaId String
+  media   SiteMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  variant String
+  part    Int
+  data    Bytes
+
+  @@id([mediaId, variant, part])
+  @@map("site_media_parts")
+}
+
+// Insert-only; zeus_app gets nothing on it.
+model SiteMediaAuditEvent {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  action       String
+  actorStaffId String
+  actor        Staff    @relation(fields: [actorStaffId], references: [id], onDelete: Restrict)
+  slot         String
+  mediaId      String?
+  newValue     String?
+  txId         BigInt   @default(dbgenerated("txid_current()"))
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([slot, createdAt])
+  @@map("site_media_audit_events")
+}
+
 model TimeSlot {
   id                 String                 @id @default(uuid())
   dayOfWeek          Int
@@ -293,6 +348,8 @@ model Staff {
   shopSettingsAudits    ShopSettingsAuditEvent[]
   servicePhotosAdded    ServicePhoto[]
   serviceMediaAudits    ServiceMediaAuditEvent[]
+  siteMediaAdded        SiteMedia[]
+  siteMediaAudits       SiteMediaAuditEvent[]
   commissionSettingsSet CommissionSettings[]
   adminAuditActed       AdminAuditEvent[]
   userAuditActed        UserAuditEvent[]          @relation("UserAuditActor")

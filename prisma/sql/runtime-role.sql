@@ -166,6 +166,25 @@ BEGIN
       RAISE EXCEPTION 'table service_photos is missing: run this after prisma migrate deploy completes';
     END IF;
   END IF;
+  -- Website media (20261205000000_site_media): read on the uploads and their bytes (the public pages show them) and the seven ADMIN
+  -- writers. site_media_audit_events, the parts check and the trigger functions get nothing. Same staged-upgrade rule as above.
+  IF to_regclass('public.site_media') IS NOT NULL THEN
+    GRANT SELECT ON public.site_media, public.site_media_parts TO zeus_app;
+    FOREACH fn IN ARRAY ARRAY[
+      'admin_site_media_begin(text, text, text, text, integer, integer, integer, integer, text, text, text, jsonb)',
+      'admin_site_media_put_part(text, text, text, integer, bytea)', 'admin_site_media_copy_original(text, text, text)',
+      'admin_site_media_publish(text, text)', 'admin_site_media_remove(text, text)', 'admin_site_media_meta(text, text, text, text)',
+      'admin_site_media_order(text, text, text[])'
+    ] LOOP
+      IF to_regprocedure('public.' || fn) IS NULL THEN RAISE EXCEPTION '% is missing: run this after prisma migrate deploy completes', fn; END IF;
+      EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC', fn);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO zeus_app', fn);
+    END LOOP;
+  ELSIF migrated THEN
+    IF EXISTS(SELECT 1 FROM public._prisma_migrations WHERE migration_name = '20261205000000_site_media' AND rolled_back_at IS NULL) THEN
+      RAISE EXCEPTION 'table site_media is missing: run this after prisma migrate deploy completes';
+    END IF;
+  END IF;
   FOREACH g SLICE 1 IN ARRAY ARRAY[
     -- Catalog and schedule: read (schedule writes follow).
     ['catalog_releases', 'SELECT'], ['catalog_head', 'SELECT'], ['catalog_service_versions', 'SELECT'],
@@ -269,7 +288,7 @@ END $$;
 -- inventory_items, inventory_transactions, service_recipes, booking_delete_tokens (P1-29, written only
 -- by delete_booking()), admin_audit_events (P1-37, written only by the admin functions and the accrual
 -- trigger), user_audit_events (P1-41, written only by user management functions), staff_profiles (P1-64, read and written only by the admin functions), service_media_audit_events (written only by the
--- service photo functions), and EXECUTE on publish_catalog.
+-- service photo functions), site_media_audit_events (written only by the site media functions), and EXECUTE on publish_catalog.
 
 -- Owner default privileges for future tables (S-06). Each migration that adds a table revokes
 -- these and grants its exact list; this script, run after it, is the final word.

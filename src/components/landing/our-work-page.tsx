@@ -7,8 +7,10 @@ import { LandingFooter } from "./landing-footer";
 import { LandingFaq } from "./landing-faq";
 import { LandingLifecycle } from "./landing-lifecycle";
 import { servicePage } from "./landing-pages";
-import { landingPhoto } from "./landing-photos";
+import { pagePhoto } from "./landing-photos";
 import { bookingAction } from "./landing-model";
+import { SiteGallery } from "./site-gallery";
+import type { SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
@@ -16,10 +18,10 @@ const LANDING = "/preview/landing";
 // Built from the /preview/landing sections (hero, workshop stage, concern list, gallery slot, closing band, footer) so both pages read as one site.
 // Each step says only what its own approved shop photo shows; no shop story, stats or reviews are invented.
 const STEPS = [
-  { key: "wash", name: "Wash", photo: "signature-wash", text: "Washed, then dried by hand with microfiber towels.", page: "wash", link: "Explore wash" },
-  { key: "polish", name: "Polish", photo: "exterior-detailing", text: "Machine polishing and multi-stage paint correction bring back the gloss.", page: "detailing", link: "Explore detailing" },
-  { key: "prep", name: "Prep", photo: "kenzo-graphene", text: "Before a coating, a panel-prep spray leaves the paint clean.", page: "graphene-coating", link: "Explore coatings" },
-  { key: "coat", name: "Coat", photo: "eclipse-graphene", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings" },
+  { key: "wash", name: "Wash", photo: "ourwork.step-wash", text: "Washed, then dried by hand with microfiber towels.", page: "wash", link: "Explore wash" },
+  { key: "polish", name: "Polish", photo: "ourwork.step-polish", text: "Machine polishing and multi-stage paint correction bring back the gloss.", page: "detailing", link: "Explore detailing" },
+  { key: "prep", name: "Prep", photo: "ourwork.step-prep", text: "Before a coating, a panel-prep spray leaves the paint clean.", page: "graphene-coating", link: "Explore coatings" },
+  { key: "coat", name: "Coat", photo: "ourwork.step-coat", text: "The graphene coating goes on by hand, one panel at a time.", page: "graphene-coating", link: "Explore coatings" },
 ] as const;
 
 // Each step is a name and one line, the owner's format. Graphene steps are the owner's own process (2026-12-04), word for word;
@@ -83,10 +85,10 @@ const PROMISES = [
   { link: "Your booking", title: "A booking you can change", text: "Change your booking online with the details from your booking.", href: "/book/manage" },
 ] as const;
 
-export function OurWorkPage() {
+export function OurWorkPage({ gallery = [] }: { gallery?: readonly SiteGalleryItem[] } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
-  const photo = (slug: string, sizes: string, priority = false) => { const p = landingPhoto(slug)!; return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
+  const photo = (key: string, sizes: string, priority = false) => { const p = pagePhoto(key); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">Skip to content</a>
     <div className="landing-preview-note">Website preview</div>
@@ -95,7 +97,7 @@ export function OurWorkPage() {
     <main id="landing-main">
       <section id="top" className="landing-hero" aria-labelledby="landing-hero-title">
         <div className="landing-hero-art">
-          <div className="landing-hero-photo"><div className="landing-video-frame">{photo("full-detailing", "100vw", true)}</div></div>
+          <div className="landing-hero-photo"><div className="landing-video-frame">{photo("ourwork.hero", "100vw", true)}</div></div>
         </div>
         <div className="landing-wrap landing-hero-copy">
           <h1 id="landing-hero-title">
@@ -136,7 +138,7 @@ export function OurWorkPage() {
 
       <section id="promise" className="landing-concerns" aria-labelledby="landing-concerns-title">
         <div className="landing-concerns-frame">
-          <div className="landing-concerns-photo">{photo("basic-wash", "100vw")}</div>
+          <div className="landing-concerns-photo">{photo("ourwork.promise", "100vw")}</div>
           <div className="landing-wrap landing-concerns-heading">
             <h2 id="landing-concerns-title">What you get from us<span className="landing-gold-dot">.</span></h2>
           </div>
@@ -148,6 +150,13 @@ export function OurWorkPage() {
           </article>
         ))}</div>
       </section>
+
+      {gallery.length > 0 && (
+        <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
+          <div className="landing-section-heading"><div><p className="landing-eyebrow">Recent work</p><h2 id="landing-gallery-title">Finished at Zeus<span className="landing-gold-dot">.</span></h2></div></div>
+          <SiteGallery items={gallery} fixed={[]} />
+        </section>
+      )}
 
       <section id="feedback" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-feedback-title">
         <div className="landing-section-heading"><div><p className="landing-eyebrow">Our customers</p><h2 id="landing-feedback-title">What customers say<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">See our latest finished cars on <a href={brandConfig.facebookPageUrl}>Facebook</a> and <a href={brandConfig.instagram}>Instagram</a>.</p></div>
@@ -169,7 +178,7 @@ export function OurWorkPage() {
           </div>
           <div className="landing-band-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/landing/arcane.webp" alt="Gloved detailer wiping coating across a white pickup's hood" width="1600" height="1200" loading="lazy" decoding="async" />
+            <img src={pagePhoto("ourwork.band").src} alt="Gloved detailer wiping coating across a white pickup's hood" width="1600" height="1200" loading="lazy" decoding="async" />
           </div>
         </div>
       </section>
