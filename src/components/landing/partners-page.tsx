@@ -7,11 +7,14 @@ import { LandingFooter } from "./landing-footer";
 import { LandingLifecycle } from "./landing-lifecycle";
 import { categoryHref } from "./landing-pages";
 import { bookingAction } from "./landing-model";
+import { SiteGallery } from "./site-gallery";
+import { siteGallery, spotSrc, type SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
 const LANDING = "/preview/landing";
 const COATING_SERVICE = categoryHref("graphene-coating");
-const media = (slug: string) => `/media/partners/${slug}.webp`;
+// Website CMS spots (partners.<name>): the admin's upload, else public/media/partners/<name>.webp.
+const media = (slug: string) => spotSrc(`partners.${slug}`);
 
 // Copy from the owner's brief (2026-12-02). Eclipse has no supplied brief: only what its own label prints.
 // Owner 2026-12-03: these are the products the team applies in its services; Zeus does not sell them.
@@ -65,19 +68,9 @@ const STEPS = [
   { name: "Cure", photo: "kenzo-top", alt: "Kenzo top bottle with a white cap", text: "Each layer cures before the next step. Kenzo's base cures for about 2 hours before its top layer goes on." },
 ] as const;
 
-const GALLERY = [
-  ["strip", "Strip panel-prep spray by IGL Coatings"],
-  ["eclipse-angle", "Eclipse Graphene Coating box, up to 7 years protection"],
-  ["arcane-angle", "Arcane bottle resting on its box beside a green edge"],
-  ["kenzo-top", "Kenzo top bottle with a white cap"],
-  ["strip-angle", "Strip bottle in the kit, bio-surfactant 0.5 % panel-prep spray"],
-  ["kenzo-base-angle", "Kenzo base bottle lying beside the IGL Coatings card holder"],
-  ["arcane-label", "Arcane box label: hybrid polysiloxane graphene ceramic coating"],
-  ["eclipse-box", "Eclipse Graphene Coating box with the bottle"],
-] as const;
 
 // Built from the /preview/landing sections (hero, About frame, concern list, workshop scene, gallery, closing band, footer) so both pages read as one site.
-export function PartnersPage() {
+export function PartnersPage({ gallery }: { gallery?: readonly SiteGalleryItem[] } = {}) {
   const booking = bookingAction();
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   return <div className="landing" data-landing-preview>
@@ -186,9 +179,9 @@ export function PartnersPage() {
         <div className="landing-section-heading"><div><p className="landing-eyebrow">In the shop</p><h2 id="landing-gallery-title">What we use at the shop<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">The bottles, kits and prep sprays on our shelf, photographed at Zeus.</p></div>
         <div className="landing-gallery-grid">
           <figure><Image src={media("kit-box")} alt="Kenzo kit in its green box: base and top bottles, Strip spray and applicator block" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 60vw" /><figcaption>The Kenzo kit <span>IGL Coatings</span></figcaption></figure>
-          <figure><Image src={media("kenzo-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
+          <figure><Image src={media("kit-trio")} alt="Kenzo base, Strip panel-prep spray and Kenzo top side by side" width={1600} height={1067} sizes="(max-width: 767px) 100vw, 40vw" /><figcaption>Base, prep and top <span>Kenzo system</span></figcaption></figure>
         </div>
-        <ul className="partners-gallery">{GALLERY.map(([slug, alt]) => <li key={slug}><Image src={media(slug)} alt={alt} width={1600} height={1600} sizes="(max-width: 767px) 50vw, 25vw" /></li>)}</ul>
+        <SiteGallery items={gallery} fixed={siteGallery("gallery.partners")!.fixed} />
       </section>
 
       <section id="book-your-visit" className="landing-band" aria-labelledby="landing-band-title">

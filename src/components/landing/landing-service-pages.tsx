@@ -11,7 +11,7 @@ import { ServicePagesMotion } from "./landing-service-motion";
 import { LandingCard } from "./landing-card";
 import { PriceTag } from "./landing-price-tag";
 import { CATEGORY_LABEL, SERVICES_HOME, categoryAnchor, servicePage } from "./landing-pages";
-import { landingPhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
+import { landingPhoto, pagePhoto, servicePhoto, type LandingPhoto } from "./landing-photos";
 import { bookingAction, servicePrice, serviceArrow } from "./landing-model";
 import "./landing.css";
 import "./landing-service-pages.css";
@@ -135,7 +135,7 @@ function Cards({ catalog, services, status }: { catalog: Pick<BookingCatalog, "s
 export function ServicesListPage({ catalog, status }: { catalog: BookingCatalog | null; status: LandingStatus }) {
   const groups = CATEGORY_ORDER.map((category) => ({ category, services: catalog?.services.filter((s) => s.category === category) ?? [] })).filter((g) => g.services.length);
   return <Shell>
-    <Hero photo={landingPhoto("signature-wash")} title="Our services" line="Car & motorcycle care in Tacloban City" book={bookingAction()}
+    <Hero photo={pagePhoto("services.hero")} title="Our services" line="Car & motorcycle care in Tacloban City" book={bookingAction()}
       cue={{ href: groups.length ? `#${categoryAnchor(groups[0].category)}` : "#landing-main", label: "See services" }} />
     {!catalog ? <Unavailable /> : <>
       <nav className="landing-wrap lsp-jump" aria-label="Service categories">

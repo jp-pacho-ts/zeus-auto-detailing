@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
 import HomePage from "@/app/page";
 import { HERO_VIDEO_FILES, chooseHeroVideo } from "@/components/home/hero-video";
+import { siteSpot } from "@/lib/site-media";
 
 const html = () => renderToStaticMarkup(HomePage());
 const body = () => html().replace(/<style>[\s\S]*?<\/style>/g, "");
@@ -43,7 +44,7 @@ test("P1-33: the video markup is muted, looping, inline, hidden from assistive t
 
 test("P1-33: the poster is a same-origin local file, so the page looks right before the video loads", () => {
   const content = html();
-  assert.match(content, /\/media\/home\/hero-poster/);
+  assert.match(content, /\/api\/site-media\/spot\/home\.hero\.poster/); // a website CMS spot on this origin
   assert.doesNotMatch(content, /https?:\/\/[^"' ]+\.(?:jpg|mp4|webm)/i, "no external media");
 });
 
@@ -63,8 +64,11 @@ test("P1-33: the overlay keeps the notice, the Call and Facebook actions and one
 });
 
 test("P1-33: the media files are the encoded local assets", () => {
-  assert.equal(HERO_VIDEO_FILES.desktop, "/media/home/hero-1080.mp4");
-  assert.equal(HERO_VIDEO_FILES.phone, "/media/home/hero-720.mp4");
+  // Website CMS spots, which serve these files until the admin uploads a video.
+  assert.equal(HERO_VIDEO_FILES.desktop, "/api/site-media/spot/home.hero.video");
+  assert.equal(HERO_VIDEO_FILES.phone, "/api/site-media/spot/home.hero.video-phone");
+  assert.equal(siteSpot("home.hero.video")?.fallback, "/media/home/hero-1080.mp4");
+  assert.equal(siteSpot("home.hero.video-phone")?.fallback, "/media/home/hero-720.mp4");
 });
 
 test("P1-33: chooseHeroVideo picks 720p for phones, 1080p for larger screens and nothing when motion or data is limited", () => {

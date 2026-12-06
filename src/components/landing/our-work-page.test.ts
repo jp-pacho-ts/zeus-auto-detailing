@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { siteSpot } from "@/lib/site-media";
 // The page imports its stylesheet; Next bundles it, node:test only needs it to load.
 require.extensions[".css"] = () => {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -47,7 +48,9 @@ test("our work: step by step for every detailing service, catalog inclusions ver
 
 test("our work: only approved shop photos, feedback is a labelled slot with no invented or sample reviews", () => {
   const srcs = [...html.matchAll(/url=([^&"]+)/g)].map((m) => decodeURIComponent(m[1]));
-  assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith("/media/landing/") || src.startsWith("/images/")), srcs.join(", "));
+  // Each photo is its own CMS spot (CEO 2026-12-06) that starts as an approved shop photo.
+  const spot = (src: string) => siteSpot(src.replace("/api/site-media/spot/", ""));
+  assert.ok(srcs.length > 0 && srcs.every((src) => spot(src)?.photo || src.startsWith("/api/site-media/spot/logo.")), srcs.join(", "));
   assert.match(text, /Customer feedback will appear here\./);
   assert.doesNotMatch(html, /<blockquote|aggregateRating|reviewCount|Sample review|landing-review-frame/);
   // Hours are confirmed by phone on every preview page; none are stated here.
