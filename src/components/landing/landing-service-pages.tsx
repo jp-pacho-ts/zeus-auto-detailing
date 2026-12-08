@@ -52,7 +52,7 @@ function Shell({ copy, children }: { copy?: WebsiteCopy; children: ReactNode }) 
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">{children}</main>
-    <LandingFooter copy={copy} base="/preview/landing" />
+    <LandingFooter copy={copy} base="/" />
     <ServicePagesMotion />
   </div>;
 }
