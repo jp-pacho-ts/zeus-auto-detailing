@@ -51,7 +51,7 @@ test("closing section offers Book now, Manage booking and a call link in every b
 });
 
 test("booking states reach every pill and card arrow; PAUSED arrows call the shop", () => {
-  assert.match(page("OPEN"), /class="landing-arrow" href="\/book" aria-label="Book Basic Wash"/);
+  assert.match(page("OPEN"), /class="landing-arrow" href="\/book\?service=wash" aria-label="Book Basic Wash"/);
   const paused = page("PAUSED");
   assert.match(paused, /class="landing-arrow" href="tel:\+639300162234" aria-label="Call to book Basic Wash"/);
   assert.match(paused, /Online booking is paused\. Call or message us to book\./);

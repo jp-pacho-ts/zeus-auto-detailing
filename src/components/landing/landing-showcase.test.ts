@@ -57,7 +57,7 @@ test("Coatings: package panels show prices, shared inclusions appear once, and t
   // Eclipse lacks "Graphene top": its cell says so to assistive technology, with no typed dash.
   assert.match(coatings, /Not included/);
   assert.match(coatings, /<span class="landing-sr">Included<\/span>/);
-  assert.match(coatings, /href="\/book">Book Eclipse<svg/);
+  assert.match(coatings, /href="\/book\?service=eclipse-graphene">Book Eclipse<svg/);
   assert.match(coatings, /class="landing-compare-packages"/);
 });
 

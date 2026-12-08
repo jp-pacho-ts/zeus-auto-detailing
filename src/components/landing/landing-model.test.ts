@@ -18,6 +18,15 @@ test("deep links require precisely one priced BASE VEHICLE line, quantity one an
   assert.equal(bookingHref(catalog, { ...size, code: "L" }, lines), "/book");
   assert.equal(bookingHref({ ...catalog, services: [{ ...service, unit: "PANEL" }] }, size, lines), "/book");
 });
+test("with no size chosen, a priced main service still carries into booking; the customer picks the size there", () => {
+  const lines = [{ serviceId: "wash", quantity: 1 }];
+  assert.equal(bookingHref(catalog, undefined, lines), "/book?service=wash");
+  // Price-on-inspection services book online too (as the wizard allows); an add-on alone or a service closed to online booking does not.
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking: "FOR_QUOTE" }] }] } as BookingCatalog, undefined, lines), "/book?service=wash");
+  assert.equal(bookingHref(catalog, undefined, [{ serviceId: "extra", quantity: 1 }]), "/book");
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking: "UNAVAILABLE" }] }] } as BookingCatalog, undefined, lines), "/book");
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, slug: "a b&c" }] }, undefined, lines), "/book?service=a%20b%26c");
+});
 test("orphan add-ons are removed; compatible add-ons stay; selection identity changes on every value", () => {
   assert.deepEqual(pruneSelection(catalog, [{ serviceId: "extra", quantity: 1 }]), []);
   assert.equal(pruneSelection(catalog, [{ serviceId: "wash", quantity: 1 }, { serviceId: "extra", quantity: 1 }]).length, 2);
@@ -40,7 +49,7 @@ test("quote failures map to fixed public messages; a non-JSON body never shows p
 test("every booking state gives one label and target, on pills and per-service arrows", () => {
   assert.deepEqual(bookingAction(), { label: "Book now", href: "/book" });
   assert.deepEqual(serviceArrow(catalog, size, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
-  assert.deepEqual(serviceArrow(catalog, undefined, service, "OPEN", "+630"), { label: "Book Wash", href: "/book" });
+  assert.deepEqual(serviceArrow(catalog, undefined, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash" });
   assert.deepEqual(serviceArrow(catalog, { ...size, code: "XL" }, service, "OPEN", "+630"), { label: "Book Wash", href: "/book" });
   assert.deepEqual(serviceArrow(catalog, size, service, "PAUSED", "+630"), { label: "Call to book Wash", href: "tel:+630" });
   assert.deepEqual(serviceArrow(catalog, size, service, "UNKNOWN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
