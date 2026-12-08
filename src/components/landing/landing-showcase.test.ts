@@ -248,3 +248,11 @@ test("UI/UX F1: a graphene package with no catalog inclusions is left out of the
   const one = section(page("OPEN", catalog({ services: [...services.filter((s) => s.slug !== "kenzo-graphene"), moto] } as Partial<BookingCatalog>)), "coatings");
   assert.doesNotMatch(one, /Compare graphene packages|<table/);
 });
+
+test("Top picks: each pick's Book button carries that service into booking, not a plain /book", () => {
+  const featured = section(page(), "featured");
+  const books = [...featured.matchAll(/<a class="landing-kbtn landing-k-outline" href="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(books.length > 0, "the showroom renders picks");
+  const details = [...featured.matchAll(/href="\/preview\/services\/([^"#]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(books, details.map((slug) => `/book?service=${slug}`));
+});
