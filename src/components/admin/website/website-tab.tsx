@@ -8,7 +8,6 @@ import {
 } from "@/lib/site-media";
 import { MAX_REVIEWER_NAME, MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, type SiteReview, type SiteReviewChange } from "@/lib/site-reviews";
 import { MAX_WEBSITE_TEXT, type WebsiteCopy } from "@/lib/website-copy";
-import { WEBSITE_COPY_FIELDS } from "@/lib/website-copy-fields";
 import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
 import { adminRequest } from "../bookings/client";
@@ -17,7 +16,7 @@ import { useKeptResource } from "../team/use-kept-resource";
 import { readBase64, shrinkPhoto } from "../image-tools";
 import { CropDialog, type Crop } from "./crop-dialog";
 import { captureFrame } from "./video-frame";
-import { WEBSITE_TABS, cardLabel, type WebsiteTab } from "./website-layout";
+import { WEBSITE_TABS, cardLabel, websiteEditorSections, type WebsiteCopyField } from "./website-layout";
 
 // Website CMS (CEO 2026-12-05): the logo, photos, hero videos and galleries of the public pages. Every action saves at once and
 // goes live within a minute. Every photo can be replaced or cropped; Delete removes an upload and puts back the file the site
@@ -73,7 +72,9 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<(CropJob & { done: () => void }) | null>(null);
-  const [showText, setShowText] = React.useState(false);
+  const [sectionTitle, setSectionTitle] = React.useState<string | null>(null);
+  const sectionHeading = React.useRef<HTMLHeadingElement>(null);
+  const pendingFocus = React.useRef(false);
   const dirtyText = React.useRef(false);
   const leaveText = (next: () => void) => {
     if (dirtyText.current && !window.confirm("Discard your unsaved text changes?")) return;
@@ -82,6 +83,12 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   };
   const [tabId, setTabId] = React.useState(WEBSITE_TABS[0].id);
   const data = resource.data;
+  React.useEffect(() => {
+    if (pendingFocus.current) {
+      pendingFocus.current = false;
+      sectionHeading.current?.focus();
+    }
+  }, [tabId, sectionTitle]);
 
   const askCrop = (j: CropJob) => new Promise<void>((done) => setJob({ ...j, done }));
   // true when the work finished; its error is shown at the top otherwise.
@@ -215,78 +222,110 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const items = (key: string) => data.galleries.find((g) => g.key === key)?.items ?? [];
   const actions = { busy, addPhoto, editCrop, reset, uploadVideo, savePoster, gallery };
   const tab = WEBSITE_TABS.find((t) => t.id === tabId) ?? WEBSITE_TABS[0];
-  // Spots with an upload and galleries with photos: what the admin has changed on a tab.
-  const changed = (t: WebsiteTab) => t.sections.flatMap((sec) => sec.keys).filter((k) => current(k) || items(k).length).length;
+  const sections = websiteEditorSections(tab);
+  const selected = sections.find(({ title }) => title === sectionTitle) ?? sections[0];
+  const openSection = (title: string) => {
+    if (title === selected.title) return;
+    leaveText(() => {
+      pendingFocus.current = true;
+      setError(null);
+      setSectionTitle(title);
+    });
+  };
+  const errorNotice = error && <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-400">{error}</p>;
+  const viewLive = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={button}>
+      <ExternalLink className="h-4 w-4" aria-hidden="true" />{label}<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Website content</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Manage text, customer reviews, photos and videos. Photos up to 20 MB and MP4 (H.264) videos up to 50 MB.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Choose a page, then choose the section to update.</p>
         </div>
-        <p className="text-sm text-muted-foreground">Storage used: <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
-      </div>
-      {error && <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-400">{error}</p>}
-      <div role="tablist" aria-label="Website pages" className="flex flex-wrap gap-2">
-        {WEBSITE_TABS.map((t) => {
-          const n = changed(t);
-          return (
-            <button key={t.id} id={`site-tab-${t.id}`} type="button" role="tab" aria-selected={t.id === tab.id} aria-controls="site-panel" onClick={() => { if (t.id !== tabId) leaveText(() => { setTabId(t.id); setShowText(false); }); }}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded border px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${t.id === tab.id ? "border-primary/60 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-              {t.label}
-              {n > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-foreground"><span className="sr-only">, changed: </span>{n}</span>}
-            </button>
-          );
-        })}
-      </div>
-      <div id="site-panel" role="tabpanel" aria-labelledby={`site-tab-${tab.id}`} className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-foreground">{tab.label}</h3>
-          <a href={tab.href} target="_blank" rel="noopener noreferrer" className={button}><ExternalLink className="h-4 w-4" aria-hidden="true" />View page</a>
-        </div>
-        <div role="group" aria-label="Content type" className="flex flex-wrap gap-2">
-          <button type="button" className={`${button} aria-pressed:border-primary aria-pressed:bg-primary/10`} aria-pressed={!showText} onClick={() => { if (showText) leaveText(() => setShowText(false)); }}>
-            {tab.id === "reviews" ? "Reviews and photos" : "Photos and videos"}
+        <p className="text-sm text-muted-foreground">Media storage <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
+      </header>
+      <nav aria-label="Website pages" className="flex flex-wrap gap-2">
+        {WEBSITE_TABS.map((page) => (
+          <button key={page.id} type="button" className={`${button} ${page.id === tab.id ? "border-primary bg-primary/10" : ""}`}
+            aria-current={page.id === tab.id ? "page" : undefined} disabled={busy !== null} onClick={() => {
+              if (page.id !== tabId) leaveText(() => { pendingFocus.current = true; setError(null); setTabId(page.id); setSectionTitle(null); });
+            }}>
+            {page.label}
           </button>
-          <button type="button" className={`${button} aria-pressed:border-primary aria-pressed:bg-primary/10`} aria-pressed={showText} onClick={() => setShowText(true)}>Edit text</button>
-        </div>
-        {showText ? <WebsiteTextEditor key={tab.id} page={tab} copy={data.copy ?? {}} busy={busy !== null} dirtyRef={dirtyText}
-          onSave={(changes) => run("copy", () => adminRequest(API, { method: "PATCH", body: changes }))} /> : <>
-        {tab.id === "reviews" && <ReviewManager reviews={data.reviews ?? []} busy={busy !== null} onSave={(change) =>
-          run("reviews", () => adminRequest(API, { method: "PUT", body: change }))} />}
-        {tab.sections.map((sec, n) => {
-          const photos = tab.id === "reviews";
-          const content = (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {sec.keys.map((key, i) => {
-                const g = siteGallery(key);
-                if (g) return <li key={key} className="col-span-full"><GalleryBlock gallery={g} items={items(key)} afterPhotos={i > 0} actions={actions} /></li>;
-                const spot = siteSpot(key)!;
-                return (
-                  <li key={key}>
-                    {spot.kind === "VIDEO"
-                      ? <VideoRow spot={spot} current={current(key)} posters={postersFor(key, data)} actions={actions} />
-                      : <SpotRow spot={spot} current={current(key)} actions={actions} />}
-                  </li>
-                );
-              })}
-            </ul>
-          );
-          return photos ? (
-            <details key={sec.title} className="space-y-3 rounded-lg border border-border bg-card p-4">
-              <summary className="cursor-pointer text-sm font-semibold">{sec.title}</summary>
-              {content}
-            </details>
-          ) : (
-            <section key={sec.title} aria-labelledby={`site-${tab.id}-${n}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
-              <h4 id={`site-${tab.id}-${n}`} className="text-xs font-bold uppercase tracking-wider text-primary">{sec.title}</h4>
-              {content}
-            </section>
-          );
-        })}
-        </>}
+        ))}
+      </nav>
+      {tab.id === "reviews" && errorNotice}
+      {tab.id === "reviews" && <ReviewManager reviews={data.reviews ?? []} busy={busy !== null} onSave={(change) =>
+        run("reviews", () => adminRequest(API, { method: "PUT", body: change }))} />}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(180px,220px)_minmax(0,1fr)]">
+        <nav aria-label={`${tab.label} sections`} className="min-w-0 rounded-lg border border-border bg-card p-3">
+          <div className="space-y-1 lg:hidden">
+            <label htmlFor="website-section-select" className="block text-sm font-semibold">Section</label>
+            <select id="website-section-select" value={selected.title} disabled={busy !== null} onChange={(event) => openSection(event.target.value)}
+              className="block min-h-11 w-full rounded border border-border bg-background px-3 text-sm">
+              {sections.map(({ title }) => <option key={title}>{title}</option>)}
+            </select>
+          </div>
+          <p className="mb-2 hidden px-3 text-xs font-semibold text-muted-foreground lg:block">Sections</p>
+          <ul className="hidden space-y-1 lg:block">
+            {sections.map(({ title }) => (
+              <li key={title}>
+                <button type="button" aria-current={title === selected.title ? "location" : undefined}
+                  disabled={busy !== null} onClick={() => openSection(title)}
+                  className={`${button} w-full justify-start py-2 text-left text-sm ${title === selected.title ? "border-primary/50 bg-primary/10" : "border-transparent"}`}>
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section aria-labelledby="website-section-heading" className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">{tab.label}</p>
+              <h3 id="website-section-heading" ref={sectionHeading} tabIndex={-1} className="text-xl font-bold">{selected.title}</h3>
+            </div>
+            {viewLive(selected.href, selected.href.includes("#") ? "View live section" : "View live page")}
+          </div>
+          {tab.id !== "reviews" && errorNotice}
+          {selected.fields.length > 0 && selected.keys.length > 0 && (
+            <a className="inline-flex min-h-11 items-center text-sm underline xl:hidden" href="#website-section-media">Jump to photos and videos</a>
+          )}
+          <div className={selected.fields.length > 0 && selected.keys.length > 0
+            ? "grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(240px,0.65fr)]"
+            : "space-y-4"}>
+            {selected.fields.length > 0 && (
+              <WebsiteTextEditor key={`${tab.id}:${selected.title}`} fields={selected.fields} copy={data.copy ?? {}} busy={busy !== null} publishing={busy === "copy"}
+                dirtyRef={dirtyText} liveLink={viewLive(selected.href, "View live")}
+                onSave={(changes) => run("copy", () => adminRequest(API, { method: "PATCH", body: changes }))} />
+            )}
+            {selected.keys.length > 0 && (
+              <div id="website-section-media" className={`min-w-0 space-y-3 ${selected.fields.length > 0 ? "border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0" : ""}`}>
+                <div>
+                  <h4 className="text-base font-semibold">Photos and videos</h4>
+                  <p className="text-sm text-muted-foreground">Media updates publish when you save an upload, crop, or deletion.</p>
+                </div>
+                <ul className={`grid gap-3 sm:grid-cols-2 ${selected.fields.length > 0 ? "xl:grid-cols-1" : "2xl:grid-cols-3"}`}>
+                  {selected.keys.map((key, i) => {
+                    const gallery = siteGallery(key);
+                    if (gallery) return <li key={key} className="col-span-full"><GalleryBlock gallery={gallery} items={items(key)} afterPhotos={i > 0} actions={actions} /></li>;
+                    const spot = siteSpot(key)!;
+                    return (
+                      <li key={key} className="min-w-0">
+                        {spot.kind === "VIDEO"
+                          ? <VideoRow spot={spot} current={current(key)} posters={postersFor(key, data)} actions={actions} />
+                          : <SpotRow spot={spot} current={current(key)} actions={actions} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
       {job && (
         <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} guide={job.guide} initial={job.initial}
@@ -388,26 +427,33 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
   );
 }
 
-function WebsiteTextEditor({ page, copy, busy, dirtyRef, onSave }: {
-  page: WebsiteTab;
+function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink, onSave }: {
+  fields: readonly WebsiteCopyField[];
   copy: WebsiteCopy;
   dirtyRef: React.RefObject<boolean>;
+  liveLink: React.ReactNode;
   busy: boolean;
+  publishing: boolean;
   onSave: (changes: WebsiteCopy) => Promise<boolean>;
 }) {
-  const fields = WEBSITE_COPY_FIELDS.filter(([key]) => key.startsWith(`${page.id}.`));
-  const sections = [...new Set<string>(fields.map(([, section]) => section))];
-  const preferred = page.id === "shared" ? ["Hamburger menu", "Footer"] : page.sections.map(({ title }) => title);
-  const ordered = [...preferred.filter((title) => sections.includes(title)), ...sections.filter((title) => !preferred.includes(title))];
-  const [section, setSection] = React.useState<string>(ordered[0]);
   const [draft, setDraft] = React.useState<WebsiteCopy>({});
-  const [status, setStatus] = React.useState("");
-  const rows = fields.filter(([, group]) => group === section);
+  const [published, setPublished] = React.useState(false);
+  const [invalid, setInvalid] = React.useState<string | null>(null);
   const dirty = Object.keys(draft).length > 0;
-  React.useEffect(() => { dirtyRef.current = dirty; }, [dirty, dirtyRef]);
-  const confirmDiscard = () => !dirty || window.confirm("Discard your unsaved text changes?");
+  React.useEffect(() => {
+    dirtyRef.current = dirty;
+    if (!dirty) return;
+    const preventExit = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", preventExit);
+    return () => window.removeEventListener("beforeunload", preventExit);
+  }, [dirty, dirtyRef]);
+
   const update = (key: string, value: string, original: string) => {
-    setStatus("");
+    setPublished(false);
+    if (invalid === key && value.trim()) setInvalid(null);
     setDraft((saved) => {
       const next = { ...saved };
       if (value === original) delete next[key];
@@ -415,47 +461,69 @@ function WebsiteTextEditor({ page, copy, busy, dirtyRef, onSave }: {
       return next;
     });
   };
+
   return (
-    <form aria-label="Website text" className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={async (event) => {
+    <form aria-label="Section text" className="space-y-4" onSubmit={async (event) => {
       event.preventDefault();
       const changes = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.replace(/\s+/g, " ").trim()]));
-      if (await onSave(changes)) { setDraft({}); setStatus("Text published."); }
+      const empty = Object.keys(changes).find((key) => !changes[key]);
+      if (empty) {
+        setInvalid(empty);
+        document.getElementById(empty)?.focus();
+        return;
+      }
+      if (await onSave(changes)) {
+        dirtyRef.current = false;
+        setDraft({});
+        setPublished(true);
+      }
     }}>
-      <label className="block text-sm font-semibold">Page section
-        <select className="mt-1 block min-h-11 w-full rounded border border-border bg-background px-3 sm:w-auto" value={section}
-          disabled={busy} onChange={(event) => {
-            if (!confirmDiscard()) return;
-            setSection(event.target.value); setDraft({}); setStatus("");
-          }}>
-          {ordered.map((group) => <option key={group}>{group}</option>)}
-        </select>
-      </label>
+      <div>
+        <h4 className="text-base font-semibold">Text</h4>
+        <p className="text-sm text-muted-foreground">Text changes stay in this editor until you publish.</p>
+      </div>
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card py-3">
+        <button type="submit" className="inline-flex min-h-11 items-center rounded bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-40"
+          disabled={!dirty || busy}>{publishing ? "Publishing..." : "Publish text changes"}</button>
+        {dirty && <button type="button" className={button} disabled={busy} onClick={() => { dirtyRef.current = false; setDraft({}); setInvalid(null); }}>Discard text changes</button>}
+        <span role="status" className="text-sm text-muted-foreground">{published ? "Text published." : dirty ? "Unpublished text changes" : ""}</span>
+        {dirty && <a className="inline-flex min-h-11 items-center text-sm underline" href="#website-text-review">Review changes</a>}
+        {published && liveLink}
+      </div>
       <div className="space-y-4">
-        {rows.map(([key, , label, fallback]) => {
+        {fields.map(([key, , label, fallback]) => {
           const current = copy[key] ?? fallback;
           const value = draft[key] ?? current;
+          const errorId = `${key}-error`;
+          const caption = fallback.length > 72 ? `${fallback.slice(0, 69)}...` : fallback;
           return (
             <div key={key} className="space-y-1">
-              <label className="block text-sm font-semibold" htmlFor={key}>{label} <span className="font-normal text-muted-foreground">? {fallback.length > 64 ? `${fallback.slice(0, 61)}?` : fallback}</span></label>
-              <textarea id={key} value={value} rows={fallback.length > 100 ? 3 : 1} maxLength={MAX_WEBSITE_TEXT} required disabled={busy}
-                className="block min-h-11 w-full resize-y rounded border border-border bg-background px-3 py-2 text-sm"
+              <label className="block text-sm font-semibold" htmlFor={key}>{label}<span className="font-normal text-muted-foreground">: {caption}</span></label>
+              <textarea id={key} value={value} rows={fallback.length > 100 ? 3 : 1} maxLength={MAX_WEBSITE_TEXT} disabled={busy}
+                aria-invalid={invalid === key || undefined} aria-describedby={invalid === key ? errorId : undefined}
+                className="block min-h-11 w-full resize-y rounded border border-border bg-background px-3 py-2 text-sm aria-invalid:border-rose-500"
                 onChange={(event) => update(key, event.target.value, current)} />
-              {value !== fallback && <button type="button" className="min-h-11 text-sm underline" disabled={busy} onClick={() => update(key, fallback, current)}>Restore original</button>}
+              {invalid === key && <p id={errorId} role="alert" className="text-sm text-rose-400">Enter text or restore the original.</p>}
+              {value !== fallback && <button type="button" className="min-h-11 text-sm underline" disabled={busy}
+                aria-label={`Restore original ${label.toLowerCase()}: ${caption}`} onClick={() => update(key, fallback, current)}>Restore original</button>}
             </div>
           );
         })}
       </div>
       {dirty && (
-        <div className="rounded border border-border p-3">
-          <p className="text-sm font-semibold">Preview of changes</p>
-          <ul className="space-y-1 break-words text-sm">{Object.entries(draft).map(([key, value]) => <li key={key}>{value}</li>)}</ul>
+        <div id="website-text-review" className="scroll-mt-28 space-y-2 rounded border border-border p-3">
+          <h5 className="text-sm font-semibold">Review text changes</h5>
+          <ul className="space-y-3 break-words text-sm">
+            {fields.filter(([key]) => Object.hasOwn(draft, key)).map(([key, , label, fallback]) => (
+              <li key={key}>
+                <p className="font-medium">{label}</p>
+                <p className="text-muted-foreground"><span className="sr-only">Live: </span><s>{copy[key] ?? fallback}</s></p>
+                <p><span className="sr-only">Draft: </span>{draft[key]}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className={button} disabled={!dirty || busy}>Save text</button>
-        <button type="button" className={button} disabled={!dirty || busy} onClick={() => { setDraft({}); setStatus(""); }}>Cancel</button>
-        <span role="status" className="text-sm text-muted-foreground">{status}</span>
-      </div>
     </form>
   );
 }
