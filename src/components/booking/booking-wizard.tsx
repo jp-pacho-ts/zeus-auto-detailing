@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Droplets,
   MessageSquare,
@@ -72,6 +73,57 @@ import type {
   DayBookingView,
   ManagementAccessGrant,
 } from "@/types/contracts";
+
+// On a phone the categories scroll sideways; an arrow shows on each side that has more, and taps scroll the row.
+// The arrows are visual only: every category button is still reachable by keyboard and screen reader.
+function CategoryRail({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLElement | null>(null);
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+  const count = React.Children.count(children);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setEdges((p) => (p.left === left && p.right === right ? p : { left, right }));
+    };
+    measure();
+    // Font loading and a changed count badge resize the buttons, not the row, so watch both.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    for (const child of el.children) observer.observe(child);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [count]);
+  const nudge = (direction: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.7, behavior: reduce ? "auto" : "smooth" });
+  };
+  const arrow = "absolute inset-y-0 z-10 flex w-11 items-center text-primary from-background via-background/85 to-transparent";
+  return (
+    <div data-part="menu-categories" className="relative min-w-0 md:sticky md:top-4">
+      <nav aria-label="Service categories" ref={ref} className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
+        {children}
+      </nav>
+      {edges.left && (
+        <button type="button" tabIndex={-1} aria-hidden="true" data-part="menu-scroll" onClick={() => nudge(-1)} className={arrow + " left-0 justify-start bg-gradient-to-r"}>
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+      {edges.right && (
+        <button type="button" tabIndex={-1} aria-hidden="true" data-part="menu-scroll" onClick={() => nudge(1)} className={arrow + " right-0 justify-end bg-gradient-to-l"}>
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
+    </div>
+  );
+}
 
 function getServiceDisciplineIcon(category: string) {
   if (category === "WASH") return Droplets;
@@ -865,7 +917,7 @@ export function BookingWizard({
     const extras = active ? [...new Map(active.services.flatMap(addOnsUnder).map((a) => [a.id, a])).values()] : [];
     return (
       <div className="grid items-start gap-6 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,1fr)_300px]">
-        <nav aria-label="Service categories" className="flex gap-2 overflow-x-auto md:sticky md:top-4 md:flex-col md:overflow-visible">
+        <CategoryRail>
           {groups.map(({ category }) => {
             const current = active?.category === category;
             const chosen = lines.filter((l) => serviceById(l.serviceId)?.category === category).length;
@@ -878,7 +930,7 @@ export function BookingWizard({
               </button>
             );
           })}
-        </nav>
+        </CategoryRail>
         {active && (
           <section aria-labelledby="kiosk-menu-title" className="min-w-0">
             <h2 id="kiosk-menu-title" data-part="menu-title" className="mb-4 text-2xl font-bold text-foreground">{CATEGORY_NAMES[active.category]}</h2>
