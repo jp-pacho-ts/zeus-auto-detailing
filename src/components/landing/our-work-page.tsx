@@ -14,7 +14,7 @@ import { SiteGallery } from "./site-gallery";
 import type { SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
-const LANDING = "/preview/landing";
+const LANDING = "/";
 
 // Built from the /preview/landing sections (hero, workshop stage, concern list, gallery slot, closing band, footer) so both pages read as one site.
 // No shop story, stats or reviews are invented.
@@ -114,7 +114,6 @@ export function OurWorkPage({ copy, gallery = [] }: { copy?: WebsiteCopy; galler
   const photo = (key: string, sizes: string, priority = false) => { const p = pagePhoto(key); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">{websiteText(copy, "ourwork.hero.skip-to-content")}</a>
-    <div className="landing-preview-note">{websiteText(copy, "ourwork.hero.website-preview")}</div>
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">

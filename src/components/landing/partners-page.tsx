@@ -13,7 +13,7 @@ import { SiteGallery } from "./site-gallery";
 import { siteGallery, spotSrc, type SiteGalleryItem } from "@/lib/site-media";
 import "./landing.css";
 
-const LANDING = "/preview/landing";
+const LANDING = "/";
 const COATING_SERVICE = categoryHref("graphene-coating");
 const TINT_SERVICE = `${SERVICES_HOME}#${categoryAnchor("TINT")}`;
 // Website CMS spots (partners.<name>): the admin's upload, else the spot's shipped file in public/media/partners/.
@@ -98,7 +98,6 @@ export function PartnersPage({ copy, gallery }: { copy?: WebsiteCopy; gallery?: 
   const tel = `tel:${brandConfig.contactPhone.replace(/\s/g, "")}`;
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">{websiteText(copy, "partners.hero.skip-to-content")}</a>
-    <div className="landing-preview-note">{websiteText(copy, "partners.hero.website-preview")}</div>
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">

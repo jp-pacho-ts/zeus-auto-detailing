@@ -33,7 +33,7 @@ test("durationRange and paragraphs", () => {
   assert.equal(durationRange({ ...wash, durationLabel: "1–2 days" }), "1–2 days", "the admin's time line wins");
   assert.deepEqual(paragraphs("A\r\n\r\nB\nC\n\n\n"), ["A", "B\nC"]);
   assert.deepEqual(paragraphs(null), []);
-  assert.equal(serviceHref("a b/c"), "/preview/services/a%20b%2Fc");
+  assert.equal(serviceHref("a b/c"), "/services/a%20b%2Fc");
 });
 
 test("the list groups services by category and links each to its page", () => {
@@ -41,9 +41,9 @@ test("the list groups services by category and links each to its page", () => {
   assert.match(html, /<h1 id="lsp-title"><span class="landing-hero-line"><span><span class="lsp-word">Our <\/span><span class="lsp-word">services<span class="landing-gold-dot">\.<\/span><\/span><\/span><\/span> <span class="landing-hero-line landing-hero-sub"><span>Car &amp; motorcycle care in Tacloban City/, "the landing hero title (a span per word) and its tracked line");
   assert.ok(html.indexOf('id="category-wash"') < html.indexOf('id="category-graphene"'), "categories in order");
   assert.doesNotMatch(html, /category-tint/, "empty categories are left out");
-  for (const s of [wash, wax, coat]) assert.match(html, new RegExp(`href="/preview/services/${s.slug}"`));
+  for (const s of [wash, wax, coat]) assert.match(html, new RegExp(`href="/services/${s.slug}"`));
   assert.match(html, /url=%2Fapi%2Fservices%2Fphotos%2Fc0/, "the uploaded cover is the card photo");
-  assert.match(html, /href="\/preview\/landing#services"/, "footer links go to the landing");
+  assert.match(html, /href="\/#services"/, "footer links go to the landing");
 });
 
 test("the list says when the catalog is unavailable", () => {
@@ -73,8 +73,8 @@ test("a service page shows its cover, long description, gallery, prices per size
   assert.match(html, /<b data-workshop-shot="true">01<\/b><span>\/<\/span>02/, "the stage counter");
   assert.match(html, /class="lsp-slide-counter" aria-hidden="true"><b data-slide="true">01<\/b><span>\/<\/span>02/, "the gallery counter");
   assert.match(html, /Pair it with/);
-  assert.match(html, /href="\/preview\/services\/wax"/);
-  assert.match(html, /<a href="\/preview\/services">Services<\/a>/, "breadcrumb back to the list");
+  assert.match(html, /href="\/services\/wax"/);
+  assert.match(html, /<a href="\/services">Services<\/a>/, "breadcrumb back to the list");
   assert.match(html, /href="\/book\?service=basic-wash|href="\/book"/);
 });
 

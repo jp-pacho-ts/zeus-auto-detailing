@@ -11,7 +11,7 @@ const section = (title: string, ...keys: string[]): WebsiteSection => ({ title, 
 const numbered = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
 
 export const WEBSITE_TABS: readonly WebsiteTab[] = [
-  { id: "landing", label: "Landing", href: "/preview/landing", sections: [
+  { id: "landing", label: "Landing", href: "/", sections: [
     section("Hero", "landing.hero.video", "landing.hero.video-phone", "landing.hero.poster", "landing.hero.poster-phone"),
     section("About", "landing.about"),
     section("Concerns", "landing.concerns"),
@@ -22,10 +22,10 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Gallery", "landing.gallery-1", "landing.gallery-2"),
     section("Book your visit", "landing.band"),
   ] },
-  { id: "reviews", label: "Reviews", href: "/preview/landing#reviews", sections: [
+  { id: "reviews", label: "Reviews", href: "/#reviews", sections: [
     section("Existing review photos", ...numbered("landing.review-", 4)),
   ] },
-  { id: "about", label: "About", href: "/preview/about", sections: [
+  { id: "about", label: "About", href: "/about", sections: [
     section("Hero", "about.hero"),
     section("About", "about.about"),
     section("What we do", "about.services", "about.service-wash", "about.service-detailing", "about.service-graphene",
@@ -33,19 +33,19 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Gallery", "about.gallery-1", "about.gallery-2", "gallery.about"),
     section("Book your visit", "about.band"),
   ] },
-  { id: "services", label: "Services", href: "/preview/services", sections: [
+  { id: "services", label: "Services", href: "/services", sections: [
     section("Hero", "services.hero"),
     section("Service photos", "photo.basic-wash", "photo.signature-wash", "photo.exterior-detailing", "photo.full-detailing",
       "photo.eclipse-graphene", "photo.arcane-graphene", "photo.kenzo-graphene"),
   ] },
-  { id: "ourwork", label: "Our work", href: "/preview/ourwork", sections: [
+  { id: "ourwork", label: "Our work", href: "/ourwork", sections: [
     section("Hero", "ourwork.hero"),
     section("How we work", "ourwork.step-wash", "ourwork.step-polish", "ourwork.step-prep", "ourwork.step-coat"),
     section("Promise", "ourwork.promise"),
     section("Gallery", "gallery.ourwork"),
     section("Book your visit", "ourwork.band"),
   ] },
-  { id: "partners", label: "Partnership", href: "/preview/partners", sections: [
+  { id: "partners", label: "Partnership", href: "/partners", sections: [
     section("Hero", "partners.hero-kit"),
     section("About", "partners.kenzo-card"),
     section("Coatings", "partners.kenzo-trio-tall"),
@@ -55,7 +55,7 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Kit and gallery", "partners.kit-box", "partners.kit-trio", ...numbered("partners.gallery-", 8), "gallery.partners"),
     section("Book your visit", "partners.arcane-box"),
   ] },
-  { id: "shared", label: "Shared content", href: "/preview/landing", sections: [
+  { id: "shared", label: "Shared content", href: "/", sections: [
     section("Logo", "logo.dark", "logo.light"),
     section("Menu photos", "menu.about", "menu.services", "menu.ourwork", "menu.partners"),
   ] },

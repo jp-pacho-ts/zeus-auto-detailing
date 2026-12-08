@@ -34,7 +34,7 @@ test("partners: products used in Zeus services, not for sale", () => {
   assert.match(html, /We do not sell the products\./);
   for (const c of PARTNER_COATINGS) {
     const section = html.slice(html.indexOf(`<section id="${c.slug}"`));
-    assert.match(section.slice(0, section.indexOf("</section>")), /href="\/preview\/services#category-graphene">Applied in our graphene coating service/, c.slug);
+    assert.match(section.slice(0, section.indexOf("</section>")), /href="\/services#category-graphene">Applied in our graphene coating service/, c.slug);
   }
   assert.doesNotMatch(html, /50 ml bottle|kit holds|certified installer/i);
 });
@@ -61,10 +61,14 @@ test("partners: brand intros, coating background and the application steps from 
 test("partners: built from the landing's sections, header menu and footer reach both pages", () => {
   const html = page();
   for (const cls of ["landing-hero-art", "landing-about-frame", "landing-about-facts", "landing-concern-list", "landing-gallery-grid", "landing-band-stage", "landing-footer-mark"]) assert.match(html, new RegExp(`class="([^"]* )?${cls}[ "]`), cls);
-  assert.match(html, /<nav class="landing-menu-links"[^>]*>.*href="\/preview\/partners"[^>]*>Partnership</);
-  assert.match(html, /<ul class="landing-footer-links">.*href="\/preview\/landing#visit"/);
+  assert.match(html, /<nav class="landing-menu-links"[^>]*>.*href="\/partners"[^>]*>Partnership</);
+  assert.doesNotMatch(html.slice(html.indexOf('class="landing-menu-links"'), html.indexOf('</nav>', html.indexOf('class="landing-menu-links"'))), /href="\/preview\//, "launch: the menu only links promoted pages");
+  assert.match(html, /<ul class="landing-footer-links">.*href="\/#visit"/);
+  assert.doesNotMatch(html, /landing-preview-note|Website preview/, "launch: no preview note");
   const landing = renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" }));
-  assert.match(landing, /<ul class="landing-footer-links">.*href="\/preview\/partners">Partners<.*href="#visit"/);
+  // Launch: the footer links the public About, Our work and Partners pages, never a /preview path.
+  assert.match(landing, /<ul class="landing-footer-links">.*href="\/about".*href="\/ourwork">Our work<.*href="\/partners">Partners<.*href="#visit"/);
+  assert.doesNotMatch(landing, /href="\/preview\//);
   // Gold only for booking: hero, closing band and the phone bar.
   assert.equal(html.match(/landing-pill landing-gold/g)?.length, 3);
 });
@@ -77,7 +81,7 @@ test("partners: Nexus window film, six shades, published specs only", () => {
   assert.equal(tint.match(/class="partners-tint-specs"/g)?.length, 2);
   assert.match(tint, /<td>1095<\/td><td>10%<\/td><td>92%<\/td><td>99%<\/td><td>72%<\/td>/);
   assert.match(tint, /<td>2590<\/td><td>25%<\/td><td>93%<\/td><td>99%<\/td><td>63%<\/td>/);
-  assert.match(tint, /href="\/preview\/services#category-tint">Applied in our window tint service/);
+  assert.match(tint, /href="\/services#category-tint">Applied in our window tint service/);
   const brands = html.slice(html.indexOf('<section id="brands"'), html.indexOf('<section id="coatings"'));
   assert.match(brands, /<span>Korea<\/span>Nexus Tint Philippines<\/h3><p>A Korean window-film brand made by NEXFIL/);
   assert.match(html, /The coatings and window films we use at Zeus/);

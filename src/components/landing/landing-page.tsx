@@ -61,7 +61,6 @@ export function LandingPage({ copy, catalog, status, versions, reviews }: { copy
     <script id={HOME_INTRO_PREPAINT_ID} dangerouslySetInnerHTML={{ __html: HOME_INTRO_PREPAINT }} />
     <LandingIntro>
     <a className="landing-skip" href="#landing-main">{websiteText(copy, "landing.hero.skip-to-content")}</a>
-    <div className="landing-preview-note">{websiteText(copy, "landing.hero.website-preview")}</div>
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">

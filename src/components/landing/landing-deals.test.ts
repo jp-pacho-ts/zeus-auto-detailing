@@ -83,7 +83,7 @@ test("top picks lead with promos (the discount as the hero) and never show a dis
   assert.match(featured, /<dl class="landing-showroom-specs"><div><dt>You save up to<\/dt><dd>₱150<\/dd><\/div><\/dl>/);
   assert.match(featured, /<dt>Small<\/dt><dd><span class="landing-sr">Promo price <\/span><strong>₱850<\/strong><s>/);
   assert.match(featured, /<dt>Large<\/dt><dd><strong>₱1,200<\/strong><\/dd>/);
-  assert.match(featured, /href="\/preview\/services\/basic-wash">Details/);
+  assert.match(featured, /href="\/services\/basic-wash">Details/);
   assert.doesNotMatch(featured, /plain/, "the Wash place is taken by the promo");
   // Nothing on promo: the lead service still shows as a pick, with a plain tag, its normal prices and no discount.
   const calm = page([service("plain", [offer("s", 50000)])]);
@@ -108,10 +108,10 @@ test("About lists only stated shop facts as spec lines, never unconfirmed hours"
 test("service cards open their category on /preview/services; only known pages resolve, never prototype keys", () => {
   const html = renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" }));
   const care = html.slice(html.indexOf('id="care"'), html.indexOf('id="work"'));
-  for (const kind of ["wash", "detailing", "graphene"]) assert.match(care, new RegExp(`class="landing-care-card" href="/preview/services#category-${kind}"`));
+  for (const kind of ["wash", "detailing", "graphene"]) assert.match(care, new RegExp(`class="landing-care-card" href="/services#category-${kind}"`));
   // Selector panels: the first opens by default; the vertical spine title is decoration, the h3 is the real name.
   assert.equal(care.match(/data-active="true"/g)?.length, 1);
-  assert.match(care, /href="\/preview\/services#category-wash" data-active="true"/);
+  assert.match(care, /href="\/services#category-wash" data-active="true"/);
   assert.match(care, /<span class="landing-care-spine" aria-hidden="true">Wash<\/span><div class="landing-care-content"><h3>Wash<\/h3>/);
   assert.equal(categoryPage("wash")?.title, "Wash");
   assert.equal(categoryPage("constructor"), undefined);
@@ -125,5 +125,5 @@ test("service cards open their category on /preview/services; only known pages r
   assert.equal(menuPage("products"), undefined);
   assert.equal(menuPage("landing"), undefined);
   assert.equal(menuPage("constructor"), undefined);
-  assert.equal(servicePage("a b/c"), "/preview/services/a%20b%2Fc");
+  assert.equal(servicePage("a b/c"), "/services/a%20b%2Fc");
 });

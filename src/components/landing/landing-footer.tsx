@@ -1,6 +1,5 @@
 import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
-import Link from "next/link";
 import { brandConfig } from "@/config/brand";
 import { bookingAction } from "./landing-model";
 
@@ -20,11 +19,12 @@ export function LandingFooter({ copy, base = "", showReviews = true }: { copy?: 
       <nav aria-labelledby="landing-footer-explore">
         <h2 id="landing-footer-explore" className="landing-footer-heading">{websiteText(copy, "shared.footer.explore")}</h2>
         <ul className="landing-footer-links">
-          <li><a href={`${base}#about`}>{websiteText(copy, "shared.footer.about")}</a></li>
+          <li><a href="/about">{websiteText(copy, "shared.footer.about")}</a></li>
           <li><a href={`${base}#services`}>{websiteText(copy, "shared.footer.services-and-prices")}</a></li>
           <li><a href={`${base}#estimate`}>{websiteText(copy, "shared.footer.get-an-estimate")}</a></li>
           {showReviews && <li><a href={`${base}#reviews`}>{websiteText(copy, "shared.footer.reviews")}</a></li>}
-          <li><Link href="/preview/partners">{websiteText(copy, "shared.footer.partners")}</Link></li>
+          <li><a href="/ourwork">{websiteText(copy, "shared.hamburger-menu.our-work")}</a></li>
+          <li><a href="/partners">{websiteText(copy, "shared.footer.partners")}</a></li>
           <li><a href={`${base}#visit`}>{websiteText(copy, "shared.footer.visit-the-shop")}</a></li>
         </ul>
       </nav>

@@ -54,8 +54,8 @@ export function securityHeaders(production) {
       ],
     },
     {
-      // The Google Maps frame belongs to the landing preview alone.
-      source: "/preview/landing",
+      // The Google Maps frame belongs to the landing (the homepage) alone.
+      source: "/",
       headers: [{ key: "Content-Security-Policy", value: documentContentSecurityPolicy(production, true) }],
     },
   ];
