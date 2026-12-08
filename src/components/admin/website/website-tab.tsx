@@ -439,6 +439,14 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
   const [draft, setDraft] = React.useState<WebsiteCopy>({});
   const [published, setPublished] = React.useState(false);
   const [invalid, setInvalid] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState<{ key: string; initial: string } | null>(null);
+  const focusTarget = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (focusTarget.current) {
+      document.getElementById(focusTarget.current)?.focus();
+      focusTarget.current = null;
+    }
+  }, [editing]);
   const dirty = Object.keys(draft).length > 0;
   React.useEffect(() => {
     dirtyRef.current = dirty;
@@ -462,6 +470,15 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
     });
   };
 
+  const openEditor = (key: string, initial: string) => {
+    focusTarget.current = key;
+    setEditing({ key, initial });
+  };
+  const closeEditor = (key: string) => {
+    focusTarget.current = `${key}-edit`;
+    setEditing(null);
+  };
+
   return (
     <form aria-label="Section text" className="space-y-4" onSubmit={async (event) => {
       event.preventDefault();
@@ -469,12 +486,14 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
       const empty = Object.keys(changes).find((key) => !changes[key]);
       if (empty) {
         setInvalid(empty);
-        document.getElementById(empty)?.focus();
+        if (editing?.key === empty) document.getElementById(empty)?.focus();
+        else openEditor(empty, draft[empty]);
         return;
       }
       if (await onSave(changes)) {
         dirtyRef.current = false;
         setDraft({});
+        setEditing(null);
         setPublished(true);
       }
     }}>
@@ -490,26 +509,69 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
         {dirty && <a className="inline-flex min-h-11 items-center text-sm underline" href="#website-text-review">Review changes</a>}
         {published && liveLink}
       </div>
-      <div className="space-y-4">
+      <ul className="space-y-2">
         {fields.map(([key, , label, fallback]) => {
           const current = copy[key] ?? fallback;
           const value = draft[key] ?? current;
           const errorId = `${key}-error`;
           const caption = fallback.length > 72 ? `${fallback.slice(0, 69)}...` : fallback;
+          const actionLabel = `${label.toLowerCase()}: ${caption}`;
+          const restoring = current !== fallback && value === fallback;
+          const active = editing?.key === key;
           return (
-            <div key={key} className="space-y-1">
-              <label className="block text-sm font-semibold" htmlFor={key}>{label}<span className="font-normal text-muted-foreground">: {caption}</span></label>
-              <textarea id={key} value={value} rows={fallback.length > 100 ? 3 : 1} maxLength={MAX_WEBSITE_TEXT} disabled={busy}
-                aria-invalid={invalid === key || undefined} aria-describedby={invalid === key ? errorId : undefined}
-                className="block min-h-11 w-full resize-y rounded border border-border bg-background px-3 py-2 text-sm aria-invalid:border-rose-500"
-                onChange={(event) => update(key, event.target.value, current)} />
-              {invalid === key && <p id={errorId} role="alert" className="text-sm text-rose-400">Enter text or restore the original.</p>}
-              {value !== fallback && <button type="button" className="min-h-11 text-sm underline" disabled={busy}
-                aria-label={`Restore original ${label.toLowerCase()}: ${caption}`} onClick={() => update(key, fallback, current)}>Restore original</button>}
-            </div>
+            <li key={key} className="space-y-2 rounded border border-border p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 break-words">
+                  <label className="block text-sm font-semibold" htmlFor={active ? key : undefined}>{label}<span className="font-normal text-muted-foreground">: {caption}</span></label>
+                  {!active && <p className="mt-1 text-sm">{value || "Empty draft"}</p>}
+                </div>
+                {!active && (
+                  <div className="flex flex-wrap gap-2">
+                    <button id={`${key}-edit`} type="button" className={button} disabled={busy} aria-label={`Edit ${actionLabel}`}
+                      onClick={() => openEditor(key, value)}>Edit</button>
+                    {value !== fallback && (
+                      <button type="button" className={button} disabled={busy} aria-label={`Delete custom text for ${actionLabel}`}
+                        onClick={() => { update(key, fallback, current); document.getElementById(`${key}-edit`)?.focus(); }}>
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />Delete custom text
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              {active && (
+                <>
+                  <textarea id={key} value={value} rows={fallback.length > 100 ? 3 : 2} maxLength={MAX_WEBSITE_TEXT} disabled={busy}
+                    aria-invalid={invalid === key || undefined} aria-describedby={invalid === key ? errorId : undefined}
+                    className="block min-h-11 w-full resize-y rounded border border-border bg-background px-3 py-2 text-sm aria-invalid:border-rose-500"
+                    onChange={(event) => update(key, event.target.value, current)} />
+                  {invalid === key && <p id={errorId} role="alert" className="text-sm text-rose-400">Enter text or use Delete custom text to restore the original.</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={button} disabled={busy} onClick={() => {
+                      if (value.trim()) closeEditor(key);
+                      else { setInvalid(key); document.getElementById(key)?.focus(); }
+                    }}>Done editing</button>
+                    <button type="button" className={button} disabled={busy} onClick={() => {
+                      update(key, editing.initial, current);
+                      setInvalid(null);
+                      closeEditor(key);
+                    }}>Cancel edit</button>
+                  </div>
+                </>
+              )}
+              {restoring && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="status" className="text-sm text-muted-foreground">Original text will be restored on publish.</p>
+                  <button type="button" className={button} disabled={busy} onClick={() => {
+                    update(key, current, current);
+                    if (active) closeEditor(key);
+                    else document.getElementById(`${key}-edit`)?.focus();
+                  }}>Keep live text</button>
+                </div>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ul>
       {dirty && (
         <div id="website-text-review" className="scroll-mt-28 space-y-2 rounded border border-border p-3">
           <h5 className="text-sm font-semibold">Review text changes</h5>
