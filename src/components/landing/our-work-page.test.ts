@@ -16,7 +16,7 @@ test("our work: one H1, four shop steps on the landing's workshop stage, each li
   assert.match(html, /<h1 id="landing-hero-title">.*Our work/);
   assert.equal(html.match(/class="landing-step"/g)?.length, 4);
   assert.match(html, /<b data-workshop-shot[^>]*>01<\/b><span>\/<\/span>04/);
-  for (const page of ["wash", "detailing", "graphene-coating"]) assert.match(html, new RegExp(`href="/preview/services/${page}"`));
+  for (const page of ["wash", "detailing", "graphene-coating"]) assert.match(html, new RegExp(`href="/services/${page}"`));
 });
 
 test("our work: every workshop slide lists the four named steps of its work", () => {
@@ -63,7 +63,6 @@ test("our work: booking actions and footer links point at real routes", () => {
   assert.match(html, /id="landing-closing-cta"[\s\S]*?href="\/book"/);
   assert.match(html, /href="\/book\/manage"/);
   assert.match(html, /href="\/preview\/landing#services"/);
-  // One link: the menu's Our work opens this page, never the old /preview/work.
-  assert.match(html, /<a href="\/preview\/ourwork">Our work<\/a>/);
+  assert.doesNotMatch(html.slice(html.indexOf('class="landing-menu-links"'), html.indexOf('</nav>', html.indexOf('class="landing-menu-links"'))), /href="\/preview\//, "launch: the menu only links promoted pages");
   assert.doesNotMatch(html, /href="\/preview\/work"/);
 });

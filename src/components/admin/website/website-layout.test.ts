@@ -16,8 +16,8 @@ test("W1 every photo, video and gallery is on exactly one tab", () => {
 
 test("W2 one tab per page the menu opens, then the shared logo and menu, then the coming-soon home page", () => {
   assert.deepEqual(WEBSITE_TABS.map((t) => [t.label, t.href]), [
-    ["Landing", "/preview/landing"], ["Reviews", "/preview/landing#reviews"], ["About", "/preview/about"], ["Services", "/preview/services"], ["Our work", "/preview/ourwork"],
-    ["Partnership", "/preview/partners"], ["Shared content", "/preview/landing"], ["Coming soon", "/"],
+    ["Landing", "/"], ["Reviews", "/#reviews"], ["About", "/preview/about"], ["Services", "/services"], ["Our work", "/preview/ourwork"],
+    ["Partnership", "/preview/partners"], ["Shared content", "/"], ["Coming soon", "/"],
   ]);
   const page = { Landing: "Landing", Reviews: "Landing", About: "About", Services: "Services", "Our work": "Our work", Partnership: "Partners", "Coming soon": "Home" } as Record<string, string>;
   for (const tab of WEBSITE_TABS) {
@@ -48,7 +48,7 @@ test("W4 a card drops the section name its section heading already shows", () =>
 test("the section editor pairs live page text and media in one place", () => {
   const landing = WEBSITE_TABS.find((tab) => tab.id === "landing")!;
   const care = websiteEditorSections(landing).find((section) => section.title === "Our services")!;
-  assert.equal(care.href, "/preview/landing#care");
+  assert.equal(care.href, "/#care");
   assert.ok(care.keys.includes("landing.care-wash"));
   assert.ok(care.fields.some(([key]) => key === "landing.our-services.choose-your-service"));
   const shared = WEBSITE_TABS.find((tab) => tab.id === "shared")!;

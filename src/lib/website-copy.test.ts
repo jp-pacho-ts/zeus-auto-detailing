@@ -34,12 +34,12 @@ test("saved copy reaches each public page and the hamburger menu as plain text",
     "services.services-and-prices.our-services": "Detailing services",
     "home.hero.coming": "Opening",
     "shared.hamburger-menu.book-now": "Reserve a time",
-    "shared.hamburger-menu.about": "Meet <Zeus>",
+    "shared.hamburger-menu.services": "Meet <Zeus>",
   };
   const landing = renderToStaticMarkup(createElement(LandingPage, { copy, catalog: null, status: "OPEN" }));
   assert.match(landing, /Landing &amp; care/);
   assert.match(landing, /Reserve a time/);
-  assert.match(landing, /href="\/preview\/about">Meet &lt;Zeus&gt;<\/a>/);
+  assert.match(landing, /href="\/services">Meet &lt;Zeus&gt;<\/a>/);
   assert.match(renderToStaticMarkup(AboutPage({ copy })), /About our shop/);
   assert.match(renderToStaticMarkup(OurWorkPage({ copy })), /Our detailing process/);
   assert.match(renderToStaticMarkup(PartnersPage({ copy })), /Our products/);

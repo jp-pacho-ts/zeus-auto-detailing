@@ -13,13 +13,13 @@ test("about: one H1 with the owner's tagline, cars and motorcycles, a link to ev
   assert.match(html, /<h1 id="landing-hero-title">.*About Zeus.*Good paint deserves great protection/);
   assert.match(html, /we take pride in making every vehicle look its best/);
   assert.match(html, /Motorcycles get the same care/);
-  for (const kind of ["wash", "detailing", "graphene", "tint", "ppf", "repaint"]) assert.match(html, new RegExp(`href="/preview/services#category-${kind}"`));
+  for (const kind of ["wash", "detailing", "graphene", "tint", "ppf", "repaint"]) assert.match(html, new RegExp(`href="/services#category-${kind}"`));
   assert.match(html, /href="\/preview\/ourwork"/);
   // Magazine layout: the tagline is the pull quote and What we do is a six-row contents list.
   assert.match(html, /class="about-quote"[^>]*>.*Good paint deserves great protection/);
   assert.equal(html.match(/<ol class="about-contents">/g)?.length, 1);
   assert.equal(html.split('<ol class="about-contents">')[1].split("</ol>")[0].match(/<li>/g)?.length, 6);
-  assert.match(html, /href="\/preview\/about"/);
+  assert.doesNotMatch(html.slice(html.indexOf('class="landing-menu-links"'), html.indexOf('</nav>', html.indexOf('class="landing-menu-links"'))), /href="\/preview\//, "launch: the menu only links promoted pages");
   // Hours are confirmed by phone on every preview page; none are stated here.
   assert.doesNotMatch(html, /08:00|Monday/);
 });

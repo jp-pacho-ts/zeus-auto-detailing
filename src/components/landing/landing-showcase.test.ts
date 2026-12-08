@@ -253,6 +253,6 @@ test("Top picks: each pick's Book button carries that service into booking, not 
   const featured = section(page(), "featured");
   const books = [...featured.matchAll(/<a class="landing-kbtn landing-k-outline" href="([^"]*)"/g)].map((m) => m[1]);
   assert.ok(books.length > 0, "the showroom renders picks");
-  const details = [...featured.matchAll(/href="\/preview\/services\/([^"#]+)"/g)].map((m) => m[1]);
+  const details = [...featured.matchAll(/href="\/services\/([^"#]+)"/g)].map((m) => m[1]);
   assert.deepEqual(books, details.map((slug) => `/book?service=${slug}`));
 });

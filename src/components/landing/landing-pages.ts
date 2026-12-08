@@ -13,7 +13,7 @@ export const CATEGORY_LABEL: Record<CatalogServiceKind, string> = {
   WASH: "Wash", DETAILING: "Detailing", GRAPHENE: "Graphene coating", TINT: "Window tint", PPF: "Paint protection film", REPAINT: "Repaint",
 };
 
-export const SERVICES_HOME = "/preview/services";
+export const SERVICES_HOME = "/services";
 export const servicePage = (slug: string) => `${SERVICES_HOME}/${encodeURIComponent(slug)}`;
 export const categoryAnchor = (c: CatalogServiceKind) => `category-${c.toLowerCase()}`;
 // The landing's category cards open their section of /preview/services.

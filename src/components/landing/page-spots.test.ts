@@ -42,7 +42,8 @@ test("P2 About and Our work use only their own spots, not the shared service-car
 test("P3 the menu photos are their own spots on every page", () => {
   const menu = SITE_SPOTS.filter((s) => s.key.startsWith("menu."));
   assert.equal(menu.length, 4);
-  for (const [page, html] of pages) for (const spot of menu) assert.ok(shows(html, spot.key), `${page} menu shows ${spot.key}`);
+  // Launch: only Services is in the menu until About, Our work and Partnership are promoted.
+  for (const [page, html] of pages) assert.ok(shows(html, "menu.services"), `${page} menu shows menu.services`);
 });
 
 test("P4 a page photo starts as the shop photo it replaces: same file, alt text and focal point", () => {
@@ -85,7 +86,7 @@ test("P6 every picture on a page carries the version current when the page rende
     assert.equal(HERO_POSTER_FILES.desktop, v("home.hero.poster"));
     assert.equal(HERO_VIDEO_FILES.phone, v("home.hero.video-phone"));
     const html = renderToStaticMarkup(createElement(LandingPage, { catalog, status: "OPEN" })) + renderToStaticMarkup(createElement(AboutPage));
-    for (const key of ["landing.about", "landing.band", "landing.hero.poster", "landing.hero.poster-phone", "menu.about", "logo.dark", "about.hero"]) {
+    for (const key of ["landing.about", "landing.band", "landing.hero.poster", "landing.hero.poster-phone", "menu.services", "logo.dark", "about.hero"]) {
       assert.ok(shows(html, key), `${key} is shown at ${spotSrc(key)}`);
     }
     assert.doesNotMatch(html, /site-media(%2F|\/)spot(%2F|\/)[a-z0-9.-]+("|&)/, "no picture keeps the plain URL");
