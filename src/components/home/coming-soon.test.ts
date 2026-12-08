@@ -3,7 +3,8 @@ import { afterEach, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
-import HomePage from "@/app/page";
+// "/" now serves the landing; the ComingSoon component keeps its own checks.
+import { ComingSoon as HomePage } from "@/components/home/coming-soon";
 import {
   HOME_INTRO_PREPAINT,
   HOME_INTRO_PENDING_CSS,

@@ -11,11 +11,12 @@ const { LandingPage } = require("./landing-page") as typeof import("./landing-pa
 const offer = { vehicleCategoryId: "s", onlineBooking: "PRICED", state: "OFFERED", unitPriceCentavos: 50000, pickupPriceCentavos: undefined, duration: { kind: "TIMED", minutes: 45 } };
 const service = (id: string, name: string, category: string) => ({ id, slug: id, name, category, type: "BASE", unit: "VEHICLE", description: null, inclusions: [], offers: [offer] }) as unknown as ServicePackage;
 const catalog = { catalogReleaseId: "release", catalogVersion: 1, vehicleCategories: [{ id: "s", code: "S", name: "Small" }], services: [service("wash", "Basic Wash", "WASH"), service("gloss", "Graphene Coat", "GRAPHENE"), service("tint", "Window Tint", "TINT")], addOnCompatibility: [] } as unknown as BookingCatalog;
-const page = (status: "OPEN" | "PAUSED" | "UNKNOWN") => renderToStaticMarkup(createElement(LandingPage, { catalog, status }));
+const page = (status: "OPEN" | "PAUSED" | "UNKNOWN") => renderToStaticMarkup(createElement(LandingPage, { catalog, status, view: "services" }));
+const home = (status: "OPEN" | "PAUSED" | "UNKNOWN") => renderToStaticMarkup(createElement(LandingPage, { catalog, status }));
 const text = (html: string) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
 
 test("approved cinematic page: deck H1, generic gallery/feedback only, no dashes or 'coming soon' filler", () => {
-  const html = page("OPEN"), words = text(html);
+  const html = home("OPEN"), words = text(html);
   assert.equal(html.match(/<h1[\s>]/g)?.length, 1);
   assert.match(html, /<h1>Car and motorcycle detailing in Tacloban City<\/h1>/);
   assert.match(html, /class="landing-word" aria-hidden="true">ZEUS</);
@@ -29,7 +30,7 @@ test("approved cinematic page: deck H1, generic gallery/feedback only, no dashes
 });
 
 test("gold budget: header CTA is neutral; gold only on hero, band and phone-bar pills; the band has one hairline", () => {
-  const html = page("OPEN");
+  const html = home("OPEN");
   assert.match(html, /class="landing-pill landing-outline landing-header-cta" href="\/book">Book an appointment</);
   assert.equal(html.match(/landing-pill landing-gold/g)?.length, 3);
   assert.equal(html.match(/landing-hairline/g)?.length, 1);
@@ -41,9 +42,8 @@ test("booking states reach every pill and card arrow; PAUSED arrows call the sho
   assert.match(paused, /class="landing-arrow" href="tel:\+639300162234" aria-label="Call to book Basic Wash"/);
   assert.match(paused, /Online booking is paused\. Call or message us to book\./);
   assert.doesNotMatch(paused, /Book online, or call/);
-  const unknown = page("UNKNOWN");
-  assert.match(unknown, /We could not check online booking just now\./);
-  assert.match(unknown, /aria-label="Book Basic Wash"/);
+  assert.match(home("UNKNOWN"), /We could not check online booking just now\./);
+  assert.match(page("UNKNOWN"), /aria-label="Book Basic Wash"/);
 });
 
 test("no JS: the toggles are buttons, disabled until hydration; the band image is in the HTML with doors marked decorative", () => {
@@ -57,7 +57,7 @@ test("no JS: the toggles are buttons, disabled until hydration; the band image i
 test("photos (17.13): a photo only on its own service, lazy next/image with size and alt; other cards keep the labelled frame", () => {
   const services = [service("s1", "Basic Wash", "WASH"), service("s2", "Premium Wash", "WASH"), service("s3", "Kenzo", "GRAPHENE"), service("s4", "Regular Tint", "TINT")];
   ["basic-wash", "premium-wash", "kenzo-graphene", "regular-tint"].forEach((slug, i) => { services[i].slug = slug; });
-  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN" }));
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN", view: "services" }));
   // Editorial process/coating images are separate from slug-bound catalog cards (P1-89 D4).
   const servicesHtml = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
   const imgs = servicesHtml.match(/<img [^>]*url=%2Fmedia%2Flanding%2F[^>]+>/g) ?? [];
@@ -96,7 +96,7 @@ test("photo files (17.13): one 4:3 WebP per mapped service, under 250 KB, with n
 test("photos: a slug that names an Object prototype key gets the labelled frame, not a broken render", () => {
   const services = [service("p1", "Odd Wash", "WASH"), service("p2", "Odd Coat", "GRAPHENE")];
   services[0].slug = "constructor"; services[1].slug = "__proto__";
-  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN" }));
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services } as unknown as BookingCatalog, status: "OPEN", view: "services" }));
   const servicesHtml = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
   assert.doesNotMatch(servicesHtml, /url=%2Fmedia%2Flanding%2F/);
   assert.equal(servicesHtml.match(/Photo coming soon/g)?.length, 2);
@@ -105,7 +105,7 @@ test("photos: a slug that names an Object prototype key gets the labelled frame,
 test("coatings summaries use the same arrow icon as the cards, never a text glyph (UI/UX P1-89 copy note)", () => {
   // P1-90 F1: the comparison lists packages with catalog inclusions, so the fixture gives two packages inclusions.
   const withInclusions = (id: string, name: string) => ({ ...service(id, name, "GRAPHENE"), inclusions: ["Decon wash"] }) as unknown as ServicePackage;
-  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services: [withInclusions("gloss", "Graphene Coat"), withInclusions("gloss2", "Graphene Top")] } as unknown as BookingCatalog, status: "OPEN" }));
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services: [withInclusions("gloss", "Graphene Coat"), withInclusions("gloss2", "Graphene Top")] } as unknown as BookingCatalog, status: "OPEN", view: "services" }));
   assert.doesNotMatch(text(html), /↗/);
   const coatings = html.slice(html.indexOf('id="coatings"'), html.indexOf('id="gallery"'));
   assert.match(coatings, /class="landing-arrow" href="[^"]+" aria-label="Book Graphene Coat"><svg[^>]*aria-hidden="true"/);
@@ -113,7 +113,7 @@ test("coatings summaries use the same arrow icon as the cards, never a text glyp
 
 test("CEO rule A on the page: services cards and coatings summaries say 'Price depends on size' before a size is chosen", () => {
   const sized = { ...service("eclipse", "Eclipse", "GRAPHENE"), inclusions: ["Decon wash"], offers: [{ ...offer, vehicleCategoryId: "s", unitPriceCentavos: 1170000 }, { ...offer, vehicleCategoryId: "m", unitPriceCentavos: 1215000 }] } as unknown as ServicePackage;
-  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, vehicleCategories: [{ id: "s", code: "S", name: "Small" }, { id: "m", code: "M", name: "Medium" }], services: [sized, { ...service("kenzo", "Kenzo", "GRAPHENE"), inclusions: ["Decon wash"] }] } as unknown as BookingCatalog, status: "OPEN" }));
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, vehicleCategories: [{ id: "s", code: "S", name: "Small" }, { id: "m", code: "M", name: "Medium" }], services: [sized, { ...service("kenzo", "Kenzo", "GRAPHENE"), inclusions: ["Decon wash"] }] } as unknown as BookingCatalog, status: "OPEN", view: "services" }));
   // Graphene tab card and the Coatings phone block (P1-90: the comparison needs two packages with inclusions; the table cell is a td).
   assert.equal(html.match(/<p class="landing-price"[^>]*>Price depends on size<\/p>/g)?.length, 2);
   assert.doesNotMatch(text(html), /from ₱11,700/);

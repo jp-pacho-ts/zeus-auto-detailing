@@ -20,17 +20,18 @@ const services = [
   service("kenzo-graphene", "Kenzo", "GRAPHENE", ["Decon wash", "Graphene base", "Graphene top"], [multiDay("s", 1750000)]),
 ];
 const catalog = (over: Partial<BookingCatalog> = {}) => ({ catalogReleaseId: "release", catalogVersion: 1, vehicleCategories: sizes, services, addOnCompatibility: [], ...over }) as unknown as BookingCatalog;
-const page = (status: "OPEN" | "PAUSED" | "UNKNOWN" = "OPEN", c: BookingCatalog | null = catalog()) => renderToStaticMarkup(createElement(LandingPage, { catalog: c, status }));
+const page = (status: "OPEN" | "PAUSED" | "UNKNOWN" = "OPEN", c: BookingCatalog | null = catalog(), view: "home" | "services" = "home") => renderToStaticMarkup(createElement(LandingPage, { catalog: c, status, view }));
+const servicesPage = (status: "OPEN" | "PAUSED" | "UNKNOWN" = "OPEN", c: BookingCatalog | null = catalog()) => page(status, c, "services");
 const section = (html: string, id: string) => { const start = html.indexOf(`id="${id}"`); assert.ok(start > 0, id); return html.slice(start, html.indexOf("</section>", start)); };
 
 test("What we do: the process stage names each category, links its catalog services and its prices, and uses the approved stage photos", () => {
   const work = section(page(), "work");
   assert.match(work, /<h2[^>]*>What we do in the shop<\/h2>/);
   for (const name of ["Wash", "Detailing", "Graphene"]) assert.match(work, new RegExp(`<h3[^>]*>${name}</h3>`));
-  assert.match(work, /href="#service-basic-wash"[^>]*>Basic Wash</);
-  assert.match(work, /href="#service-eclipse-graphene"[^>]*>Eclipse</);
-  assert.match(work, /href="#services-WASH"[^>]*>See wash prices</);
-  assert.match(work, /href="#services-GRAPHENE"[^>]*>See graphene prices</);
+  assert.match(work, /href="\/services#service-basic-wash"[^>]*>Basic Wash</);
+  assert.match(work, /href="\/services#service-eclipse-graphene"[^>]*>Eclipse</);
+  assert.match(work, /href="\/services#services-WASH"[^>]*>See wash prices</);
+  assert.match(work, /href="\/services#services-GRAPHENE"[^>]*>See graphene prices</);
   // Wash = signature-wash, Detailing = exterior-detailing, Graphene = arcane (identity 5.3); never the coatings photo.
   const photos = [...work.matchAll(/url=%2Fmedia%2Flanding%2F([a-z-]+)\.webp/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(photos)], ["signature-wash", "exterior-detailing", "arcane"]);
@@ -38,7 +39,7 @@ test("What we do: the process stage names each category, links its catalog servi
 });
 
 test("Coatings: a full-bleed eclipse photo, then a real comparison table of the graphene packages; phones get stacked blocks", () => {
-  const coatings = section(page(), "coatings");
+  const coatings = section(servicesPage(), "coatings");
   assert.match(coatings, /<h2[^>]*>Coatings and films<\/h2>/);
   assert.match(coatings, /url=%2Fmedia%2Flanding%2Feclipse\.webp/);
   assert.doesNotMatch(coatings, /landing-coating-edge/, "the edge frame that drew the black strip is gone");
@@ -79,7 +80,7 @@ test("Hero: phones get the whole-car still photo; desktop keeps the terminal pos
 });
 
 test("Cards: chips sit on the photo, each card has its service anchor, and Kenzo is contained on a dark mat", () => {
-  const services = section(page(), "services");
+  const services = section(servicesPage(), "services");
   assert.match(services, /id="service-basic-wash"/);
   assert.match(services, /class="landing-photo[^"]*"><span class="landing-chips">/);
   assert.match(services, /class="landing-photo landing-photo-contain"/);
@@ -89,7 +90,7 @@ test("Visit: the address stands large above equal cards, and the feedback slot s
   const html = page(), visit = section(html, "visit");
   assert.match(visit, /<p class="landing-visit-address">Brgy 95 Caibaan, Tacloban City<\/p>/);
   assert.match(visit, /Customer feedback will appear here\./);
-  assert.match(html, /<nav class="landing-desktop-nav"[^>]*>.*href="#faq"[^>]*>FAQ</);
+  assert.match(html, /<nav class="landing-desktop-nav"[^>]*>.*href="\/#faq"[^>]*>FAQ</);
 });
 
 test("Barlow Condensed is used for the outlined ZEUS word only (CEO, P1-90)", () => {
@@ -101,12 +102,12 @@ test("Barlow Condensed is used for the outlined ZEUS word only (CEO, P1-90)", ()
 
 test("UI/UX F1: a graphene package with no catalog inclusions is left out of the comparison; under two packages, no comparison", () => {
   const moto = service("motorcycle-graphene", "Motorcycle Graphene", "GRAPHENE", [], [multiDay("m", 200000)]);
-  const coatings = section(page("OPEN", catalog({ services: [...services, moto] } as Partial<BookingCatalog>)), "coatings");
+  const coatings = section(servicesPage("OPEN", catalog({ services: [...services, moto] } as Partial<BookingCatalog>)), "coatings");
   assert.doesNotMatch(coatings, /<th scope="col"[^>]*>Motorcycle Graphene<\/th>/);
   assert.doesNotMatch(coatings.slice(coatings.indexOf("landing-compare-blocks")), /<h4>Motorcycle Graphene<\/h4>/);
   assert.match(coatings, /<th scope="col"[^>]*>Kenzo<\/th>/);
   // The motorcycle package keeps its card in the Graphene tab.
-  assert.match(section(page("OPEN", catalog({ services: [...services, moto] } as Partial<BookingCatalog>)), "services"), /id="service-motorcycle-graphene"/);
-  const one = section(page("OPEN", catalog({ services: [...services.filter((s) => s.slug !== "kenzo-graphene"), moto] } as Partial<BookingCatalog>)), "coatings");
+  assert.match(section(servicesPage("OPEN", catalog({ services: [...services, moto] } as Partial<BookingCatalog>)), "services"), /id="service-motorcycle-graphene"/);
+  const one = section(servicesPage("OPEN", catalog({ services: [...services.filter((s) => s.slug !== "kenzo-graphene"), moto] } as Partial<BookingCatalog>)), "coatings");
   assert.doesNotMatch(one, /Compare graphene packages|<table/);
 });

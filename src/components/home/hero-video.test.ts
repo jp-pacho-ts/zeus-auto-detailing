@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
-import HomePage from "@/app/page";
+// "/" now serves the landing; the ComingSoon component keeps its own checks.
+import { ComingSoon as HomePage } from "@/components/home/coming-soon";
 import { HERO_VIDEO_FILES, chooseHeroVideo } from "@/components/home/hero-video";
 
 const html = () => renderToStaticMarkup(HomePage());

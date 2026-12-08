@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
-test("CEO override: unlisted public preview has no auth/session gate or private restore guard", () => {
-  const page = source("src/app/preview/landing/page.tsx");
-  assert.doesNotMatch(page, /getStaffSession|loadAdminPreview|notFound/);
-  assert.match(page, /index: false, follow: false/);
+test("launch: the landing is the public homepage and /services; the old preview redirects to /", () => {
+  for (const path of ["src/app/page.tsx", "src/app/services/page.tsx"]) {
+    const page = source(path);
+    assert.match(page, /LandingPage/);
+    assert.doesNotMatch(page, /getStaffSession|loadAdminPreview|notFound|index: false|ComingSoon/);
+  }
+  assert.match(source("src/app/preview/landing/page.tsx"), /permanentRedirect\("\/"\)/);
   assert.doesNotMatch(source("src/components/landing/landing-lifecycle.tsx"), /pagehide|pageshow|location.reload|auth\/session/);
   assert.doesNotMatch(source("src/proxy.ts"), /previewCookiePresent/);
 });
-test("public ComingSoon switch and its video remain isolated", () => {
-  const home = source("src/app/page.tsx");
-  assert.match(home, /RESTORE_ORIGINAL_HOMEPAGE = false/);
-  assert.doesNotMatch(home, /LandingPage/);
+test("the old home video stays without player controls", () => {
   assert.doesNotMatch(source("src/components/home/home-video.tsx"), /Pause video|Play video/);
 });
 

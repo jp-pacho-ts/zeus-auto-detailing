@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CircleAlert, Info, MessageCircle, Phone } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import type { BookingCatalog } from "@/types/catalog-contracts";
@@ -20,7 +21,8 @@ const STAGES = [
 ] as const;
 
 // Copy: the P1-88 17.12.3 deck, the P1-89 approved strings and the P1-90 strategy 9.1/9.2 strings; {values} come from brandConfig or the catalog.
-export function LandingPage({ catalog, status }: { catalog: BookingCatalog | null; status: LandingStatus }) {
+// view "home" is /, view "services" is /services (services, estimate and coatings); links between them use absolute paths.
+export function LandingPage({ catalog, status, view = "home" }: { catalog: BookingCatalog | null; status: LandingStatus; view?: "home" | "services" }) {
   const phone = brandConfig.contactPhone.replace(/\s/g, "");
   const tel = `tel:${phone}`;
   const booking = bookingAction(status, phone);
@@ -36,27 +38,33 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
   const multiDayCoating = !!display?.services.some((s) => s.category === "GRAPHENE" && s.offers.some((o) => o.duration.kind === "MULTI_DAY"));
   const motorcycles = !!display?.vehicleCategories.some((s) => s.code === "MOTOR");
   const faq = [
-    { question: "How much will it cost for my vehicle?", answer: <p>Prices depend on your vehicle size. Choose your size under <a href="#services">Services and prices</a>, or <a href="#estimate">get an estimate</a>.</p> },
+    { question: "How much will it cost for my vehicle?", answer: <p>Prices depend on your vehicle size. Choose your size under <a href="/services">Services and prices</a>, or <a href="/services#estimate">get an estimate</a>.</p> },
     { question: "How long does a service take?", answer: <p>Each service shows its time on its card.{multiDayCoating && " Some coatings take more than one day."}</p> },
     { question: "Can I book online?", answer: <p>{status === "OPEN" ? <>Yes. Choose your services and a date at <a href={booking.href}>Book an appointment</a>.</> : status === "PAUSED" ? pausedLine : unknownLine}</p> },
     { question: "Can I change my booking?", answer: <p>Yes. Use <a href="/book/manage">Manage booking</a> with the details from your booking.</p> },
     ...(motorcycles ? [{ question: "Do you work on motorcycles?", answer: <p>Yes. Choose a motorcycle size to see motorcycle prices.</p> }] : []),
     { question: "What are your opening hours?", answer: <p><a href={tel}>Call {brandConfig.displayPhone} to confirm hours.</a></p> },
     { question: "Where is the shop?", answer: <p>{brandConfig.address}. Landmark: {brandConfig.landmark}. <a href={directions} target="_blank" rel="noreferrer" aria-label="Get directions, opens Google Maps">Get directions</a></p> },
-    { question: "What does a graphene package include?", answer: <p>Open What&apos;s included on each package, or compare them under <a href="#coatings">Coatings and films</a>.</p> },
+    { question: "What does a graphene package include?", answer: <p>Open What&apos;s included on each package, or compare them under <a href="/services#coatings">Coatings and films</a>.</p> },
   ];
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">Skip to content</a>
-    <div className="landing-preview-note">Website preview. Some sections are not finished yet.</div>
     <LandingHeader logo={brandConfig.logoUrl} label={booking.label} href={booking.href} phone={phone} />
     <main id="landing-main">
+      {view === "services" ? <>
+      <section id="top" className="landing-section landing-wrap"><h1>Services and prices</h1><p className="landing-lede">Washes, detailing, graphene coating, window tint, paint protection film and panel repaint. Choose your vehicle size to see prices.</p></section>
+      {display ? <LandingServices catalog={display} phone={phone} messenger={brandConfig.facebookMessengerUrl} status={status} /> : <>
+        <section id="services" className="landing-section landing-wrap landing-ground-muted"><h2>Services and prices</h2>{unavailable}<div id="estimate"><h2>Estimate your price</h2>{unavailable}</div></section>
+        <section id="coatings" className="landing-coatings"><CoatingsBleed /><div className="landing-wrap landing-compare"><p><a href={brandConfig.facebookMessengerUrl}>Ask about coatings on Messenger</a></p></div></section>
+      </>}
+      </> : <>
       <section id="top" className="landing-hero">
         <LandingVideo />
         <div className="landing-wrap landing-hero-copy">
           <span className="landing-word" aria-hidden="true">ZEUS</span>
           <h1>Car and motorcycle detailing in Tacloban City</h1>
           <p className="landing-lede">Washes, detailing, graphene coating, window tint, paint protection film and panel repaint.</p>
-          <div id="landing-hero-actions" className="landing-actions">{gold()}<a className="landing-pill landing-outline" href="#services">See services and prices</a></div>
+          <div id="landing-hero-actions" className="landing-actions">{gold()}<a className="landing-pill landing-outline" href="/services">See services and prices</a></div>
           {status === "PAUSED" && <p className="landing-status"><Info aria-hidden="true" /><span>{pausedLine}</span></p>}
           {status === "UNKNOWN" && <p className="landing-status"><Info aria-hidden="true" /><span>{unknownLine}</span></p>}
           <p className="landing-hero-address">{brandConfig.location} · <a href={tel}>Call {brandConfig.displayPhone} to confirm hours</a></p>
@@ -71,17 +79,18 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
               <h3 className="landing-step-name">{stage.name}</h3>
               {/* Below 1024 px the photo sits with its step; from 1024 px the photos pass in their own column. Only one copy is displayed at any width. */}
               <div className="landing-step-photo">{photo(stage.photo, "(max-width: 767px) 100vw, 60vw")}</div>
-              {names.length > 0 && <ul className="landing-step-links">{names.map((s) => <li key={s.id}><a href={`#service-${s.slug}`}>{s.name}</a></li>)}</ul>}
-              <a className="landing-step-prices" href={`#services-${stage.category}`}>See {stage.name.toLowerCase()} prices</a>
+              {names.length > 0 && <ul className="landing-step-links">{names.map((s) => <li key={s.id}><a href={`/services#service-${s.slug}`}>{s.name}</a></li>)}</ul>}
+              <a className="landing-step-prices" href={`/services#services-${stage.category}`}>See {stage.name.toLowerCase()} prices</a>
             </div>;
           })}</div>
           <div className="landing-stage-photos">{STAGES.map((stage) => <div key={stage.category} className="landing-stage-photo" data-step={stage.category}>{photo(stage.photo, "(min-width: 1024px) 700px, 100vw")}</div>)}</div>
         </div>
       </section>
-      {display ? <LandingServices catalog={display} phone={phone} messenger={brandConfig.facebookMessengerUrl} status={status} /> : <>
-        <section id="services" className="landing-section landing-wrap landing-ground-muted"><h2>Services and prices</h2>{unavailable}<div id="estimate"><h2>Estimate your price</h2>{unavailable}</div></section>
-        <section id="coatings" className="landing-coatings"><CoatingsBleed /><div className="landing-wrap landing-compare"><p><a href={brandConfig.facebookMessengerUrl}>Ask about coatings on Messenger</a></p></div></section>
-      </>}
+      <section id="services" className="landing-section landing-wrap landing-ground-muted" aria-labelledby="landing-services-title">
+        <h2 id="landing-services-title">Services and prices</h2>
+        <p className="landing-muted">Prices depend on your vehicle size. See every service, compare coatings and estimate your price.</p>
+        <div className="landing-actions"><a className="landing-pill landing-outline" href="/services">See services and prices</a><a href="/services#estimate">Estimate your price</a></div>
+      </section>
       <section id="gallery" className="landing-section landing-wrap landing-gallery" aria-labelledby="landing-gallery-title">
         <h2 id="landing-gallery-title">Gallery</h2>
         <div className="landing-gallery-slots"><p>Gallery photos will appear here.</p><div className="landing-gallery-small" aria-hidden="true" /></div>
@@ -109,6 +118,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
         </div>
         <aside className="landing-feedback"><h3>Customer feedback</h3><p className="landing-muted">Customer feedback will appear here.</p></aside>
       </section>
+      </>}
       <section className="landing-band" aria-labelledby="landing-band-title">
         <div className="landing-band-stage">
           <div className="landing-wrap landing-band-copy">
@@ -131,7 +141,7 @@ export function LandingPage({ catalog, status }: { catalog: BookingCatalog | nul
         <div><Image src={brandConfig.logoUrl} alt="Zeus Auto Detailing" width="132" height="52" /><p className="landing-muted">{brandConfig.address}</p>
           <div className="landing-icons"><a href={tel} aria-label="Call Zeus"><Phone aria-hidden="true" /></a><a href={brandConfig.facebookMessengerUrl} aria-label="Zeus on Messenger"><MessageCircle aria-hidden="true" /></a><a href={brandConfig.instagram} aria-label="Zeus on Instagram"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg></a></div>
         </div>
-        <nav aria-label="Footer"><ul className="landing-footer-links"><li><a href="#services">Services</a></li><li><a href="#estimate">Prices</a></li><li><a href="#visit">Visit</a></li><li><a href="/book/manage">Manage booking</a></li><li><a href="/admin/login">Staff login</a></li><li><a href="#top">Back to top</a></li></ul></nav>
+        <nav aria-label="Footer"><ul className="landing-footer-links"><li><a href="/services">Services</a></li><li><a href="/services#estimate">Prices</a></li><li><Link href="/#visit">Visit</Link></li><li><a href="/book/manage">Manage booking</a></li><li><a href="/admin/login">Staff login</a></li><li><a href="#top">Back to top</a></li></ul></nav>
       </div>
       <p className="landing-copyright">© {new Date().getFullYear()} {brandConfig.businessName}</p>
     </div></footer>
