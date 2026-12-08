@@ -66,6 +66,31 @@ async function putVideoPart(id: string, n: number, data: Blob): Promise<void> {
   }
 }
 
+function focusWebsiteTarget(target: HTMLElement | null, align: "start" | "nearest" = "start") {
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  const panel = target.closest<HTMLElement>("#admin-content");
+  if (!panel) {
+    target.scrollIntoView({ block: align });
+    return;
+  }
+
+  const viewport = panel.getBoundingClientRect();
+  const bounds = target.getBoundingClientRect();
+  const toolbar = target.closest("form")?.querySelector<HTMLElement>("[data-website-publish-bar]");
+  const stickyHeight = toolbar && !toolbar.contains(target) && getComputedStyle(toolbar).position === "sticky"
+    ? toolbar.offsetHeight : 0;
+  const top = viewport.top + stickyHeight + 16;
+  const bottom = viewport.bottom - 16;
+  const delta = align === "start" || bounds.top < top ? bounds.top - top
+    : bounds.bottom > bottom ? bounds.bottom - bottom : 0;
+  if (delta) panel.scrollTop += delta;
+}
+
+function jumpWithinWebsite(id: string) {
+  focusWebsiteTarget(document.getElementById(id));
+}
+
 export function WebsiteTab({ role }: { role: UserRole }) {
   // Kept while a reload runs, so a row keeps its state (the poster panel after an upload, an open crop) through the save.
   const resource = useKeptResource<AdminSiteMedia>(role === "ADMIN" ? API : null);
@@ -86,7 +111,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   React.useEffect(() => {
     if (pendingFocus.current) {
       pendingFocus.current = false;
-      sectionHeading.current?.focus();
+      focusWebsiteTarget(sectionHeading.current);
     }
   }, [tabId, sectionTitle]);
 
@@ -292,7 +317,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
           </div>
           {tab.id !== "reviews" && errorNotice}
           {selected.fields.length > 0 && selected.keys.length > 0 && (
-            <a className="inline-flex min-h-11 items-center text-sm underline xl:hidden" href="#website-section-media">Jump to photos and videos</a>
+            <button type="button" className="inline-flex min-h-11 items-center text-sm underline xl:hidden" onClick={() => jumpWithinWebsite("website-section-media")}>Jump to photos and videos</button>
           )}
           <div className={selected.fields.length > 0 && selected.keys.length > 0
             ? "grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(240px,0.65fr)]"
@@ -303,9 +328,12 @@ export function WebsiteTab({ role }: { role: UserRole }) {
                 onSave={(changes) => run("copy", () => adminRequest(API, { method: "PATCH", body: changes }))} />
             )}
             {selected.keys.length > 0 && (
-              <div id="website-section-media" className={`min-w-0 space-y-3 ${selected.fields.length > 0 ? "border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0" : ""}`}>
+              <div className={`min-w-0 space-y-3 ${selected.fields.length > 0 ? "border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0" : ""}`}>
                 <div>
-                  <h4 className="text-base font-semibold">Photos and videos</h4>
+                  <h4 id="website-section-media" tabIndex={-1} className="text-base font-semibold">Photos and videos</h4>
+                    {selected.fields.length > 0 && (
+                      <button type="button" className="inline-flex min-h-11 items-center text-sm underline xl:hidden" onClick={() => jumpWithinWebsite("website-section-text")}>Back to text</button>
+                    )}
                   <p className="text-sm text-muted-foreground">Media updates publish when you save an upload, crop, or deletion.</p>
                 </div>
                 <ul className={`grid gap-3 sm:grid-cols-2 ${selected.fields.length > 0 ? "xl:grid-cols-1" : "2xl:grid-cols-3"}`}>
@@ -443,7 +471,7 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
   const focusTarget = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (focusTarget.current) {
-      document.getElementById(focusTarget.current)?.focus();
+      focusWebsiteTarget(document.getElementById(focusTarget.current), "nearest");
       focusTarget.current = null;
     }
   }, [editing]);
@@ -486,7 +514,7 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
       const empty = Object.keys(changes).find((key) => !changes[key]);
       if (empty) {
         setInvalid(empty);
-        if (editing?.key === empty) document.getElementById(empty)?.focus();
+        if (editing?.key === empty) focusWebsiteTarget(document.getElementById(empty), "nearest");
         else openEditor(empty, draft[empty]);
         return;
       }
@@ -498,15 +526,15 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
       }
     }}>
       <div>
-        <h4 className="text-base font-semibold">Text</h4>
+        <h4 id="website-section-text" tabIndex={-1} className="text-base font-semibold">Text</h4>
         <p className="text-sm text-muted-foreground">Text changes stay in this editor until you publish.</p>
       </div>
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card py-3">
-        <button type="submit" className="inline-flex min-h-11 items-center rounded bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-40"
+      <div data-website-publish-bar className="flex flex-wrap items-center gap-2 border-b border-border bg-card py-3 lg:sticky lg:top-0 lg:z-10">
+        <button id="website-publish-text" type="submit" className="inline-flex min-h-11 items-center rounded bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-40"
           disabled={!dirty || busy}>{publishing ? "Publishing..." : "Publish text changes"}</button>
         {dirty && <button type="button" className={button} disabled={busy} onClick={() => { dirtyRef.current = false; setDraft({}); setInvalid(null); }}>Discard text changes</button>}
         <span role="status" className="text-sm text-muted-foreground">{published ? "Text published." : dirty ? "Unpublished text changes" : ""}</span>
-        {dirty && <a className="inline-flex min-h-11 items-center text-sm underline" href="#website-text-review">Review changes</a>}
+        {dirty && <button type="button" className="inline-flex min-h-11 items-center text-sm underline" onClick={() => jumpWithinWebsite("website-text-review")}>Review changes</button>}
         {published && liveLink}
       </div>
       <ul className="space-y-2">
@@ -531,7 +559,7 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
                       onClick={() => openEditor(key, value)}>Edit</button>
                     {value !== fallback && (
                       <button type="button" className={button} disabled={busy} aria-label={`Delete custom text for ${actionLabel}`}
-                        onClick={() => { update(key, fallback, current); document.getElementById(`${key}-edit`)?.focus(); }}>
+                        onClick={() => { update(key, fallback, current); focusWebsiteTarget(document.getElementById(`${key}-edit`), "nearest"); }}>
                         <Trash2 aria-hidden="true" className="h-4 w-4" />Delete custom text
                       </button>
                     )}
@@ -548,7 +576,7 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={button} disabled={busy} onClick={() => {
                       if (value.trim()) closeEditor(key);
-                      else { setInvalid(key); document.getElementById(key)?.focus(); }
+                      else { setInvalid(key); focusWebsiteTarget(document.getElementById(key), "nearest"); }
                     }}>Done editing</button>
                     <button type="button" className={button} disabled={busy} onClick={() => {
                       update(key, editing.initial, current);
@@ -564,7 +592,7 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
                   <button type="button" className={button} disabled={busy} onClick={() => {
                     update(key, current, current);
                     if (active) closeEditor(key);
-                    else document.getElementById(`${key}-edit`)?.focus();
+                    else focusWebsiteTarget(document.getElementById(`${key}-edit`), "nearest");
                   }}>Keep live text</button>
                 </div>
               )}
@@ -573,8 +601,9 @@ function WebsiteTextEditor({ fields, copy, busy, publishing, dirtyRef, liveLink,
         })}
       </ul>
       {dirty && (
-        <div id="website-text-review" className="scroll-mt-28 space-y-2 rounded border border-border p-3">
-          <h5 className="text-sm font-semibold">Review text changes</h5>
+        <div className="space-y-2 rounded border border-border p-3">
+          <h5 id="website-text-review" tabIndex={-1} className="text-sm font-semibold">Review text changes</h5>
+          <button type="button" className="inline-flex min-h-11 items-center text-sm underline lg:hidden" onClick={() => jumpWithinWebsite("website-publish-text")}>Back to publishing controls</button>
           <ul className="space-y-3 break-words text-sm">
             {fields.filter(([key]) => Object.hasOwn(draft, key)).map(([key, , label, fallback]) => (
               <li key={key}>
