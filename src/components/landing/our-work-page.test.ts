@@ -62,7 +62,8 @@ test("our work: booking actions and footer links point at real routes", () => {
   assert.match(html, /id="landing-hero-actions"/);
   assert.match(html, /id="landing-closing-cta"[\s\S]*?href="\/book"/);
   assert.match(html, /href="\/book\/manage"/);
-  assert.match(html, /href="\/preview\/landing#services"/);
+  assert.match(html, /href="\/#services"/);
+  assert.doesNotMatch(html, /landing-preview-note|Website preview/, "launch: no preview note");
   assert.doesNotMatch(html.slice(html.indexOf('class="landing-menu-links"'), html.indexOf('</nav>', html.indexOf('class="landing-menu-links"'))), /href="\/preview\//, "launch: the menu only links promoted pages");
   assert.doesNotMatch(html, /href="\/preview\/work"/);
 });

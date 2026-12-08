@@ -15,7 +15,7 @@ import { siteSpot, spotSrc, type SiteGalleryItem, type SiteSpotVersions } from "
 import "./landing.css";
 import "./about-page.css";
 
-const LANDING = "/preview/landing";
+const LANDING = "/";
 // Service facts come from the live catalog (names, films, thicknesses) and the Our work steps; each opens its section of /preview/services.
 const SERVICES = (copy?: WebsiteCopy) => [
   { kind: "WASH", link: websiteText(copy, "about.what-we-do.wash"), title: websiteText(copy, "about.what-we-do.basic-signature-and-premium"), text: websiteText(copy, "about.what-we-do.a-hand-wash-a-vacuum-and") },
@@ -35,7 +35,6 @@ export function AboutPage({ copy, gallery, versions }: { copy?: WebsiteCopy; gal
   const photo = (key: string, sizes: string, priority = false) => { const p = pagePhoto(key, versions); return <Image src={p.src} alt={p.alt} width={1600} height={1200} sizes={sizes} priority={priority} style={p.position ? { objectPosition: p.position } : undefined} />; };
   return <div className="landing" data-landing-preview>
     <a className="landing-skip" href="#landing-main">{websiteText(copy, "about.hero.skip-to-content")}</a>
-    <div className="landing-preview-note">{websiteText(copy, "about.hero.website-preview")}</div>
     <div className="landing-progress" aria-hidden="true" />
     <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">
@@ -69,7 +68,7 @@ export function AboutPage({ copy, gallery, versions }: { copy?: WebsiteCopy; gal
           <p className="about-dropcap">{websiteText(copy, "about.about.we-offer-professional-detailing-and-paint")}</p>
           <p>{websiteText(copy, "about.about.we-take-our-time-with-the")}</p>
           <p className="about-quote"><span aria-hidden="true">&ldquo;</span>{websiteText(copy, "about.about.good-paint-deserves-great-protection")}<span aria-hidden="true">.&rdquo;</span></p>
-          <Link className="landing-text-link" href="/preview/ourwork">{websiteText(copy, "about.about.see-how-we-work")}<ArrowUpRight aria-hidden="true" /></Link>
+          <Link className="landing-text-link" href="/ourwork">{websiteText(copy, "about.about.see-how-we-work")}<ArrowUpRight aria-hidden="true" /></Link>
           <dl className="landing-about-facts">
             <div><dt>{websiteText(copy, "about.about.call-or-message")}</dt><dd><a href={tel}>{brandConfig.displayPhone}</a></dd></div>
             <div><dt>{websiteText(copy, "about.about.we-work-on")}</dt><dd>{websiteText(copy, "about.about.cars-motorcycles")}</dd></div>

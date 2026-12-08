@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { websiteText } from "@/lib/website-copy";
 import { join } from "node:path";
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
-test("launch: / is the landing and /services is public and indexable; old preview paths redirect", () => {
-  for (const path of ["src/app/page.tsx", "src/app/services/page.tsx", "src/app/services/[slug]/page.tsx"]) assert.doesNotMatch(source(path), /getStaffSession|loadAdminPreview|index: false|ComingSoon/, path);
+test("launch: / is the landing and /services, /about, /ourwork, /partners are public and indexable; old preview paths redirect", () => {
+  for (const path of ["src/app/page.tsx", "src/app/services/page.tsx", "src/app/services/[slug]/page.tsx", "src/app/about/page.tsx", "src/app/ourwork/page.tsx", "src/app/partners/page.tsx"]) assert.doesNotMatch(source(path), /getStaffSession|loadAdminPreview|index: false|ComingSoon/, path);
   assert.match(source("src/app/page.tsx"), /<LandingPage /);
   assert.match(source("src/app/preview/landing/page.tsx"), /permanentRedirect\("\/"\)/);
   assert.match(source("src/app/preview/services/page.tsx"), /permanentRedirect\("\/services"\)/);
+  for (const p of ["about", "ourwork", "partners"]) assert.match(source(`src/app/preview/${p}/page.tsx`), new RegExp(`permanentRedirect\\("/${p}"\\)`), p);
   assert.doesNotMatch(source("src/components/landing/landing-lifecycle.tsx"), /pagehide|pageshow|location.reload|auth\/session/);
   assert.doesNotMatch(source("src/proxy.ts"), /previewCookiePresent/);
 });
