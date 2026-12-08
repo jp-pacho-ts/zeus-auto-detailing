@@ -1,3 +1,4 @@
+import { WEBSITE_COPY_FIELDS } from "@/lib/website-copy-fields";
 import type { SiteSpot } from "@/lib/site-media";
 
 // CEO 2026-12-06: the Website admin page shows one tab per public page, its pictures grouped by section in the order the page
@@ -54,7 +55,7 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Kit and gallery", "partners.kit-box", "partners.kit-trio", ...numbered("partners.gallery-", 8), "gallery.partners"),
     section("Book your visit", "partners.arcane-box"),
   ] },
-  { id: "shared", label: "Logo & menu", href: "/preview/landing", sections: [
+  { id: "shared", label: "Shared content", href: "/preview/landing", sections: [
     section("Logo", "logo.dark", "logo.light"),
     section("Menu photos", "menu.about", "menu.services", "menu.ourwork", "menu.partners"),
   ] },
@@ -67,4 +68,63 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
 export function cardLabel(spot: Pick<SiteSpot, "label">): string {
   const name = spot.label.replace(/^[^:]+:\s*/, "");
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+
+export type WebsiteCopyField = (typeof WEBSITE_COPY_FIELDS)[number];
+type SectionDestination = readonly [title: string, anchor: string, ...copyGroups: string[]];
+
+const EDITOR_ORDER: Readonly<Record<string, readonly SectionDestination[]>> = {
+  landing: [
+    ["Hero", "top"], ["Featured services", "featured", "Featured"], ["About", "about"], ["Concerns", "concerns"],
+    ["Our services", "care"], ["Workshop", "work"], ["Services and prices", "services"], ["Estimate", "estimate"],
+    ["Coatings", "coatings"], ["Gallery", "gallery"], ["Frequently asked questions", "faq"],
+    ["Visit the shop", "visit"], ["Book your visit", "book-your-visit"],
+  ],
+  reviews: [["Heading", "reviews"], ["Existing review photos", "reviews"]],
+  about: [["Hero", "top"], ["About", "about"], ["What we do", "services"], ["Gallery", "gallery"], ["Book your visit", "book-your-visit"]],
+  services: [
+    ["Hero", "top", "Hero", "Services and prices"], ["Service photos", ""],
+    ["Service details", ""], ["What we do", "about"], ["Process", "process"], ["Gallery", "gallery"], ["Prices", "prices"],
+  ],
+  ourwork: [
+    ["Hero", "top"], ["How we work", "work", "How we work", "Workshop"],
+    ["Promise", "promise"], ["Gallery", "gallery"], ["Feedback", "feedback"], ["Book your visit", "book-your-visit"],
+  ],
+  partners: [
+    ["Hero", "top"], ["About", "about"], ["Brands", "brands"], ["Coatings", "coatings"],
+    ["Products", "kenzo"], ["Window film", "tint"], ["Process", "process"],
+    ["Kit and gallery", "gallery", "Kit and gallery", "Gallery"], ["Book your visit", "book-your-visit"],
+  ],
+  shared: [["Navigation menu", "", "Hamburger menu"], ["Logo", ""], ["Footer", "site-footer"]],
+  home: [["Hero", "home"], ["Other preview pages", ""]],
+};
+
+function sectionMediaTitle(title: string): string {
+  if (title === "Our services") return "Care";
+  if (title === "Navigation menu") return "Menu photos";
+  return title;
+}
+
+export function websiteEditorSections(tab: WebsiteTab) {
+  const fields = WEBSITE_COPY_FIELDS.filter(([key]) => key.startsWith(`${tab.id}.`));
+  const defined = EDITOR_ORDER[tab.id] ?? [];
+  const assigned = new Set(defined.flatMap(([title, , ...groups]) => groups.length ? groups : [title]));
+  const extra = [...new Set(fields.map(([, group]) => group))].filter((group) => !assigned.has(group));
+  const destinations: SectionDestination[] = [...defined];
+  for (const group of extra) {
+    const destination: SectionDestination = [group, group.startsWith("Walkthrough") ? "steps" : ""];
+    const promise = tab.id === "ourwork" ? destinations.findIndex(([title]) => title === "Promise") : -1;
+    if (promise >= 0 && group.startsWith("Walkthrough")) destinations.splice(promise, 0, destination);
+    else destinations.push(destination);
+  }
+
+  return destinations.map(([title, anchor, ...groups]) => ({
+    title,
+    href: tab.id === "services" && ["What we do", "Process", "Gallery", "Prices"].includes(title)
+      ? `${tab.href}/basic-wash${title === "Gallery" ? "" : `#${anchor}`}`
+      : anchor ? `${tab.href.split("#")[0]}#${anchor}` : tab.href,
+    keys: tab.sections.find((section) => section.title === sectionMediaTitle(title))?.keys ?? [],
+    fields: fields.filter(([, group]) => groups.length ? groups.includes(group) : group === title),
+  })).filter(({ keys, fields }) => keys.length || fields.length);
 }

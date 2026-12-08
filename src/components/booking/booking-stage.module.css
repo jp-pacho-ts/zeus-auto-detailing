@@ -736,8 +736,12 @@
 
 /* Step 2: the categories as words with a gold underline, the services as menu lines (name, a short note, price, add);
    the order sits under them as a receipt and the bottom bar keeps the total and Continue on every screen. */
-.booking :global([data-layout="online"] div:has(> nav[aria-label="Service categories"])) {
+.booking :global([data-layout="online"] div:has(> [data-part="menu-categories"])) {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.booking :global([data-layout="online"] [data-part="menu-categories"]) {
+  position: relative;
 }
 
 .booking :global([data-layout="online"] nav[aria-label="Service categories"]) {
