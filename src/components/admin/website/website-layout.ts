@@ -16,11 +16,13 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Concerns", "landing.concerns"),
     section("Care", "landing.care-wash", "landing.care-detailing", "landing.care-graphene"),
     section("Workshop", "landing.work-wash", "landing.work-detailing", "landing.work-graphene"),
-    section("Customer Experiences", ...numbered("landing.review-", 4)),
     section("Services and prices", "landing.prices"),
     section("Coatings", "landing.coatings"),
     section("Gallery", "landing.gallery-1", "landing.gallery-2"),
     section("Book your visit", "landing.band"),
+  ] },
+  { id: "reviews", label: "Reviews", href: "/preview/landing#reviews", sections: [
+    section("Existing review photos", ...numbered("landing.review-", 4)),
   ] },
   { id: "about", label: "About", href: "/preview/about", sections: [
     section("Hero", "about.hero"),

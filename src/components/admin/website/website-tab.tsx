@@ -6,7 +6,7 @@ import {
   MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES, SITE_SPOTS, siteGallery, siteSpot, spotSrc,
   type SiteGallery, type SiteSpot,
 } from "@/lib/site-media";
-import { MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, SAMPLE_REVIEWS, type SiteReview } from "@/lib/site-reviews";
+import { MAX_REVIEWER_NAME, MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, type SiteReview, type SiteReviewChange } from "@/lib/site-reviews";
 import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
 import { adminRequest } from "../bookings/client";
@@ -198,7 +198,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   };
 
   if (role !== "ADMIN") {
-    return <p className="rounded border border-border bg-card p-4 text-sm text-muted-foreground">Only an admin can change the website&apos;s photos and videos.</p>;
+    return <p className="rounded border border-border bg-card p-4 text-sm text-muted-foreground">Only an admin can edit the website.</p>;
   }
   if (!data) return <LoadState loading={resource.loading} error={resource.error} retry={resource.reload} />;
 
@@ -212,10 +212,9 @@ export function WebsiteTab({ role }: { role: UserRole }) {
     <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Photos and videos on the public pages</h2>
+          <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Website content</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Pick a page, then change any picture on it. Changes go live within a minute. Photos up to 20 MB, videos MP4 (H.264) up
-            to 50 MB. Location and camera details are removed.
+            Manage customer reviews and website media. Photos up to 20 MB and MP4 (H.264) videos up to 50 MB.
           </p>
         </div>
         <p className="text-sm text-muted-foreground">Storage used: <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
@@ -238,29 +237,38 @@ export function WebsiteTab({ role }: { role: UserRole }) {
           <h3 className="text-lg font-bold text-foreground">{tab.label}</h3>
           <a href={tab.href} target="_blank" rel="noopener noreferrer" className={button}><ExternalLink className="h-4 w-4" aria-hidden="true" />View page</a>
         </div>
-        {tab.sections.map((sec, n) => (
-          <section key={sec.title} aria-labelledby={`site-${tab.id}-${n}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h4 id={`site-${tab.id}-${n}`} className="text-xs font-bold uppercase tracking-wider text-primary">{sec.title}</h4>
+        {tab.id === "reviews" && <ReviewManager reviews={data.reviews ?? []} busy={busy !== null} onSave={(change) =>
+          run("reviews", () => adminRequest(API, { method: "PUT", body: change }))} />}
+        {tab.sections.map((sec, n) => {
+          const photos = tab.id === "reviews";
+          const content = (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {sec.keys.map((key, i) => {
                 const g = siteGallery(key);
                 if (g) return <li key={key} className="col-span-full"><GalleryBlock gallery={g} items={items(key)} afterPhotos={i > 0} actions={actions} /></li>;
                 const spot = siteSpot(key)!;
-                const sample = SAMPLE_REVIEWS.find((review) => review.slot === key);
-                const saved = data.reviews?.find((review) => review.slot === key);
                 return (
                   <li key={key}>
                     {spot.kind === "VIDEO"
                       ? <VideoRow spot={spot} current={current(key)} posters={postersFor(key, data)} actions={actions} />
                       : <SpotRow spot={spot} current={current(key)} actions={actions} />}
-                    {sample && <ReviewEditor review={saved ?? { ...sample, quote: "" }} disabled={busy !== null} onSave={(review) =>
-                      run(review.slot, () => adminRequest(API, { method: "PUT", body: review }))} />}
                   </li>
                 );
               })}
             </ul>
-          </section>
-        ))}
+          );
+          return photos ? (
+            <details key={sec.title} className="space-y-3 rounded-lg border border-border bg-card p-4">
+              <summary className="cursor-pointer text-sm font-semibold">{sec.title}</summary>
+              {content}
+            </details>
+          ) : (
+            <section key={sec.title} aria-labelledby={`site-${tab.id}-${n}`} className="space-y-3 rounded-lg border border-border bg-card p-4">
+              <h4 id={`site-${tab.id}-${n}`} className="text-xs font-bold uppercase tracking-wider text-primary">{sec.title}</h4>
+              {content}
+            </section>
+          );
+        })}
       </div>
       {job && (
         <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} guide={job.guide} initial={job.initial}
@@ -362,24 +370,70 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
   );
 }
 
-function ReviewEditor({ review, disabled, onSave }: { review: SiteReview; disabled: boolean; onSave: (review: SiteReview) => Promise<boolean> }) {
-  const [saved, setSaved] = React.useState(false);
+function ReviewManager({ reviews, busy, onSave }: { reviews: readonly SiteReview[]; busy: boolean; onSave: (change: SiteReviewChange) => Promise<boolean> }) {
+  const [editor, setEditor] = React.useState<"add" | SiteReview | null>(null);
+  const [status, setStatus] = React.useState("");
+  const addButton = React.useRef<HTMLButtonElement>(null);
+  const selected = editor === "add" ? null : editor;
+  const close = () => { setEditor(null); addButton.current?.focus(); };
   const field = "block w-full rounded border border-border bg-background px-3 py-2 text-sm";
   return (
-    <form className="mt-2 space-y-2 rounded border border-border p-3" onChange={() => setSaved(false)} onSubmit={async (event) => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      setSaved(await onSave({ slot: review.slot, service: String(data.get("service")), quote: String(data.get("quote")) }));
-    }}>
-      <label className="block space-y-1 text-xs font-semibold">Service label
-        <input className={field} name="service" defaultValue={review.service} required maxLength={MAX_REVIEW_SERVICE} disabled={disabled} />
-      </label>
-      <label className="block space-y-1 text-xs font-semibold">Customer quote
-        <input className={field} name="quote" defaultValue={review.quote} required maxLength={MAX_REVIEW_QUOTE} disabled={disabled} />
-      </label>
-      <button type="submit" className={button} disabled={disabled}>Publish text</button>
-      <span role="status" className="ml-2 text-xs">{saved ? "Published" : ""}</span>
-    </form>
+    <section aria-label="Customer reviews" className="space-y-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="text-base font-semibold">Customer reviews</h4>
+        <button ref={addButton} type="button" className={button} disabled={busy} onClick={() => { setStatus(""); setEditor("add"); }}>Add review</button>
+      </div>
+      {editor && (
+        <form key={selected?.id ?? "add"} className="space-y-3 rounded border border-border p-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const copy = { reviewer: String(data.get("reviewer")), quote: String(data.get("quote")), service: String(data.get("service")) || null };
+          const change: SiteReviewChange = selected ? { action: "edit", id: selected.id, ...copy } : { action: "add", ...copy };
+          if (await onSave(change)) { setStatus(selected ? "Review updated." : "Review published."); close(); }
+        }}>
+          <h5 className="font-semibold">{selected ? "Edit review" : "Add a review"}</h5>
+          <label className="block space-y-1 text-sm">Reviewer?s display name
+            <input autoFocus className={field} name="reviewer" defaultValue={selected?.reviewer ?? ""} required maxLength={MAX_REVIEWER_NAME} disabled={busy} />
+          </label>
+          <label className="block space-y-1 text-sm">Comment
+            <input className={field} name="quote" defaultValue={selected?.quote ?? ""} required maxLength={MAX_REVIEW_QUOTE} disabled={busy} />
+          </label>
+          <label className="block space-y-1 text-sm">Service <span className="text-muted-foreground">(optional)</span>
+            <input className={field} name="service" defaultValue={selected?.service ?? ""} maxLength={MAX_REVIEW_SERVICE} disabled={busy} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className={button} disabled={busy}>{selected ? "Save changes" : "Publish review"}</button>
+            <button type="button" className={button} disabled={busy} onClick={close}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {reviews.length === 0 ? <p className="text-sm text-muted-foreground">No published reviews yet.</p> : (
+        <ul className="divide-y divide-border">
+          {reviews.map((review) => (
+            <li key={review.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1 break-words">
+                <p className="font-semibold">{review.reviewer ?? "Reviewer name missing"}</p>
+                <p className="text-sm">{review.quote}</p>
+                {review.service && <p className="text-xs text-muted-foreground">{review.service}</p>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={button} disabled={busy} aria-label={`Edit review by ${review.reviewer ?? "unnamed reviewer"}`} onClick={() => { setStatus(""); setEditor(review); }}>Edit</button>
+                <button type="button" className={button} disabled={busy} aria-label={`Delete review by ${review.reviewer ?? "unnamed reviewer"}`} onClick={async () => {
+                  if (!window.confirm("Delete this review from the website?")) return;
+                  setStatus("");
+                  if (await onSave({ action: "delete", id: review.id })) {
+                    if (selected?.id === review.id) close();
+                    setStatus("Review deleted.");
+                    addButton.current?.focus();
+                  }
+                }}>Delete</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className="text-sm text-muted-foreground">{status}</p>
+    </section>
   );
 }
 

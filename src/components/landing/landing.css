@@ -821,6 +821,9 @@ html:has([data-landing-preview]){scroll-padding-bottom:100px}
  .landing-review-track{animation:landing-feedback-drift 80s linear infinite}
 }
 .landing-review-track{display:flex;width:max-content}
+.landing-review-window[data-stationary]{padding-inline:var(--edge)}
+.landing-review-window[data-stationary] .landing-review-track{width:100%;animation:none}
+.landing-review-window[data-stationary] .landing-review-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));width:100%;padding:0}
 .landing-review-group{display:flex;gap:clamp(20px,2.2vw,36px);padding-inline-end:clamp(20px,2.2vw,36px);flex:none}
 .landing-review-frame{display:flex;flex-direction:column;flex:0 0 clamp(300px,27vw,420px);margin:0}
 .landing-review-frame img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;filter:grayscale(.4) brightness(.8);transition:filter .9s ease}

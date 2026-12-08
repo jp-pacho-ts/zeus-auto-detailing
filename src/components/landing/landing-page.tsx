@@ -160,7 +160,7 @@ export function LandingPage({ catalog, status, versions, reviews }: { catalog: B
           </div>
         </div>
       </section>
-      <LandingReviews reviews={reviews} />
+      <LandingReviews reviews={reviews} versions={versions} />
       {display ? <LandingServices catalog={display} phone={phone} messenger={brandConfig.facebookMessengerUrl} status={status} /> : <>
         <section id="services" className="landing-price-preview" aria-labelledby="landing-price-preview-title">
           <div className="landing-price-preview-photo">{photo("landing.prices", "(max-width: 767px) 100vw, 66vw")}</div>
@@ -227,7 +227,7 @@ export function LandingPage({ catalog, status, versions, reviews }: { catalog: B
         </div>
       </section>
     </main>
-    <LandingFooter />
+    <LandingFooter showReviews={reviews?.length !== 0} />
     <LandingLifecycle />
     </LandingIntro>
   </div>;

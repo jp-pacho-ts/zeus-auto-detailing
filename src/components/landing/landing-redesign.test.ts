@@ -121,14 +121,24 @@ test("workshop has natural proportions without buttons and feedback follows the 
   assert.ok(html.indexOf('id="reviews"') < html.indexOf('id="services"'));
 });
 
-test("saved Customer Experiences copy replaces just that card's sample", () => {
+test("saved Customer Experiences copy preserves its existing photo", () => {
   const html = renderToStaticMarkup(createElement(LandingPage, {
     catalog: null, status: "OPEN",
-    reviews: [{ slot: "landing.review-1", service: "Interior wash", quote: "The seats & carpets look great." }],
+    reviews: [{ id: "legacy", slot: "landing.review-1", reviewer: null, service: "Interior wash", quote: "The seats & carpets look great." }],
   }));
   const section = html.slice(html.indexOf('id="reviews"'), html.indexOf('id="services"'));
-  assert.equal(section.match(/The seats &amp; carpets look great\./g)?.length, 2);
-  assert.equal(section.match(/Interior wash/g)?.length, 2);
-  assert.equal(section.match(/class="landing-review-sample">Sample review</g)?.length, 6);
-  assert.doesNotMatch(section, /Easy to book|Sample reviews for this preview/);
+  assert.match(section, /The seats &amp; carpets look great\./);
+  assert.match(section, /Interior wash/);
+  assert.match(section, /landing\.review-1/);
+  assert.doesNotMatch(section, /Easy to book|Sample review/);
+});
+
+test("published reviews show the reviewer and comment, and empty reviews hide the section", () => {
+  const page = (reviews: import("@/lib/site-reviews").SiteReview[]) =>
+    renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN", reviews }));
+  const html = page([{ id: "one", slot: null, reviewer: "Jamie & Co.", service: null, quote: "The carpets look great." }]);
+  assert.match(html, /Jamie &amp; Co\./);
+  assert.match(html, /The carpets look great\./);
+  assert.doesNotMatch(html, /Sample review/);
+  assert.doesNotMatch(page([]), /id="reviews"/);
 });

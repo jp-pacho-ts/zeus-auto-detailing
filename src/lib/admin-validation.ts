@@ -1,7 +1,7 @@
 // Zod schemas for the admin queue and booking API (P1-07, PM decision D1). Every schema is
 // strict: unknown fields are refused. UUIDs are lowercased; money is integer centavos.
 import { z } from "zod";
-import { MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, SAMPLE_REVIEWS } from "./site-reviews";
+import { MAX_REVIEWER_NAME, MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE } from "./site-reviews";
 import { QueueCodeSchema } from "@/types/catalog-contracts";
 import { percentToBasisPoints } from "./commission";
 import { MAX_STOCK, pesosToCentavos } from "./supplies";
@@ -524,11 +524,16 @@ const siteText = (max: number, what: string) => z.string().trim()
   .max(max, `Keep the ${what} to ${max} characters or fewer.`)
   .refine((s) => !SINGLE_LINE_CONTROL.test(s), `Use one line of plain text for the ${what}.`)
   .transform((s) => s || null).nullable();
-export const SiteReviewSchema = z.object({
-  slot: z.enum(SAMPLE_REVIEWS.map(({ slot }) => slot)),
-  service: siteText(MAX_REVIEW_SERVICE, "service label").pipe(z.string()),
-  quote: siteText(MAX_REVIEW_QUOTE, "quote").pipe(z.string()),
-}).strict();
+const reviewFields = {
+  reviewer: siteText(MAX_REVIEWER_NAME, "reviewer name").pipe(z.string()),
+  service: siteText(MAX_REVIEW_SERVICE, "service label"),
+  quote: siteText(MAX_REVIEW_QUOTE, "comment").pipe(z.string()),
+};
+export const SiteReviewSchema = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("add"), ...reviewFields }),
+  z.strictObject({ action: z.literal("edit"), id: z.uuid(), ...reviewFields }),
+  z.strictObject({ action: z.literal("delete"), id: z.uuid() }),
+]);
 const Base64Image = z.string().min(1, "Choose a photo.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Choose a JPEG, PNG or WebP photo.");
 // Where the crop sat on the original, in its pixels, and the zoom, kept so the admin can adjust it later.
 const CropNumber = z.number().finite().min(0).max(100_000).transform((n) => Math.round(n * 100) / 100);

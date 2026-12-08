@@ -1502,9 +1502,12 @@ model ServiceSizeCommission {
 }
 
 model SiteReview {
-  slot    String @id
-  service String
-  quote   String
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slot      String?  @unique
+  reviewer  String?
+  service   String?
+  quote     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("site_reviews")
 }

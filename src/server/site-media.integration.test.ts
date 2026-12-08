@@ -133,6 +133,23 @@ test("Customer Experiences text has its own admin-only write and survives photo 
   await app.$executeRaw`SELECT admin_set_site_review(${ADMIN}, ${slot}, ${service}, ${quote})`;
   const id = await upload(slot, bytes(16));
   await app.$executeRaw`SELECT admin_site_media_remove(${ADMIN}, ${id})`;
-  assert.deepEqual(await read.readSiteReviews(opts()), [{ slot, service, quote }]);
+  const [saved] = await read.readSiteReviews(opts());
+  assert.deepEqual(saved, { id: saved.id, slot, reviewer: null, service, quote });
   await assert.rejects(app.$executeRaw`SELECT admin_set_site_review(${ADMIN}, ${slot}, ${service}, ${"x".repeat(221)})`);
+});
+
+test("admins can add, edit and delete independent reviews", { skip }, async () => {
+  const change = (actor: string, action: string, id: string | null, name: string | null, quote: string | null) =>
+    app.$queryRaw<{ id: string }[]>`SELECT admin_change_site_review(${actor}, ${action}, ${id}::uuid, ${name}, NULL, ${quote})::text AS id`;
+  await assert.rejects(change("unknown-staff", "add", null, "Jamie", "Clean carpets."));
+  await assert.rejects(change(ADMIN, "add", null, null, "Clean carpets."));
+  const [{ id }] = await change(ADMIN, "add", null, "Jamie", "Clean carpets.");
+  assert.deepEqual((await read.readSiteReviews(opts())).find((row) => row.id === id),
+    { id, slot: null, reviewer: "Jamie", service: null, quote: "Clean carpets." });
+  await change(ADMIN, "edit", id, "Jamie R.", "Excellent wash.");
+  assert.deepEqual((await read.readSiteReviews(opts())).find((row) => row.id === id),
+    { id, slot: null, reviewer: "Jamie R.", service: null, quote: "Excellent wash." });
+  await change(ADMIN, "delete", id, null, null);
+  assert.ok(!(await read.readSiteReviews(opts())).some((row) => row.id === id));
+  await assert.rejects(change(ADMIN, "edit", id, "Jamie R.", "Excellent wash."));
 });

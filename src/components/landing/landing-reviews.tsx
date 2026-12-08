@@ -1,27 +1,28 @@
 import { SAMPLE_REVIEWS, type SiteReview } from "@/lib/site-reviews";
+import type { SiteSpotVersions } from "@/lib/site-media";
 import Image from "next/image";
 import { pagePhoto } from "./landing-photos";
 
-function ReviewCards({ reviews }: { reviews: readonly SiteReview[] }) {
-  return SAMPLE_REVIEWS.map(({ slot: photo, ...sample }) => {
-    const saved = reviews.find((review) => review.slot === photo);
-    const { service, quote } = saved ?? sample;
-    const image = pagePhoto(photo);
+function ReviewCards({ reviews, versions }: { reviews?: readonly SiteReview[]; versions?: SiteSpotVersions }) {
+  const cards = reviews ?? SAMPLE_REVIEWS.map((sample) => ({ ...sample, id: sample.slot, reviewer: null }));
+  return cards.map(({ id, slot, reviewer, service, quote }) => {
+    const image = slot ? pagePhoto(slot, versions) : null;
     return (
-      <figure className="landing-review-frame" key={photo}>
-        <Image
+      <figure className="landing-review-frame" key={id}>
+        {image && <Image
           src={image.src}
           alt={image.alt}
           width={1600}
           height={1200}
           sizes="(max-width: 767px) 79vw, (max-width: 1120px) 280px, 25vw"
           style={{ objectPosition: image.position }}
-        />
+        />}
         <figcaption>
-          {!saved && <span className="landing-review-sample">Sample review</span>}
+          {!reviews && <span className="landing-review-sample">Sample review</span>}
           <div className="landing-review-copy">
             <p>&ldquo;{quote}&rdquo;</p>
-            <span>{service}</span>
+            {service && <span>{service}</span>}
+            {reviewer && <footer className="mt-3 text-sm font-semibold">{reviewer}</footer>}
           </div>
         </figcaption>
       </figure>
@@ -29,7 +30,9 @@ function ReviewCards({ reviews }: { reviews: readonly SiteReview[] }) {
   });
 }
 
-export function LandingReviews({ reviews = [] }: { reviews?: readonly SiteReview[] }) {
+export function LandingReviews({ reviews, versions }: { reviews?: readonly SiteReview[]; versions?: SiteSpotVersions }) {
+  if (reviews?.length === 0) return null;
+  const stationary = reviews !== undefined && reviews.length < 5;
   return (
     <section id="reviews" className="landing-section landing-reviews" aria-labelledby="landing-reviews-title">
       <div className="landing-wrap landing-section-heading landing-review-head">
@@ -37,12 +40,12 @@ export function LandingReviews({ reviews = [] }: { reviews?: readonly SiteReview
           <p className="landing-eyebrow">In their words</p>
           <h2 id="landing-reviews-title">Customer experiences<span className="landing-gold-dot">.</span></h2>
         </div>
-        {reviews.length === 0 && <p className="landing-muted landing-care-lede">Sample reviews for this preview. Customer feedback will appear here.</p>}
+        {!reviews && <p className="landing-muted landing-care-lede">Sample reviews for this preview. Customer feedback will appear here.</p>}
       </div>
-      <div className="landing-review-window" role="group" tabIndex={0} aria-label="Customer experiences. Focus or hover to pause the strip.">
+      <div className="landing-review-window" data-stationary={stationary || undefined} role="group" tabIndex={stationary ? undefined : 0} aria-label={stationary ? "Customer experiences" : "Customer experiences. Focus or hover to pause the strip."}>
         <div className="landing-review-track">
-          <div className="landing-review-group"><ReviewCards reviews={reviews} /></div>
-          <div className="landing-review-group" aria-hidden="true" inert><ReviewCards reviews={reviews} /></div>
+          <div className="landing-review-group"><ReviewCards reviews={reviews} versions={versions} /></div>
+          {!stationary && <div className="landing-review-group" aria-hidden="true" inert><ReviewCards reviews={reviews} versions={versions} /></div>}
         </div>
       </div>
     </section>

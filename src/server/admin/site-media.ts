@@ -55,7 +55,7 @@ export async function getSiteMediaOverview(actor: StaffActor, options: AdminOpti
   const { rows, total, reviews } = await withStaffDb("STAFF_READ", async (tx) => ({
     rows: await tx.$queryRaw<Row[]>`
       SELECT id, slot, position, alt, caption, width, height, "contentHash", "originalSize", crop FROM site_media WHERE ready ORDER BY slot, position`,
-    reviews: await tx.$queryRaw<SiteReview[]>`SELECT slot, service, quote FROM site_reviews ORDER BY slot`,
+    reviews: await tx.$queryRaw<SiteReview[]>`SELECT id::text, slot, reviewer, service, quote FROM site_reviews ORDER BY created_at, slot, id`,
     total: (await tx.$queryRaw<{ n: bigint | null }[]>`SELECT sum("byteSize" + COALESCE("originalSize", 0)) AS n FROM site_media`)[0]?.n ?? null,
   }), { access: "read", db: options.db, signal: options.signal });
   const bySlot = new Map<string, Row[]>();
@@ -75,11 +75,14 @@ export async function getSiteMediaOverview(actor: StaffActor, options: AdminOpti
   };
 }
 
-export async function setSiteReview(actor: StaffActor, body: unknown, options: AdminOptions = {}): Promise<SiteReview> {
+export async function setSiteReview(actor: StaffActor, body: unknown, options: AdminOptions = {}) {
   authorize(actor, "SETTINGS_WRITE");
-  const review = parse(SiteReviewSchema, body);
-  await siteMediaWrite(options, (tx) => tx.$executeRaw`SELECT admin_set_site_review(${actor.staffId}, ${review.slot}, ${review.service}, ${review.quote})`);
-  return review;
+  const change = parse(SiteReviewSchema, body);
+  const copy = change.action === "delete" ? null : change;
+  const [{ id }] = await siteMediaWrite(options, (tx) => tx.$queryRaw<{ id: string }[]>`
+    SELECT admin_change_site_review(${actor.staffId}, ${change.action}, ${"id" in change ? change.id : null}::uuid,
+      ${copy?.reviewer ?? null}, ${copy?.service ?? null}, ${copy?.quote ?? null})::text AS id`);
+  return { id };
 }
 
 function inspect(base64: string, field: string) {

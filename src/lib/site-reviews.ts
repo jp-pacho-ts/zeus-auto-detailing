@@ -8,4 +8,16 @@ export const SAMPLE_REVIEWS = [
 
 export const MAX_REVIEW_SERVICE = 48;
 export const MAX_REVIEW_QUOTE = 220;
-export type SiteReview = { slot: (typeof SAMPLE_REVIEWS)[number]["slot"]; service: string; quote: string };
+export const MAX_REVIEWER_NAME = 80;
+export type SiteReview = {
+  id: string;
+  slot: (typeof SAMPLE_REVIEWS)[number]["slot"] | null;
+  reviewer: string | null;
+  service: string | null;
+  quote: string;
+};
+
+export type SiteReviewChange =
+  | { action: "add"; reviewer: string; service: string | null; quote: string }
+  | { action: "edit"; id: string; reviewer: string; service: string | null; quote: string }
+  | { action: "delete"; id: string };

@@ -15,10 +15,10 @@ test("W1 every photo, video and gallery is on exactly one tab", () => {
 
 test("W2 one tab per page the menu opens, then the shared logo and menu, then the coming-soon home page", () => {
   assert.deepEqual(WEBSITE_TABS.map((t) => [t.label, t.href]), [
-    ["Landing", "/preview/landing"], ["About", "/preview/about"], ["Services", "/preview/services"], ["Our work", "/preview/ourwork"],
+    ["Landing", "/preview/landing"], ["Reviews", "/preview/landing#reviews"], ["About", "/preview/about"], ["Services", "/preview/services"], ["Our work", "/preview/ourwork"],
     ["Partnership", "/preview/partners"], ["Logo & menu", "/preview/landing"], ["Coming soon", "/"],
   ]);
-  const page = { Landing: "Landing", About: "About", Services: "Services", "Our work": "Our work", Partnership: "Partners", "Coming soon": "Home" } as Record<string, string>;
+  const page = { Landing: "Landing", Reviews: "Landing", About: "About", Services: "Services", "Our work": "Our work", Partnership: "Partners", "Coming soon": "Home" } as Record<string, string>;
   for (const tab of WEBSITE_TABS) {
     for (const key of tab.sections.flatMap((s) => s.keys)) {
       const owner = siteSpot(key)?.page ?? SITE_GALLERIES.find((g) => g.key === key)?.page;
@@ -29,7 +29,7 @@ test("W2 one tab per page the menu opens, then the shared logo and menu, then th
 
 test("W3 sections follow the page from top to bottom", () => {
   const titles = (label: string) => WEBSITE_TABS.find((t) => t.label === label)!.sections.map((s) => s.title);
-  assert.deepEqual(titles("Landing"), ["Hero", "About", "Concerns", "Care", "Workshop", "Customer Experiences", "Services and prices", "Coatings", "Gallery", "Book your visit"]);
+  assert.deepEqual(titles("Landing"), ["Hero", "About", "Concerns", "Care", "Workshop", "Services and prices", "Coatings", "Gallery", "Book your visit"]);
   assert.deepEqual(titles("About"), ["Hero", "About", "What we do", "Gallery", "Book your visit"]);
   assert.deepEqual(titles("Our work"), ["Hero", "How we work", "Promise", "Gallery", "Book your visit"]);
   assert.deepEqual(titles("Partnership"), ["Hero", "About", "Coatings", "Products", "Window film", "Process", "Kit and gallery", "Book your visit"]);

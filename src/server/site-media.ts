@@ -80,7 +80,7 @@ export async function loadSpotVersions(): Promise<Record<string, string>> {
 }
 
 export function readSiteReviews(options: ReadOptions = {}): Promise<SiteReview[]> {
-  return readOnly(options, (tx) => tx.$queryRaw<SiteReview[]>`SELECT slot, service, quote FROM site_reviews ORDER BY slot`);
+  return readOnly(options, (tx) => tx.$queryRaw<SiteReview[]>`SELECT id::text, slot, reviewer, service, quote FROM site_reviews ORDER BY created_at, slot, id`);
 }
 
 const META_COLUMNS = `id, "contentType", "byteSize", "contentHash", width, height`;

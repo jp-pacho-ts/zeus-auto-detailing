@@ -171,6 +171,10 @@ BEGIN
     GRANT EXECUTE ON FUNCTION public.admin_set_site_review(text, text, text, text) TO zeus_app;
   END IF;
 
+  IF to_regprocedure('public.admin_change_site_review(text,text,uuid,text,text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.admin_change_site_review(text, text, uuid, text, text, text) TO zeus_app;
+  END IF;
+
   -- Website media (20261205000000_site_media): read on the uploads and their bytes (the public pages show them) and the seven ADMIN
   -- writers. site_media_audit_events, the parts check and the trigger functions get nothing. Same staged-upgrade rule as above.
   IF to_regclass('public.site_media') IS NOT NULL THEN
