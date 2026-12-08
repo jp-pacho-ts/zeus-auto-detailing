@@ -3,12 +3,12 @@ import Image from "next/image";
 import { X } from "lucide-react";
 import type { ServicePackage } from "@/types/catalog-contracts";
 
-// A service's admin-uploaded gallery and long description (20261130000000), in a native modal dialog: Escape closes it,
-// focus stays inside and returns to the button. Nothing renders when the service has neither.
-export function LandingDetails({ service }: { service: Pick<ServicePackage, "id" | "name" | "longDescription" | "gallery"> }) {
+// A service's admin-uploaded gallery, long description (20261130000000) and time line (20261208020000), in a native modal
+// dialog: Escape closes it, focus stays inside and returns to the button. Nothing renders when the service has none of them.
+export function LandingDetails({ service }: { service: Pick<ServicePackage, "id" | "name" | "longDescription" | "durationLabel" | "gallery"> }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const gallery = service.gallery ?? [], text = service.longDescription ?? null;
-  if (!text && gallery.length === 0) return null;
+  const gallery = service.gallery ?? [], text = service.longDescription ?? null, time = service.durationLabel ?? null;
+  if (!text && !time && gallery.length === 0) return null;
   const titleId = `landing-details-${service.id}`;
   const close = () => dialog.current?.close();
   return <>
@@ -28,6 +28,7 @@ export function LandingDetails({ service }: { service: Pick<ServicePackage, "id"
             {p.caption && <figcaption>{p.caption}</figcaption>}
           </figure></li>)}
         </ul>}
+        {time && <p className="landing-details-time"><span>Time</span> {time}</p>}
         {text && <div className="landing-details-text">{text.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}</div>}
       </div>
     </dialog>

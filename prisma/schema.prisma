@@ -66,6 +66,7 @@ model Service {
   slug                String                  @unique
   description         String?
   longDescription     String? // live, not release-versioned: the landing "View details" text (20261130000000)
+  durationLabel       String? // live, not release-versioned: the website's time line, e.g. "1–2 days" (20261208020000)
   category            ServiceKind
   durationMinutes     Int?
   price               Decimal?                @db.Decimal(10, 2)

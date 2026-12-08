@@ -28,8 +28,9 @@ const CATEGORY_ORDER: CatalogServiceKind[] = ["WASH", "DETAILING", "GRAPHENE", "
 const CATEGORY_PHOTO: Record<CatalogServiceKind, string> = { WASH: "signature-wash", DETAILING: "exterior-detailing", GRAPHENE: "arcane-graphene", TINT: "full-detailing", PPF: "full-detailing", REPAINT: "exterior-detailing" };
 const phone = () => brandConfig.contactPhone.replace(/\s/g, "");
 
-// Over every vehicle size: "About 45 min", "About 45–90 min" or "Multi-day".
-export function durationRange(service: Pick<ServicePackage, "offers">): string | null {
+// The admin's time line when set (20261208020000); otherwise over every vehicle size: "About 45 min", "About 45–90 min" or "Multi-day".
+export function durationRange(service: Pick<ServicePackage, "offers"> & Partial<Pick<ServicePackage, "durationLabel">>): string | null {
+  if (service.durationLabel) return service.durationLabel;
   const offered = service.offers.filter((o) => o.state === "OFFERED");
   if (offered.some((o) => o.duration.kind === "MULTI_DAY")) return "Multi-day";
   const minutes = offered.flatMap((o) => o.duration.kind === "TIMED" ? [o.duration.minutes] : []);

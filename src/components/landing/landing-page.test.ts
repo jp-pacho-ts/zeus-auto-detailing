@@ -150,3 +150,12 @@ test("admin media on the cards: an uploaded cover replaces the frame, and View d
   assert.match(services, /<p>First paragraph\.<\/p><p>Second paragraph\.<\/p>/);
   assert.equal(services.match(/landing-service-card--compact/g)?.length, 1, "the service without a cover stays a compact price row");
 });
+
+test("the admin's time line shows on the card and in View details, and alone still opens the dialog", () => {
+  const timed = { ...service("full", "Full Detailing", "WASH"), durationLabel: "1–2 days" } as unknown as ServicePackage;
+  const html = renderToStaticMarkup(createElement(LandingPage, { catalog: { ...catalog, services: [timed] } as unknown as BookingCatalog, status: "OPEN" }));
+  const services = html.slice(html.indexOf('id="services"'), html.indexOf('id="coatings"'));
+  assert.match(services, /aria-haspopup="dialog"[^>]*>View details</);
+  assert.match(services, /<p class="landing-details-time"><span>Time<\/span> 1–2 days<\/p>/);
+  assert.doesNotMatch(services, /About \d+ min/, "the label replaces the booking minutes");
+});

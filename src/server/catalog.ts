@@ -49,6 +49,7 @@ export function projectPublicCatalog(release: ReleaseSnapshot, media: Map<string
       referenceUnitPriceCentavos: s.referenceUnitPriceCentavos,
       offers: release.sizes.map((size) => publicOffer(s, s.offers.find((o) => o.vehicleCategoryId === size.id)!)),
       longDescription: m?.longDescription ?? null,
+      durationLabel: m?.durationLabel ?? null,
       coverPhoto: cover ? publicPhoto(cover) : null,
       gallery: (m?.photos ?? []).filter((p) => p.kind === "GALLERY").map(publicPhoto),
     }; }),

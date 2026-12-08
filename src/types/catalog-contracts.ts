@@ -67,6 +67,7 @@ export interface ServicePackage {
   offers: ServiceSizeOffer[]; // exactly one for each of the five sizes
   // Admin-uploaded media (20261130000000), live rather than release-versioned: not part of any price or quote.
   longDescription: string | null;
+  durationLabel: string | null; // the admin's time line, e.g. "1–2 days" (20261208020000); null = work it out from the offers
   coverPhoto: PublicServicePhoto | null;
   gallery: PublicServicePhoto[]; // up to six, in the admin's order
 }

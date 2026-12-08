@@ -86,7 +86,8 @@ export function LandingServices({ copy, catalog, phone, messenger, status }: { c
     // A disabled toggle always says why (17.4).
     const reason = picked || !enhanced ? null : !compatible ? "Add a main service first" : lines.length >= MAX_SELECTION_LINES ? "Limit of 10 reached" : null;
     const unavailable = !picked && offer?.onlineBooking === "UNAVAILABLE";
-    const duration = offer?.duration.kind === "TIMED" ? `About ${offer.duration.minutes} min` : offer?.duration.kind === "MULTI_DAY" ? "Multi-day" : null;
+    // The admin's time line wins over the booking duration (20261208020000).
+    const duration = service.durationLabel ? service.durationLabel : offer?.duration.kind === "TIMED" ? `About ${offer.duration.minutes} min` : offer?.duration.kind === "MULTI_DAY" ? "Multi-day" : null;
     return <LandingCard key={service.id} anchor={`service-${service.slug}`} addOn={service.type === "ADD_ON"} duration={duration} title={service.name} priceTag={<PriceTag service={service} size={size} body={body} id={`landing-price-${service.id}`} />} arrow={serviceArrow(catalog, size, service, status, phone)} photo={photo}
       action={<button type="button" className="landing-toggle" aria-pressed={!!picked} disabled={!enhanced || !!reason || unavailable} aria-describedby={unavailable ? `landing-price-${service.id}` : undefined} onClick={() => toggle(service, !picked)}>{picked ? <><Check aria-hidden="true" />{websiteText(copy, "landing.services-and-prices.in-estimate")}</> : reason ?? <><Plus aria-hidden="true" />{websiteText(copy, "landing.services-and-prices.add-to-estimate")}</>}</button>}>
       {picked && service.unit === "PANEL" && <label className="landing-panels">{websiteText(copy, "landing.services-and-prices.panels-1-to-20")}<input aria-label={`Panels, 1 to 20, for ${service.name}`} type="number" min="1" max="20" value={picked.quantity} onChange={(e) => { edit(); setLines(lines.map((l) => l.serviceId === service.id ? { ...l, quantity: Math.max(1, Math.min(20, Math.trunc(Number(e.target.value) || 1))) } : l)); }} /></label>}
@@ -128,7 +129,7 @@ export function LandingServices({ copy, catalog, phone, messenger, status }: { c
   const inclusions = [...new Set(compared.flatMap((s) => s.inclusions))];
   const shared = inclusions.filter((item) => compared.every((s) => s.inclusions.includes(item)));
   const differences = inclusions.filter((item) => !shared.includes(item));
-  const durationFor = (s: ServicePackage) => { const o = s.offers.find((offer) => offer.vehicleCategoryId === sizeId); return o?.duration.kind === "TIMED" ? `About ${o.duration.minutes} min` : o?.duration.kind === "MULTI_DAY" ? "Multi-day" : null; };
+  const durationFor = (s: ServicePackage) => { if (s.durationLabel) return s.durationLabel; const o = s.offers.find((offer) => offer.vehicleCategoryId === sizeId); return o?.duration.kind === "TIMED" ? `About ${o.duration.minutes} min` : o?.duration.kind === "MULTI_DAY" ? "Multi-day" : null; };
   const included = <><Check aria-hidden="true" /><span className="landing-sr">{websiteText(copy, "landing.services-and-prices.included")}</span></>, notIncluded = <><Minus aria-hidden="true" /><span className="landing-sr">{websiteText(copy, "landing.services-and-prices.not-included")}</span></>;
   const step = (by: number) => { const i = CATEGORIES.indexOf(category as typeof CATEGORIES[number]); chooseTab(CATEGORIES[(i + by + 6) % 6]); focusTab(i + by); };
   return <>

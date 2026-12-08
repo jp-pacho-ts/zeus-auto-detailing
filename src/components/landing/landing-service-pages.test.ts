@@ -30,6 +30,7 @@ test("durationRange and paragraphs", () => {
   assert.equal(durationRange(wash), "About 45–60 min");
   assert.equal(durationRange(service("x", "X", "WASH", { offers: [offer("s", 30)] } as Partial<ServicePackage>)), "About 30 min");
   assert.equal(durationRange(service("x", "X", "WASH", { offers: [{ ...offer("s", 1), duration: { kind: "MULTI_DAY", elapsedDays: 2 } }] } as unknown as Partial<ServicePackage>)), "Multi-day");
+  assert.equal(durationRange({ ...wash, durationLabel: "1–2 days" }), "1–2 days", "the admin's time line wins");
   assert.deepEqual(paragraphs("A\r\n\r\nB\nC\n\n\n"), ["A", "B\nC"]);
   assert.deepEqual(paragraphs(null), []);
   assert.equal(serviceHref("a b/c"), "/preview/services/a%20b%2Fc");

@@ -39,11 +39,11 @@ export async function getServiceMedia(actor: StaffActor, rawServiceId: unknown, 
   const serviceId = parse(AdminIdSchema, rawServiceId);
   const service = await withStaffDb("STAFF_READ", (tx) => tx.service.findUnique({
     where: { id: serviceId },
-    select: { longDescription: true, photos: { select: { id: true, kind: true, position: true, caption: true, width: true, height: true }, orderBy: { position: "asc" } } },
+    select: { longDescription: true, durationLabel: true, photos: { select: { id: true, kind: true, position: true, caption: true, width: true, height: true }, orderBy: { position: "asc" } } },
   }), { access: "read", db: options.db, signal: options.signal });
   if (!service) throw new AdminServiceError("NOT_FOUND");
   const photos: AdminServicePhoto[] = service.photos.map((p) => ({ ...p, kind: p.kind as AdminServicePhoto["kind"], src: servicePhotoSrc(p.id) }));
-  return { longDescription: service.longDescription, cover: photos.find((p) => p.kind === "COVER") ?? null, gallery: photos.filter((p) => p.kind === "GALLERY") };
+  return { longDescription: service.longDescription, durationLabel: service.durationLabel, cover: photos.find((p) => p.kind === "COVER") ?? null, gallery: photos.filter((p) => p.kind === "GALLERY") };
 }
 
 export async function addServicePhoto(actor: StaffActor, rawServiceId: unknown, rawInput: unknown, options: AdminOptions = {}): Promise<{ id: string }> {

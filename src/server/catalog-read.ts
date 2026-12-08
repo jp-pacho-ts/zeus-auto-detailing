@@ -38,13 +38,13 @@ export async function readPublicCatalog<T>(work: (release: ReleaseSnapshot | nul
 
 // Admin-uploaded media for the given services (20261130000000): the long description and each photo's metadata, never the
 // image bytes (the public photo route serves those by id). In the caller's read transaction, so it matches the release.
-export interface ServiceMediaRow { longDescription: string | null; photos: { id: string; kind: string; caption: string | null; width: number; height: number }[] }
+export interface ServiceMediaRow { longDescription: string | null; durationLabel: string | null; photos: { id: string; kind: string; caption: string | null; width: number; height: number }[] }
 export async function loadServiceMedia(tx: CatalogTx, serviceIds: string[]): Promise<Map<string, ServiceMediaRow>> {
   const rows = await tx.service.findMany({
     where: { id: { in: serviceIds } },
-    select: { id: true, longDescription: true, photos: { select: { id: true, kind: true, caption: true, width: true, height: true }, orderBy: { position: "asc" } } },
+    select: { id: true, longDescription: true, durationLabel: true, photos: { select: { id: true, kind: true, caption: true, width: true, height: true }, orderBy: { position: "asc" } } },
   });
-  return new Map(rows.map((r) => [r.id, { longDescription: r.longDescription, photos: r.photos }]));
+  return new Map(rows.map((r) => [r.id, { longDescription: r.longDescription, durationLabel: r.durationLabel, photos: r.photos }]));
 }
 
 // The published head and all of its rows, read in the caller's transaction (the seam above, or

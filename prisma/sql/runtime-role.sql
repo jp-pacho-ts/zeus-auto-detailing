@@ -166,6 +166,11 @@ BEGIN
       RAISE EXCEPTION 'table service_photos is missing: run this after prisma migrate deploy completes';
     END IF;
   END IF;
+  -- Service time label (20261208020000_service_duration_label): one ADMIN writer.
+  IF to_regprocedure('public.admin_service_set_duration_label(text,text,text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.admin_service_set_duration_label(text, text, text) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION public.admin_service_set_duration_label(text, text, text) TO zeus_app;
+  END IF;
   IF to_regclass('public.site_reviews') IS NOT NULL THEN
     GRANT SELECT ON public.site_reviews TO zeus_app;
     GRANT EXECUTE ON FUNCTION public.admin_set_site_review(text, text, text, text) TO zeus_app;

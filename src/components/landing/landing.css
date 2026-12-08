@@ -401,6 +401,8 @@ html:has([data-landing-preview]),body:has([data-landing-preview]){background:#09
 .landing-details-gallery figcaption{margin-top:8px;font-size:14px;color:var(--mfg)}
 .landing-details-text p{margin:0 0 12px;color:var(--mfg);font-size:16px;white-space:pre-line}
 .landing-details-text p:last-child{margin-bottom:0}
+.landing-details-time{margin:0 0 16px;font-size:16px;color:var(--fg)}
+.landing-details-time span{margin-right:8px;color:var(--mfg);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 html:has(.landing-details[open]){overflow:hidden}
 .landing-panels{display:grid;gap:6px;font-size:14px;color:var(--mfg)}
 .landing-panels input{width:120px;min-height:44px;padding:8px 12px;border:1px solid var(--mfg);border-radius:5px;background:transparent}

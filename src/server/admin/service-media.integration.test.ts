@@ -134,6 +134,22 @@ test("M5 the long description keeps paragraphs, clears to none, reaches the publ
   for (const bad of ["x".repeat(4001), " padded ", "", "bell\u0007"]) await assert.rejects(set(bad), /ZT006|invalid input/, JSON.stringify(bad.slice(0, 10)));
 });
 
+test("M5b the time line sets, clears to none, reaches the public catalog and is audited only on change", { skip }, async () => {
+  const set = (text: string | null) => app.$executeRaw`SELECT admin_service_set_duration_label(${ADMIN.staffId}, ${WASH}, ${text})`;
+  await set("About 45 min");
+  const read = await catalog.getBookingCatalog(opts());
+  assert.ok(read.ok);
+  assert.equal(read.data.services.find((x) => x.id === WASH)!.durationLabel, "About 45 min");
+  assert.equal((await s.getServiceMedia(ADMIN, WASH, opts())).durationLabel, "About 45 min");
+  const n = (await audits(WASH)).length;
+  await set("About 45 min");
+  assert.equal((await audits(WASH)).length, n);
+  await set(null);
+  assert.equal((await s.getServiceMedia(ADMIN, WASH, opts())).durationLabel, null);
+  assert.equal((await audits(WASH)).at(-1)!.action, "DURATION_LABEL_SET");
+  for (const bad of ["x".repeat(41), " padded ", "", "two\nlines"]) await assert.rejects(set(bad), /ZT006|invalid input/, JSON.stringify(bad.slice(0, 10)));
+});
+
 test("M6 only an admin: the service refuses staff, and every function refuses a non-admin actor when called directly", { skip }, async () => {
   const staff: StaffActor = { ...ADMIN, role: "STAFF" };
   await refused(s.getServiceMedia(staff, WASH, opts()), "FORBIDDEN", "read");
@@ -151,6 +167,7 @@ test("M6 only an admin: the service refuses staff, and every function refuses a 
       ["caption", app.$queryRaw`SELECT admin_service_photo_caption(${actor}, ${g.id}, 'x')`],
       ["order", app.$queryRaw`SELECT admin_service_gallery_order(${actor}, ${OTHER}, ARRAY[${g.id}]::text[])`],
       ["long", app.$queryRaw`SELECT admin_service_set_long_description(${actor}, ${WASH}, 'x')`],
+      ["time", app.$queryRaw`SELECT admin_service_set_duration_label(${actor}, ${WASH}, 'x')`],
     ] as const) await assert.rejects(call, /ZT004|Only an admin/, label);
   }
 });

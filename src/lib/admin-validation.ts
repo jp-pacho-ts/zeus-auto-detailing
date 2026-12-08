@@ -7,7 +7,7 @@ import { percentToBasisPoints } from "./commission";
 import { MAX_STOCK, pesosToCentavos } from "./supplies";
 import { expensePesosToCentavos, isReservedCategoryName } from "./expenses";
 import { LocalDateSchema } from "./validation";
-import { MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
+import { MAX_DURATION_LABEL, MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
 import { MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, siteGallery, siteSpot } from "./site-media";
 
 const Id = z
@@ -506,6 +506,11 @@ export const LongDescriptionSchema = z.string().transform((s) => s.replace(/\r\n
   .refine((s) => s.length <= MAX_LONG_DESCRIPTION, `Keep the long description to ${MAX_LONG_DESCRIPTION} characters or fewer.`)
   .refine((s) => !MULTI_LINE_CONTROL.test(s), "Remove the special characters from the long description.")
   .transform((s) => s || null).nullable();
+// The website's time line (20261208020000), e.g. "About 45 min" or "1–2 days"; the same rule in services_duration_label.
+export const DurationLabelSchema = z.string().trim()
+  .max(MAX_DURATION_LABEL, `Keep the time to ${MAX_DURATION_LABEL} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), "Use one line of plain text for the time.")
+  .transform((s) => s || null).nullable();
 const PhotoCaptionSchema = z.string().trim()
   .max(MAX_PHOTO_CAPTION, `Keep the caption to ${MAX_PHOTO_CAPTION} characters or fewer.`)
   .refine((s) => !SINGLE_LINE_CONTROL.test(s), "Use one line of plain text for the caption.")
@@ -560,6 +565,7 @@ export const ServiceUpdateSchema = z
     description: z.string().trim().max(1000).nullable().optional().default(null),
     // Left out: the long description is not changed.
     longDescription: LongDescriptionSchema.optional(),
+    durationLabel: DurationLabelSchema.optional(),
     category: CatalogServiceKindSchema,
     commissionRatePercent: Percent.nullable().optional(),
     ...SizeCommissionFields,

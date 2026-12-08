@@ -746,6 +746,7 @@ export interface AdminSiteMedia {
 }
 export interface AdminServiceMedia {
   longDescription: string | null;
+  durationLabel: string | null;
   cover: AdminServicePhoto | null;
   gallery: AdminServicePhoto[];
 }

@@ -96,6 +96,8 @@ export async function updateAdminService(
         // Same transaction; left alone when the request does not mention it (20261130000000).
         if (input.longDescription !== undefined)
           await tx.$executeRaw`SELECT admin_service_set_long_description(${actor.staffId}, ${serviceId}, ${input.longDescription})`;
+        if (input.durationLabel !== undefined)
+          await tx.$executeRaw`SELECT admin_service_set_duration_label(${actor.staffId}, ${serviceId}, ${input.durationLabel})`;
         return { ok: true, serviceId };
       } catch (error) {
         const text = error instanceof Error ? error.message : "";

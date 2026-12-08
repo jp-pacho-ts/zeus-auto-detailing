@@ -31,7 +31,7 @@ import { adminRequest, AdminRequestError } from "./bookings/client";
 import { useAdminResource } from "./bookings/use-admin-resource";
 import { DeleteServiceDialog } from "./delete-service-dialog";
 import { ServiceMediaEditor } from "./service-media-editor";
-import { MAX_LONG_DESCRIPTION } from "@/lib/service-photos";
+import { MAX_DURATION_LABEL, MAX_LONG_DESCRIPTION } from "@/lib/service-photos";
 
 interface ServicesTabProps {
   role: UserRole;
@@ -257,6 +257,7 @@ export function ServicesTab({ role }: ServicesTabProps) {
   const [editMedia, setEditMedia] = React.useState<AdminServiceMedia | null>(null);
   const [editMediaError, setEditMediaError] = React.useState<string | null>(null);
   const [editLongDesc, setEditLongDesc] = React.useState("");
+  const [editDurationLabel, setEditDurationLabel] = React.useState("");
   const editServiceId = React.useRef<string | null>(null); // a late load for a dialog since closed or switched is dropped
 
   // Create modal state
@@ -288,7 +289,7 @@ export function ServicesTab({ role }: ServicesTabProps) {
       const media = await adminRequest<AdminServiceMedia>(`/api/admin/services/${serviceId}/photos`);
       if (editServiceId.current !== serviceId) return;
       setEditMedia(media);
-      if (!keepText) setEditLongDesc(media.longDescription ?? "");
+      if (!keepText) { setEditLongDesc(media.longDescription ?? ""); setEditDurationLabel(media.durationLabel ?? ""); }
       setEditMediaError(null);
     } catch (err) {
       if (editServiceId.current === serviceId) setEditMediaError(err instanceof Error ? err.message : "Photos could not be loaded.");
@@ -305,6 +306,7 @@ export function ServicesTab({ role }: ServicesTabProps) {
     setEditMedia(null);
     setEditMediaError(null);
     setEditLongDesc("");
+    setEditDurationLabel("");
     void loadEditMedia(svc.id, false);
     setEditName(svc.name);
     setEditDesc(svc.description ?? "");
@@ -436,7 +438,7 @@ export function ServicesTab({ role }: ServicesTabProps) {
         body: {
           name: editName,
           description: editDesc || null,
-          ...(editMedia ? { longDescription: editLongDesc } : {}),
+          ...(editMedia ? { longDescription: editLongDesc, durationLabel: editDurationLabel } : {}),
           category: editCategory,
           ...commissionBody(editCommissionMode, editCommissionRate, editSizes),
           sizeDeductions: deductionBody(editDeductions),
@@ -1062,6 +1064,22 @@ export function ServicesTab({ role }: ServicesTabProps) {
                 <p id="edit-long-description-count" className="mt-1 text-right text-[11px] text-muted-foreground">
                   {editLongDesc.length} / {MAX_LONG_DESCRIPTION}
                 </p>
+              </div>
+
+              <div>
+                <label htmlFor="edit-duration-label" className="block text-xs font-semibold text-muted-foreground">
+                  Time <span className="font-normal">(website, e.g. &quot;About 45 min&quot; or &quot;1–2 days&quot;; blank shows the booking times)</span>
+                </label>
+                <input
+                  id="edit-duration-label"
+                  type="text"
+                  value={editDurationLabel}
+                  maxLength={MAX_DURATION_LABEL}
+                  disabled={!editMedia}
+                  onChange={(e) => setEditDurationLabel(e.target.value)}
+                  placeholder={editMedia ? "About 45 min" : "Loading..."}
+                  className="mt-1 w-full rounded border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
+                />
               </div>
 
               {editMediaError && (
