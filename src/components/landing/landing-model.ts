@@ -23,12 +23,14 @@ export function servicePrice(service: ServicePackage, size?: VehicleCategory, bo
 }
 export function bookingHref(catalog: Pick<BookingCatalog, "services">, size: VehicleCategory | undefined, lines: CatalogSelection["lines"]): string {
   const line = lines[0], service = catalog.services.find((s) => s.id === line?.serviceId);
-  const single = lines.length === 1 && service?.type === "BASE" && service.unit === "VEHICLE" && line.quantity === 1;
-  // No size chosen yet (service pages): carry the service only; the wizard asks for the size and then offers add-ons.
+  if (!(lines.length === 1 && service?.type === "BASE" && service.unit === "VEHICLE" && line.quantity === 1)) return "/book";
   // Same bookable rule as the wizard's isBookable: price-on-inspection services book online too.
-  if (single && !size && service.offers.some((o) => o.onlineBooking !== "UNAVAILABLE")) return `/book?service=${encodeURIComponent(service.slug)}`;
-  const eligible = single && size && ["MOTOR", "S", "M"].includes(size.code) && service.offers.some((o) => o.vehicleCategoryId === size.id && o.onlineBooking === "PRICED");
-  return eligible ? `/book?service=${encodeURIComponent(service.slug)}&vehicle=${size.code}` : "/book";
+  const offers = size ? service.offers.filter((o) => o.vehicleCategoryId === size.id) : service.offers;
+  if (!offers.some((o) => o.onlineBooking !== "UNAVAILABLE")) return "/book";
+  const href = `/book?service=${encodeURIComponent(service.slug)}`;
+  // Only a small, priced size is preset; otherwise (no size yet, Large/X-Large body type, price on inspection)
+  // the service alone is carried and the wizard asks for the size, then offers add-ons.
+  return size && ["MOTOR", "S", "M"].includes(size.code) && offers.some((o) => o.onlineBooking === "PRICED") ? `${href}&vehicle=${size.code}` : href;
 }
 export function pruneSelection(catalog: Pick<BookingCatalog, "services" | "addOnCompatibility">, lines: CatalogSelection["lines"]): CatalogSelection["lines"] {
   return lines.filter((l) => {

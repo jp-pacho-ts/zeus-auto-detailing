@@ -15,8 +15,16 @@ test("deep links require precisely one priced BASE VEHICLE line, quantity one an
   const lines = [{ serviceId: "wash", quantity: 1 }];
   assert.equal(bookingHref(catalog, size, lines), "/book?service=wash&vehicle=S");
   for (const changed of [[], [...lines, { serviceId: "extra", quantity: 1 }], [{ serviceId: "wash", quantity: 2 }]]) assert.equal(bookingHref(catalog, size, changed), "/book");
-  assert.equal(bookingHref(catalog, { ...size, code: "L" }, lines), "/book");
   assert.equal(bookingHref({ ...catalog, services: [{ ...service, unit: "PANEL" }] }, size, lines), "/book");
+});
+test("a size the link cannot preset still carries the service; the booking page asks for the size (and body type)", () => {
+  const lines = [{ serviceId: "wash", quantity: 1 }];
+  const withOffer = (onlineBooking: string) => ({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking }] }] } as BookingCatalog);
+  assert.equal(bookingHref(catalog, { ...size, code: "L" }, lines), "/book?service=wash");
+  assert.equal(bookingHref(withOffer("FOR_QUOTE"), size, lines), "/book?service=wash");
+  // Not bookable online for the chosen size: plain /book, as the card already says so.
+  assert.equal(bookingHref(withOffer("UNAVAILABLE"), size, lines), "/book");
+  assert.equal(bookingHref(catalog, { ...size, id: "other" }, lines), "/book");
 });
 test("with no size chosen, a priced main service still carries into booking; the customer picks the size there", () => {
   const lines = [{ serviceId: "wash", quantity: 1 }];
@@ -50,7 +58,7 @@ test("every booking state gives one label and target, on pills and per-service a
   assert.deepEqual(bookingAction(), { label: "Book now", href: "/book" });
   assert.deepEqual(serviceArrow(catalog, size, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
   assert.deepEqual(serviceArrow(catalog, undefined, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash" });
-  assert.deepEqual(serviceArrow(catalog, { ...size, code: "XL" }, service, "OPEN", "+630"), { label: "Book Wash", href: "/book" });
+  assert.deepEqual(serviceArrow(catalog, { ...size, code: "XL" }, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash" });
   assert.deepEqual(serviceArrow(catalog, size, service, "PAUSED", "+630"), { label: "Call to book Wash", href: "tel:+630" });
   assert.deepEqual(serviceArrow(catalog, size, service, "UNKNOWN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
 });
