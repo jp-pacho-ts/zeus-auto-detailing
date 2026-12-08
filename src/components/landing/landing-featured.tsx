@@ -1,6 +1,6 @@
 import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import type { ServicePackage, VehicleCategory } from "@/types/catalog-contracts";
-import { bookingAction, money } from "./landing-model";
+import { bookingAction, bookingHref, money } from "./landing-model";
 import { bestDealPercent, bestSavingCentavos, featuredServices, serviceDeal } from "./landing-deals";
 import { landingPhoto, servicePhoto } from "./landing-photos";
 import { CATEGORY_LABEL, servicePage } from "./landing-pages";
@@ -29,6 +29,8 @@ export function LandingFeatured({ copy, services, sizes }: { copy?: WebsiteCopy;
         return { size: size.name, price: money(deal ? deal.priceCentavos : offer.unitPriceCentavos), regular: deal ? money(deal.regularCentavos) : null };
       }),
       details: servicePage(service.slug),
+      // The pick's own Book button keeps the service; the wizard asks for the size, then offers add-ons.
+      book: bookingHref({ services }, undefined, [{ serviceId: service.id, quantity: 1 }]),
     };
   });
   if (!picks.length) return null;

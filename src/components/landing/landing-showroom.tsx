@@ -10,6 +10,7 @@ export type ShowroomPick = {
   percent: number | null; saving: string | null;
   rows: { size: string; price: string; regular: string | null }[];
   details: string;
+  book: string;
 };
 
 const SLIDE_MS = 7000;
@@ -119,7 +120,7 @@ export function LandingShowroom({ picks, booking }: { picks: ShowroomPick[]; boo
             {p.description && <p className="landing-featured-text">{p.description}</p>}
             <div className="landing-featured-actions">
               {/* Outline, not gold: the gold budget keeps gold buttons to the hero, closing band and phone bar; gold here means a discount. */}
-              <a className="landing-kbtn landing-k-outline" href={booking.href}><span className="landing-k-label"><span>{booking.label}</span></span><span className="landing-k-arrow"><ArrowRight aria-hidden="true" /></span></a>
+              <a className="landing-kbtn landing-k-outline" href={p.book}><span className="landing-k-label"><span>{booking.label}</span></span><span className="landing-k-arrow"><ArrowRight aria-hidden="true" /></span></a>
               <a className="landing-text-link landing-featured-more" href={p.details}>Details<ArrowUpRight aria-hidden="true" /></a>
             </div>
           </div>
