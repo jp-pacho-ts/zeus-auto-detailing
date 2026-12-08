@@ -61,12 +61,13 @@ test("partners: brand intros, coating background and the application steps from 
 test("partners: built from the landing's sections, header menu and footer reach both pages", () => {
   const html = page();
   for (const cls of ["landing-hero-art", "landing-about-frame", "landing-about-facts", "landing-concern-list", "landing-gallery-grid", "landing-band-stage", "landing-footer-mark"]) assert.match(html, new RegExp(`class="([^"]* )?${cls}[ "]`), cls);
-  assert.match(html, /<nav class="landing-menu-links"[^>]*>.*href="\/services"[^>]*>Services</);
+  assert.match(html, /<nav class="landing-menu-links"[^>]*>.*href="\/partners"[^>]*>Partnership</);
   assert.doesNotMatch(html.slice(html.indexOf('class="landing-menu-links"'), html.indexOf('</nav>', html.indexOf('class="landing-menu-links"'))), /href="\/preview\//, "launch: the menu only links promoted pages");
-  assert.match(html, /<ul class="landing-footer-links">.*href="\/preview\/landing#visit"/);
+  assert.match(html, /<ul class="landing-footer-links">.*href="\/#visit"/);
+  assert.doesNotMatch(html, /landing-preview-note|Website preview/, "launch: no preview note");
   const landing = renderToStaticMarkup(createElement(LandingPage, { catalog: null, status: "OPEN" }));
-  // Launch: the live footer never links an unpromoted /preview page.
-  assert.match(landing, /<ul class="landing-footer-links">.*href="#visit"/);
+  // Launch: the footer links the public About, Our work and Partners pages, never a /preview path.
+  assert.match(landing, /<ul class="landing-footer-links">.*href="\/about".*href="\/ourwork">Our work<.*href="\/partners">Partners<.*href="#visit"/);
   assert.doesNotMatch(landing, /href="\/preview\//);
   // Gold only for booking: hero, closing band and the phone bar.
   assert.equal(html.match(/landing-pill landing-gold/g)?.length, 3);

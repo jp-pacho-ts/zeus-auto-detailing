@@ -7,8 +7,8 @@ import { brandConfig } from "@/config/brand";
 import { pagePhoto } from "./landing-photos";
 // LE 2026-11-21: each menu link carries a shop photo; hovering or focusing it crossfades the backdrop to that photo.
 // LE 2026-11-28: the links open their coming-soon pages (MENU_PAGES) instead of jumping to a section; About, Our work and Partnership have their own pages.
-// Launch 2026-12-08: only promoted pages are linked; About, Our work and Partnership stay unlisted under /preview until the owner promotes them.
-const MENU_LINKS = [["/services", "shared.hamburger-menu.services", "menu.services"]] as const;
+// Launch 2026-12-08: About, Services, Our work and Partnership are all public pages.
+const MENU_LINKS = [["/about", "shared.hamburger-menu.about", "menu.about"], ["/services", "shared.hamburger-menu.services", "menu.services"], ["/ourwork", "shared.hamburger-menu.our-work", "menu.ourwork"], ["/partners", "shared.hamburger-menu.partnership", "menu.partners"]] as const;
 export function LandingHeader({ copy, logo, label, href }: { copy?: WebsiteCopy; logo: string; label: string; href: string }) {
   const [open, setOpen] = useState(false);
   // Closing keeps the menu painted for its exit animation; reduced motion closes at once.

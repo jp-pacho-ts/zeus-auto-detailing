@@ -16,8 +16,8 @@ test("W1 every photo, video and gallery is on exactly one tab", () => {
 
 test("W2 one tab per page the menu opens, then the shared logo and menu, then the coming-soon home page", () => {
   assert.deepEqual(WEBSITE_TABS.map((t) => [t.label, t.href]), [
-    ["Landing", "/"], ["Reviews", "/#reviews"], ["About", "/preview/about"], ["Services", "/services"], ["Our work", "/preview/ourwork"],
-    ["Partnership", "/preview/partners"], ["Shared content", "/"], ["Coming soon", "/"],
+    ["Landing", "/"], ["Reviews", "/#reviews"], ["About", "/about"], ["Services", "/services"], ["Our work", "/ourwork"],
+    ["Partnership", "/partners"], ["Shared content", "/"], ["Coming soon", "/"],
   ]);
   const page = { Landing: "Landing", Reviews: "Landing", About: "About", Services: "Services", "Our work": "Our work", Partnership: "Partners", "Coming soon": "Home" } as Record<string, string>;
   for (const tab of WEBSITE_TABS) {

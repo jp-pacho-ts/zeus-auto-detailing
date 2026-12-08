@@ -25,7 +25,7 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
   { id: "reviews", label: "Reviews", href: "/#reviews", sections: [
     section("Existing review photos", ...numbered("landing.review-", 4)),
   ] },
-  { id: "about", label: "About", href: "/preview/about", sections: [
+  { id: "about", label: "About", href: "/about", sections: [
     section("Hero", "about.hero"),
     section("About", "about.about"),
     section("What we do", "about.services", "about.service-wash", "about.service-detailing", "about.service-graphene",
@@ -38,14 +38,14 @@ export const WEBSITE_TABS: readonly WebsiteTab[] = [
     section("Service photos", "photo.basic-wash", "photo.signature-wash", "photo.exterior-detailing", "photo.full-detailing",
       "photo.eclipse-graphene", "photo.arcane-graphene", "photo.kenzo-graphene"),
   ] },
-  { id: "ourwork", label: "Our work", href: "/preview/ourwork", sections: [
+  { id: "ourwork", label: "Our work", href: "/ourwork", sections: [
     section("Hero", "ourwork.hero"),
     section("How we work", "ourwork.step-wash", "ourwork.step-polish", "ourwork.step-prep", "ourwork.step-coat"),
     section("Promise", "ourwork.promise"),
     section("Gallery", "gallery.ourwork"),
     section("Book your visit", "ourwork.band"),
   ] },
-  { id: "partners", label: "Partnership", href: "/preview/partners", sections: [
+  { id: "partners", label: "Partnership", href: "/partners", sections: [
     section("Hero", "partners.hero-kit"),
     section("About", "partners.kenzo-card"),
     section("Coatings", "partners.kenzo-trio-tall"),
