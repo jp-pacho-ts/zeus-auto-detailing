@@ -1,3 +1,4 @@
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Phone } from "lucide-react";
@@ -43,14 +44,14 @@ export const paragraphs = (text: string | null) => (text ?? "").split(/\n\s*\n/)
 const photoImage = (photo: LandingPhoto, sizes: string, priority = false) =>
   <Image src={photo.src} alt="" width={1600} height={1200} sizes={sizes} priority={priority} style={photo.position ? { objectPosition: photo.position } : undefined} />;
 
-function Shell({ children }: { children: ReactNode }) {
-  const booking = bookingAction();
+function Shell({ copy, children }: { copy?: WebsiteCopy; children: ReactNode }) {
+  const booking = bookingAction(copy);
   return <div className="landing lsp" data-landing-preview="">
     <a className="landing-skip" href="#landing-main">Skip to content</a>
     <div className="landing-progress" aria-hidden="true" />
-    <LandingHeader logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
+    <LandingHeader copy={copy} logo={brandConfig.logoUrl} label={booking.label} href={booking.href} />
     <main id="landing-main">{children}</main>
-    <LandingFooter base="/preview/landing" />
+    <LandingFooter copy={copy} base="/preview/landing" />
     <ServicePagesMotion />
   </div>;
 }
@@ -58,7 +59,8 @@ function Shell({ children }: { children: ReactNode }) {
 // The landing's poster hero: photo behind, the title and its tracked service line bottom-left, booking in the bar
 // under it and a scroll cue bottom-right.
 // The title's words are separate spans so the cinematic hero (landing-service-motion) can spread them apart.
-function Hero({ photo, title, line, crumbs, facts, book, cue }: {
+function Hero({ copy, photo, title, line, crumbs, facts, book, cue }: {
+  copy?: WebsiteCopy;
   photo?: LandingPhoto; title: string; line: string; crumbs?: ReactNode; facts?: ReactNode; book: { href: string; label: string }; cue: { href: string; label: string };
 }) {
   const words = title.split(/\s+/).filter(Boolean);
@@ -76,7 +78,7 @@ function Hero({ photo, title, line, crumbs, facts, book, cue }: {
           {facts && <div className="lsp-hero-facts">{facts}</div>}
           <div id="landing-hero-actions" className="landing-actions">
             <LandingHeroAction href={book.href} label={book.label} />
-            <a className="landing-hero-manage" href={brandConfig.facebookMessengerUrl}>Message us<ArrowUpRight aria-hidden="true" /></a>
+            <a className="landing-hero-manage" href={brandConfig.facebookMessengerUrl}>{websiteText(copy, "services.hero.message-us")}<ArrowUpRight aria-hidden="true" /></a>
           </div>
         </div>
       </div>
@@ -86,14 +88,14 @@ function Hero({ photo, title, line, crumbs, facts, book, cue }: {
 
 // The landing's workshop stage, one shot per included item: on desktop it pins and cuts from shot to shot
 // (mountCareScene); elsewhere it is a numbered list.
-function Steps({ service, photos }: { service: ServicePackage; photos: LandingPhoto[] }) {
+function Steps({ copy, service, photos }: { copy?: WebsiteCopy; service: ServicePackage; photos: LandingPhoto[] }) {
   const steps = service.inclusions;
   const count = String(steps.length).padStart(2, "0");
   return <section id="process" className="landing-section landing-wrap landing-stage lsp-steps" style={{ "--steps": steps.length } as CSSProperties} aria-labelledby="lsp-steps-title">
     <div className="landing-stage-viewport">
       <div className="landing-section-heading">
-        <div><p className="landing-eyebrow">What&apos;s included</p><h2 id="lsp-steps-title">How we do it<span className="landing-gold-dot">.</span></h2></div>
-        <p className="landing-muted">{steps.length} steps in every {service.name}.</p>
+        <div><p className="landing-eyebrow">{websiteText(copy, "services.process.what-s-included")}</p><h2 id="lsp-steps-title">{websiteText(copy, "services.process.how-we-do-it")}<span className="landing-gold-dot">.</span></h2></div>
+        <p className="landing-muted">{steps.length}{" " + websiteText(copy, "services.process.steps-in-every") + " "}{service.name}.</p>
       </div>
       <div className="landing-stage-track"><ol className="landing-stage-names">{steps.map((step, i) => {
         const photo = photos[i % photos.length];
@@ -111,9 +113,9 @@ function Steps({ service, photos }: { service: ServicePackage; photos: LandingPh
   </section>;
 }
 
-function Unavailable() {
+function Unavailable({ copy }: { copy?: WebsiteCopy }) {
   return <section className="landing-section landing-wrap lsp-notice" role="status">
-    <p>Service details are unavailable right now. <a href={`tel:${phone()}`}><Phone aria-hidden="true" />Call {brandConfig.displayPhone}</a> or <a href={brandConfig.facebookMessengerUrl}>message us</a>.</p>
+    <p>{websiteText(copy, "services.service-details.service-details-are-unavailable-right-now") + " "}<a href={`tel:${phone()}`}><Phone aria-hidden="true" />{websiteText(copy, "services.service-details.call") + " "}{brandConfig.displayPhone}</a>{" " + websiteText(copy, "services.service-details.or") + " "}<a href={brandConfig.facebookMessengerUrl}>{websiteText(copy, "services.service-details.message-us")}</a>.</p>
   </section>;
 }
 
@@ -133,12 +135,12 @@ function Cards({ catalog, services, status, versions }: { catalog: Pick<BookingC
   </>;
 }
 
-export function ServicesListPage({ catalog, status, versions }: { catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions }) {
+export function ServicesListPage({ copy, catalog, status, versions }: { copy?: WebsiteCopy; catalog: BookingCatalog | null; status: LandingStatus; versions?: SiteSpotVersions }) {
   const groups = CATEGORY_ORDER.map((category) => ({ category, services: catalog?.services.filter((s) => s.category === category) ?? [] })).filter((g) => g.services.length);
-  return <Shell>
-    <Hero photo={pagePhoto("services.hero", versions)} title="Our services" line="Car & motorcycle care in Tacloban City" book={bookingAction()}
+  return <Shell copy={copy}>
+    <Hero copy={copy} photo={pagePhoto("services.hero", versions)} title={websiteText(copy, "services.services-and-prices.our-services")} line={websiteText(copy, "services.services-and-prices.car-motorcycle-care-in-tacloban-city")} book={bookingAction(copy)}
       cue={{ href: groups.length ? `#${categoryAnchor(groups[0].category)}` : "#landing-main", label: "See services" }} />
-    {!catalog ? <Unavailable /> : <>
+    {!catalog ? <Unavailable copy={copy} /> : <>
       <nav className="landing-wrap lsp-jump" aria-label="Service categories">
         <ul>{groups.map((g) => <li key={g.category}><a href={`#${categoryAnchor(g.category)}`}>{CATEGORY_LABEL[g.category]}</a></li>)}</ul>
       </nav>
@@ -152,7 +154,7 @@ export function ServicesListPage({ catalog, status, versions }: { catalog: Booki
   </Shell>;
 }
 
-export function ServiceDetailPage({ catalog, service, status, versions }: { catalog: BookingCatalog; service: ServicePackage; status: LandingStatus; versions?: SiteSpotVersions }) {
+export function ServiceDetailPage({ copy, catalog, service, status, versions }: { copy?: WebsiteCopy; catalog: BookingCatalog; service: ServicePackage; status: LandingStatus; versions?: SiteSpotVersions }) {
   const label = CATEGORY_LABEL[service.category];
   const cover = servicePhoto(service, versions) ?? landingPhoto(CATEGORY_PHOTO[service.category], versions);
   // The About frame shows a second shot: the first gallery photo, else the category's work photo.
@@ -168,7 +170,7 @@ export function ServiceDetailPage({ catalog, service, status, versions }: { cata
   const related = [...new Map(pairs.filter((s): s is ServicePackage => !!s).map((s) => [s.id, s])).values()];
   const more = catalog.services.filter((s) => s.category === service.category && s.id !== service.id).slice(0, 3);
   const crumbs = <nav className="lsp-crumbs" aria-label="Breadcrumb"><ol>
-    <li><a href={SERVICES_HOME}>Services</a></li>
+    <li><a href={SERVICES_HOME}>{websiteText(copy, "services.service-details.services")}</a></li>
     <li><a href={`${SERVICES_HOME}#${categoryAnchor(service.category)}`}>{label}</a></li>
     <li aria-current="page">{service.name}</li>
   </ol></nav>;
@@ -177,8 +179,8 @@ export function ServiceDetailPage({ catalog, service, status, versions }: { cata
   const stepPhotos = [cover, ...service.gallery.map((p): LandingPhoto => ({ src: p.src, alt: "" })), landingPhoto(CATEGORY_PHOTO[service.category], versions), landingPhoto("full-detailing", versions), landingPhoto("exterior-detailing", versions)]
     .filter((p, i, all): p is LandingPhoto => !!p && all.findIndex((q) => q?.src === p.src) === i);
   const facts = <><PriceTag service={service} />{duration && <p className="lsp-hero-time">{duration}</p>}</>;
-  return <Shell>
-    <Hero photo={cover} title={service.name} line={service.description ?? label} crumbs={crumbs} facts={facts}
+  return <Shell copy={copy}>
+    <Hero copy={copy} photo={cover} title={service.name} line={service.description ?? label} crumbs={crumbs} facts={facts}
       book={{ href: book.href, label: status === "PAUSED" ? "Call to book" : "Book this service" }} cue={{ href: "#prices", label: "See prices" }} />
 
     {/* The landing's About block: a photo frame carrying the title, the lead in the display face, the story in the body face, spec lines. */}
@@ -187,31 +189,31 @@ export function ServiceDetailPage({ catalog, service, status, versions }: { cata
         {aboutPhoto && <div className="landing-about-photo">{photoImage(aboutPhoto, "100vw")}</div>}
         <div className="landing-wrap landing-about-heading">
           <p className="landing-eyebrow">{service.type === "ADD_ON" ? `${label} · Add-on` : label}</p>
-          <h2 id="lsp-about-title">What we do<span className="landing-gold-dot">.</span></h2>
+          <h2 id="lsp-about-title">{websiteText(copy, "services.what-we-do.what-we-do")}<span className="landing-gold-dot">.</span></h2>
         </div>
       </div>
       <div className="landing-wrap landing-about-copy">
         <p className="landing-about-lead">{lead}</p>
         {story.map((p, i) => <p key={i}>{p}</p>)}
-        <a className="landing-text-link" href={brandConfig.facebookMessengerUrl}>Ask us about {service.name}<ArrowUpRight aria-hidden="true" /></a>
+        <a className="landing-text-link" href={brandConfig.facebookMessengerUrl}>{websiteText(copy, "services.what-we-do.ask-us-about") + " "}{service.name}<ArrowUpRight aria-hidden="true" /></a>
         <dl className="landing-about-facts">
-          <div><dt>Price</dt><dd>{servicePrice(service)}</dd></div>
-          <div><dt>Time</dt><dd>{duration ?? "Ask the shop"}</dd></div>
-          <div><dt>Service</dt><dd>{service.type === "ADD_ON" ? `${label} add-on` : label}</dd></div>
+          <div><dt>{websiteText(copy, "services.what-we-do.price")}</dt><dd>{servicePrice(service)}</dd></div>
+          <div><dt>{websiteText(copy, "services.what-we-do.time")}</dt><dd>{duration ?? "Ask the shop"}</dd></div>
+          <div><dt>{websiteText(copy, "services.what-we-do.service")}</dt><dd>{service.type === "ADD_ON" ? `${label} add-on` : label}</dd></div>
         </dl>
         {service.inclusions.length > 0 && !showSteps && <div className="lsp-included">
-          <h3 className="landing-eyebrow">What&apos;s included</h3>
+          <h3 className="landing-eyebrow">{websiteText(copy, "services.what-we-do.what-s-included")}</h3>
           <ul>{service.inclusions.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>}
       </div>
     </section>
 
-    {showSteps && <Steps service={service} photos={stepPhotos} />}
+    {showSteps && <Steps copy={copy} service={service} photos={stepPhotos} />}
 
     {/* On desktop the gallery pins and slides sideways (landing-service-motion adds is-slide); elsewhere the landing's staggered grid. */}
     {service.gallery.length > 0 && <section id="gallery" className="landing-section landing-wrap landing-gallery lsp-gallery" style={{ "--slides": service.gallery.length } as CSSProperties} aria-labelledby="landing-gallery-title">
       <div className="lsp-slide-viewport">
-        <div className="landing-section-heading"><div><p className="landing-eyebrow">A closer look</p><h2 id="landing-gallery-title">{service.name} in the shop<span className="landing-gold-dot">.</span></h2></div>
+        <div className="landing-section-heading"><div><p className="landing-eyebrow">{websiteText(copy, "services.gallery.a-closer-look")}</p><h2 id="landing-gallery-title">{service.name}{" " + websiteText(copy, "services.gallery.in-the-shop")}<span className="landing-gold-dot">.</span></h2></div>
           <p className="lsp-slide-counter" aria-hidden="true"><b data-slide>01</b><span>/</span>{String(service.gallery.length).padStart(2, "0")}</p></div>
         <div className="landing-gallery-grid">{service.gallery.map((photo) => <figure key={photo.src}>
           <Image src={photo.src} alt={photo.caption ?? service.name} width={photo.width} height={photo.height} sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 62vw" />
@@ -221,7 +223,7 @@ export function ServiceDetailPage({ catalog, service, status, versions }: { cata
     </section>}
 
     <section id="prices" className="landing-section landing-wrap landing-ground-muted lsp-prices" aria-labelledby="lsp-prices-title">
-      <div className="landing-section-heading"><div><p className="landing-eyebrow">Prices</p><h2 id="lsp-prices-title">By vehicle size<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">The shop confirms inspection prices after seeing your vehicle.</p></div>
+      <div className="landing-section-heading"><div><p className="landing-eyebrow">{websiteText(copy, "services.prices.prices")}</p><h2 id="lsp-prices-title">{websiteText(copy, "services.prices.by-vehicle-size")}<span className="landing-gold-dot">.</span></h2></div><p className="landing-muted">{websiteText(copy, "services.prices.the-shop-confirms-inspection-prices-after")}</p></div>
       <ul className="lsp-price-list">{catalog.vehicleCategories.map((size) => {
         const offer = service.offers.find((o) => o.vehicleCategoryId === size.id);
         const time = offer?.state === "OFFERED" ? offer.duration.kind === "TIMED" ? `About ${offer.duration.minutes} min` : offer.duration.kind === "MULTI_DAY" ? "Multi-day" : null : null;
@@ -238,11 +240,11 @@ export function ServiceDetailPage({ catalog, service, status, versions }: { cata
     </section>}
 
     {more.length > 0 && <section className="landing-section landing-wrap lsp-more" aria-labelledby="lsp-more-title">
-      <div className="landing-section-heading"><div><p className="landing-eyebrow">{label}</p><h2 id="lsp-more-title">More services<span className="landing-gold-dot">.</span></h2></div>
-        <a className="landing-text-link" href={`${SERVICES_HOME}#${categoryAnchor(service.category)}`}>All {label.toLowerCase()}<ArrowRight aria-hidden="true" /></a></div>
+      <div className="landing-section-heading"><div><p className="landing-eyebrow">{label}</p><h2 id="lsp-more-title">{websiteText(copy, "services.service-details.more-services")}<span className="landing-gold-dot">.</span></h2></div>
+        <a className="landing-text-link" href={`${SERVICES_HOME}#${categoryAnchor(service.category)}`}>{websiteText(copy, "services.service-details.all") + " "}{label.toLowerCase()}<ArrowRight aria-hidden="true" /></a></div>
       <Cards catalog={catalog} services={more} status={status} versions={versions} />
     </section>}
 
-    <div className="landing-wrap lsp-back"><a className="landing-text-link" href={SERVICES_HOME}><ArrowLeft aria-hidden="true" />All services</a></div>
+    <div className="landing-wrap lsp-back"><a className="landing-text-link" href={SERVICES_HOME}><ArrowLeft aria-hidden="true" />{websiteText(copy, "services.service-details.all-services")}</a></div>
   </Shell>;
 }

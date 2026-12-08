@@ -1,3 +1,4 @@
+import { loadWebsiteCopy } from "@/server/site-media";
 import type { Metadata } from "next";
 import { listGallery, loadSpotVersions } from "@/server/site-media";
 import { SpotVersions } from "@/components/site-media-versions";
@@ -6,6 +7,6 @@ export const metadata: Metadata = { title: "About preview | Zeus Auto Detailing"
 // Reads the admin's gallery on each request (website CMS); a failed read shows the shipped photos.
 export const dynamic = "force-dynamic";
 export default async function AboutPreviewPage() {
-  const [gallery, versions] = await Promise.all([listGallery("gallery.about").catch(() => []), loadSpotVersions()]);
-  return <><SpotVersions versions={versions} /><AboutPage gallery={gallery} versions={versions} /></>;
+  const [copy, gallery, versions] = await Promise.all([loadWebsiteCopy(), listGallery("gallery.about").catch(() => []), loadSpotVersions()]);
+  return <><SpotVersions versions={versions} /><AboutPage copy={copy} gallery={gallery} versions={versions} /></>;
 }

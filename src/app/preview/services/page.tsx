@@ -1,3 +1,4 @@
+import { loadWebsiteCopy } from "@/server/site-media";
 import type { Metadata } from "next";
 import { getBookingCatalog } from "@/server/catalog";
 import { getLandingStatus } from "@/server/landing/status";
@@ -13,6 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default async function ServicesPage() {
-  const [catalog, status, versions] = await Promise.all([getBookingCatalog(), getLandingStatus(), loadSpotVersions()]);
-  return <><SpotVersions versions={versions} /><ServicesListPage versions={versions} catalog={catalog.ok ? catalog.data : null} status={status} /></>;
+  const [copy, catalog, status, versions] = await Promise.all([loadWebsiteCopy(), getBookingCatalog(), getLandingStatus(), loadSpotVersions()]);
+  return <><SpotVersions versions={versions} /><ServicesListPage copy={copy} versions={versions} catalog={catalog.ok ? catalog.data : null} status={status} /></>;
 }

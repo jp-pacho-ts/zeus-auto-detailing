@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
-import HomePage from "@/app/page";
+import { ComingSoon } from "@/components/home/coming-soon";
 import { HERO_VIDEO_FILES, chooseHeroVideo } from "@/components/home/hero-video";
 import { siteSpot } from "@/lib/site-media";
 
-const html = () => renderToStaticMarkup(HomePage());
+const html = () => renderToStaticMarkup(ComingSoon());
 const body = () => html().replace(/<style>[\s\S]*?<\/style>/g, "");
 const phone = `tel:${brandConfig.contactPhone.replace(/\s+/g, "")}`;
 

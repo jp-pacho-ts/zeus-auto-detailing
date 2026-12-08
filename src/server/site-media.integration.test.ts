@@ -153,3 +153,16 @@ test("admins can add, edit and delete independent reviews", { skip }, async () =
   assert.ok(!(await read.readSiteReviews(opts())).some((row) => row.id === id));
   await assert.rejects(change(ADMIN, "edit", id, "Jamie R.", "Excellent wash."));
 });
+
+test("website copy saves overrides and restores defaults with runtime-role permissions", { skip }, async () => {
+  const key = "shared.hamburger-menu.about";
+  const set = (actor: string, value: string | null) => app.$executeRaw`
+    SELECT admin_set_website_copy(${actor}, ${JSON.stringify({ [key]: value })}::jsonb)`;
+  await assert.rejects(set("unknown-staff", "Meet us"));
+  await assert.rejects(app.$executeRaw`INSERT INTO website_copy (key, value) VALUES (${key}, ${"Meet us"})`);
+  await set(ADMIN, "Meet us");
+  const rows = () => app.$queryRaw<{ value: string }[]>`SELECT value FROM website_copy WHERE key = ${key}`;
+  assert.deepEqual(await rows(), [{ value: "Meet us" }]);
+  await set(ADMIN, null);
+  assert.deepEqual(await rows(), []);
+});

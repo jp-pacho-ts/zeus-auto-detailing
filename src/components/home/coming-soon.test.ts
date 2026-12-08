@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
-import HomePage from "@/app/page";
+import { ComingSoon } from "@/components/home/coming-soon";
 import {
   HOME_INTRO_PREPAINT,
   HOME_INTRO_PENDING_CSS,
@@ -17,7 +17,7 @@ afterEach(() => {
   if (originalMode === undefined) delete process.env.ONLINE_BOOKING_MODE;
   else process.env.ONLINE_BOOKING_MODE = originalMode;
 });
-const render = () => renderToStaticMarkup(HomePage());
+const render = () => renderToStaticMarkup(ComingSoon());
 // Visible-percentage guard (F4): link/image targets and inline styles are blanked first, so a percent-encoded Maps
 // href or next/image's fill style (height:100%) can't trip it, while any number+% in text or in alt, aria-label and
 // title still does.

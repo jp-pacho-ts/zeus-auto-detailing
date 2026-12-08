@@ -1,3 +1,4 @@
+import { loadWebsiteCopy } from "@/server/site-media";
 import type { Metadata } from "next";
 import { listGallery, loadSpotVersions } from "@/server/site-media";
 import { SpotVersions } from "@/components/site-media-versions";
@@ -6,6 +7,6 @@ export const metadata: Metadata = { title: "Coating partners preview | Zeus Auto
 // Reads the admin's gallery on each request (website CMS); a failed read shows the shipped photos.
 export const dynamic = "force-dynamic";
 export default async function PartnersPreviewPage() {
-  const [gallery, versions] = await Promise.all([listGallery("gallery.partners").catch(() => []), loadSpotVersions()]);
-  return <><SpotVersions versions={versions} /><PartnersPage gallery={gallery} /></>;
+  const [copy, gallery, versions] = await Promise.all([loadWebsiteCopy(), listGallery("gallery.partners").catch(() => []), loadSpotVersions()]);
+  return <><SpotVersions versions={versions} /><PartnersPage copy={copy} gallery={gallery} /></>;
 }

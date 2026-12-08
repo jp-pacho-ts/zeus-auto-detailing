@@ -1,11 +1,12 @@
 "use client";
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 
 const subscribe = () => () => {};
 // P1-90 strategy 9.2: only confirmed answers. Every answer is visible before hydration and without JS; after hydration each row is a disclosure.
 // id and title let another preview page reuse the same disclosure list; the landing keeps the defaults.
-export function LandingFaq({ items, id = "faq", title = "Questions before you book" }: { items: { question: string; answer: ReactNode }[]; id?: string; title?: string }) {
+export function LandingFaq({ copy, items, id = "faq", title = websiteText(copy, "landing.frequently-asked-questions.questions-before-you-book") }: { copy?: WebsiteCopy; items: { question: string; answer: ReactNode }[]; id?: string; title?: string }) {
   const enhanced = useSyncExternalStore(subscribe, () => true, () => false);
   const [open, setOpen] = useState<number | null>(null);
   return <section id={id} className="landing-section landing-wrap" aria-labelledby="landing-faq-title">

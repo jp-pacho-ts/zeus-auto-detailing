@@ -1,3 +1,4 @@
+import { loadWebsiteCopy } from "@/server/site-media";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LandingComingSoon } from "@/components/landing/landing-coming-soon";
@@ -13,6 +14,6 @@ export const metadata: Metadata = { title: "Coming soon | Zeus Auto Detailing", 
 export default async function MenuComingSoonPage({ params }: { params: Promise<{ page: string }> }) {
   const page = menuPage((await params).page);
   if (!page) notFound();
-  const versions = await loadSpotVersions();
-  return <><SpotVersions versions={versions} /><LandingComingSoon title={page.title} photo={landingPhoto(page.photo)} /></>;
+  const [versions, copy] = await Promise.all([loadSpotVersions(), loadWebsiteCopy()]);
+  return <><SpotVersions versions={versions} /><LandingComingSoon copy={copy} title={page.title} photo={landingPhoto(page.photo)} /></>;
 }

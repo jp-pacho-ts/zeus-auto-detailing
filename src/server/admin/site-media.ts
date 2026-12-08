@@ -1,4 +1,6 @@
 import "server-only";
+import { z } from "zod";
+import { MAX_WEBSITE_TEXT, websiteCopyField } from "@/lib/website-copy";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { withStaffDb, type StaffTx } from "@/server/auth/db-admission";
@@ -52,15 +54,17 @@ type Row = { id: string; slot: string; position: number | null; alt: string | nu
 
 export async function getSiteMediaOverview(actor: StaffActor, options: AdminOptions = {}): Promise<AdminSiteMedia> {
   authorize(actor, "SETTINGS_READ");
-  const { rows, total, reviews } = await withStaffDb("STAFF_READ", async (tx) => ({
+  const { rows, total, reviews, copy } = await withStaffDb("STAFF_READ", async (tx) => ({
     rows: await tx.$queryRaw<Row[]>`
       SELECT id, slot, position, alt, caption, width, height, "contentHash", "originalSize", crop FROM site_media WHERE ready ORDER BY slot, position`,
+    copy: await tx.$queryRaw<{ key: string; value: string }[]>`SELECT key, value FROM website_copy`,
     reviews: await tx.$queryRaw<SiteReview[]>`SELECT id::text, slot, reviewer, service, quote FROM site_reviews ORDER BY created_at, slot, id`,
     total: (await tx.$queryRaw<{ n: bigint | null }[]>`SELECT sum("byteSize" + COALESCE("originalSize", 0)) AS n FROM site_media`)[0]?.n ?? null,
   }), { access: "read", db: options.db, signal: options.signal });
   const bySlot = new Map<string, Row[]>();
   for (const r of rows) bySlot.set(r.slot, [...(bySlot.get(r.slot) ?? []), r]);
   return {
+    copy: Object.fromEntries(copy.map(({ key, value }) => [key, value])),
     reviews,
     storageBytes: Number(total ?? 0),
     spots: SITE_SPOTS.map((spot) => {
@@ -83,6 +87,22 @@ export async function setSiteReview(actor: StaffActor, body: unknown, options: A
     SELECT admin_change_site_review(${actor.staffId}, ${change.action}, ${"id" in change ? change.id : null}::uuid,
       ${copy?.reviewer ?? null}, ${copy?.service ?? null}, ${copy?.quote ?? null})::text AS id`);
   return { id };
+}
+
+const copyChanges = z.record(
+  z.string().refine((key) => websiteCopyField(key) !== undefined, "Choose a website text field."),
+  z.string().trim().min(1, "Enter the text or restore the original.").max(MAX_WEBSITE_TEXT)
+    .refine((value) => !/[\u0000-\u001f\u007f-\u009f]/u.test(value), "Use plain text."),
+).refine((values) => Object.keys(values).length > 0 && Object.keys(values).length <= 64, "Save up to 64 fields at once.");
+
+export async function setWebsiteCopy(actor: StaffActor, body: unknown, options: AdminOptions = {}) {
+  authorize(actor, "SETTINGS_WRITE");
+  const values = parse(copyChanges, body);
+  const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [
+    key, value === websiteCopyField(key)?.[3] ? null : value,
+  ]));
+  await siteMediaWrite(options, (tx) => tx.$executeRaw`SELECT admin_set_website_copy(${actor.staffId}, ${JSON.stringify(changes)}::jsonb)`);
+  return { saved: Object.keys(values).length };
 }
 
 function inspect(base64: string, field: string) {

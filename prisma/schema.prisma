@@ -1511,3 +1511,10 @@ model SiteReview {
 
   @@map("site_reviews")
 }
+
+model WebsiteCopy {
+  key   String @id
+  value String
+
+  @@map("website_copy")
+}

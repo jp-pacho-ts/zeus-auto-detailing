@@ -1,3 +1,4 @@
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import { SAMPLE_REVIEWS, type SiteReview } from "@/lib/site-reviews";
 import type { SiteSpotVersions } from "@/lib/site-media";
 import Image from "next/image";
@@ -30,17 +31,17 @@ function ReviewCards({ reviews, versions }: { reviews?: readonly SiteReview[]; v
   });
 }
 
-export function LandingReviews({ reviews, versions }: { reviews?: readonly SiteReview[]; versions?: SiteSpotVersions }) {
+export function LandingReviews({ copy, reviews, versions }: { copy?: WebsiteCopy; reviews?: readonly SiteReview[]; versions?: SiteSpotVersions }) {
   if (reviews?.length === 0) return null;
   const stationary = reviews !== undefined && reviews.length < 5;
   return (
     <section id="reviews" className="landing-section landing-reviews" aria-labelledby="landing-reviews-title">
       <div className="landing-wrap landing-section-heading landing-review-head">
         <div>
-          <p className="landing-eyebrow">In their words</p>
-          <h2 id="landing-reviews-title">Customer experiences<span className="landing-gold-dot">.</span></h2>
+          <p className="landing-eyebrow">{websiteText(copy, "reviews.heading.in-their-words")}</p>
+          <h2 id="landing-reviews-title">{websiteText(copy, "reviews.heading.customer-experiences")}<span className="landing-gold-dot">.</span></h2>
         </div>
-        {!reviews && <p className="landing-muted landing-care-lede">Sample reviews for this preview. Customer feedback will appear here.</p>}
+        {!reviews && <p className="landing-muted landing-care-lede">{websiteText(copy, "reviews.heading.sample-reviews-for-this-preview-customer")}</p>}
       </div>
       <div className="landing-review-window" data-stationary={stationary || undefined} role="group" tabIndex={stationary ? undefined : 0} aria-label={stationary ? "Customer experiences" : "Customer experiences. Focus or hover to pause the strip."}>
         <div className="landing-review-track">

@@ -1,3 +1,4 @@
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import type { LandingStatus } from "@/server/landing/status";
 import type { BookingCatalog, CatalogSelection, ServicePackage, VehicleCategory, VehicleBodyType } from "@/types/catalog-contracts";
 
@@ -42,8 +43,8 @@ export function quoteFailure(status: number, answer: QuoteAnswer, retryAfter: st
   return { message: answer.error?.message ?? "Could not get an estimate. Try again later." };
 }
 // LE revision: the landing action always opens booking. The booking route owns availability.
-export function bookingAction(): { label: string; href: string } {
-  return { label: "Book now", href: "/book" };
+export function bookingAction(copy?: WebsiteCopy): { label: string; href: string } {
+  return { label: websiteText(copy, "shared.hamburger-menu.book-now"), href: "/book" };
 }
 // 17.4: the card arrow books that one service; it never depends on the estimate selection.
 export function serviceArrow(catalog: Pick<BookingCatalog, "services">, size: VehicleCategory | undefined, service: Pick<ServicePackage, "id" | "name">, status: LandingStatus, phone: string): { label: string; href: string } {

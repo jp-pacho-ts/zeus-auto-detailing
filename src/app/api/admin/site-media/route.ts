@@ -6,6 +6,10 @@ export async function PUT(request: NextRequest) {
   return adminRoute(request, (actor, body) => admin.setSiteReview(actor, body));
 }
 
+export async function PATCH(request: NextRequest) {
+  return adminRoute(request, (actor, body) => admin.setWebsiteCopy(actor, body), 200, 96 * 1024);
+}
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

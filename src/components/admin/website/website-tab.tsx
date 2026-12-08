@@ -7,6 +7,8 @@ import {
   type SiteGallery, type SiteSpot,
 } from "@/lib/site-media";
 import { MAX_REVIEWER_NAME, MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE, type SiteReview, type SiteReviewChange } from "@/lib/site-reviews";
+import { MAX_WEBSITE_TEXT, type WebsiteCopy } from "@/lib/website-copy";
+import { WEBSITE_COPY_FIELDS } from "@/lib/website-copy-fields";
 import type { AdminSiteMedia, AdminSiteMediaCurrent, AdminSiteMediaItem } from "@/types/admin-contracts";
 import type { UserRole } from "@/types/contracts";
 import { adminRequest } from "../bookings/client";
@@ -71,6 +73,13 @@ export function WebsiteTab({ role }: { role: UserRole }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<(CropJob & { done: () => void }) | null>(null);
+  const [showText, setShowText] = React.useState(false);
+  const dirtyText = React.useRef(false);
+  const leaveText = (next: () => void) => {
+    if (dirtyText.current && !window.confirm("Discard your unsaved text changes?")) return;
+    dirtyText.current = false;
+    next();
+  };
   const [tabId, setTabId] = React.useState(WEBSITE_TABS[0].id);
   const data = resource.data;
 
@@ -214,7 +223,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Website content</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Manage customer reviews and website media. Photos up to 20 MB and MP4 (H.264) videos up to 50 MB.
+            Manage text, customer reviews, photos and videos. Photos up to 20 MB and MP4 (H.264) videos up to 50 MB.
           </p>
         </div>
         <p className="text-sm text-muted-foreground">Storage used: <strong className="text-foreground">{megabytes(data.storageBytes)}</strong></p>
@@ -224,7 +233,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
         {WEBSITE_TABS.map((t) => {
           const n = changed(t);
           return (
-            <button key={t.id} id={`site-tab-${t.id}`} type="button" role="tab" aria-selected={t.id === tab.id} aria-controls="site-panel" onClick={() => setTabId(t.id)}
+            <button key={t.id} id={`site-tab-${t.id}`} type="button" role="tab" aria-selected={t.id === tab.id} aria-controls="site-panel" onClick={() => { if (t.id !== tabId) leaveText(() => { setTabId(t.id); setShowText(false); }); }}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded border px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${t.id === tab.id ? "border-primary/60 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
               {t.label}
               {n > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-foreground"><span className="sr-only">, changed: </span>{n}</span>}
@@ -237,6 +246,14 @@ export function WebsiteTab({ role }: { role: UserRole }) {
           <h3 className="text-lg font-bold text-foreground">{tab.label}</h3>
           <a href={tab.href} target="_blank" rel="noopener noreferrer" className={button}><ExternalLink className="h-4 w-4" aria-hidden="true" />View page</a>
         </div>
+        <div role="group" aria-label="Content type" className="flex flex-wrap gap-2">
+          <button type="button" className={`${button} aria-pressed:border-primary aria-pressed:bg-primary/10`} aria-pressed={!showText} onClick={() => { if (showText) leaveText(() => setShowText(false)); }}>
+            {tab.id === "reviews" ? "Reviews and photos" : "Photos and videos"}
+          </button>
+          <button type="button" className={`${button} aria-pressed:border-primary aria-pressed:bg-primary/10`} aria-pressed={showText} onClick={() => setShowText(true)}>Edit text</button>
+        </div>
+        {showText ? <WebsiteTextEditor key={tab.id} page={tab} copy={data.copy ?? {}} busy={busy !== null} dirtyRef={dirtyText}
+          onSave={(changes) => run("copy", () => adminRequest(API, { method: "PATCH", body: changes }))} /> : <>
         {tab.id === "reviews" && <ReviewManager reviews={data.reviews ?? []} busy={busy !== null} onSave={(change) =>
           run("reviews", () => adminRequest(API, { method: "PUT", body: change }))} />}
         {tab.sections.map((sec, n) => {
@@ -269,6 +286,7 @@ export function WebsiteTab({ role }: { role: UserRole }) {
             </section>
           );
         })}
+        </>}
       </div>
       {job && (
         <CropDialog key={job.title} title={job.title} source={job.source} aspect={job.aspect} format={job.format} guide={job.guide} initial={job.initial}
@@ -367,6 +385,78 @@ function SpotRow({ spot, current, actions }: { spot: SiteSpot; current: AdminSit
         )}
       </div>
     </div>
+  );
+}
+
+function WebsiteTextEditor({ page, copy, busy, dirtyRef, onSave }: {
+  page: WebsiteTab;
+  copy: WebsiteCopy;
+  dirtyRef: React.RefObject<boolean>;
+  busy: boolean;
+  onSave: (changes: WebsiteCopy) => Promise<boolean>;
+}) {
+  const fields = WEBSITE_COPY_FIELDS.filter(([key]) => key.startsWith(`${page.id}.`));
+  const sections = [...new Set<string>(fields.map(([, section]) => section))];
+  const preferred = page.id === "shared" ? ["Hamburger menu", "Footer"] : page.sections.map(({ title }) => title);
+  const ordered = [...preferred.filter((title) => sections.includes(title)), ...sections.filter((title) => !preferred.includes(title))];
+  const [section, setSection] = React.useState<string>(ordered[0]);
+  const [draft, setDraft] = React.useState<WebsiteCopy>({});
+  const [status, setStatus] = React.useState("");
+  const rows = fields.filter(([, group]) => group === section);
+  const dirty = Object.keys(draft).length > 0;
+  React.useEffect(() => { dirtyRef.current = dirty; }, [dirty, dirtyRef]);
+  const confirmDiscard = () => !dirty || window.confirm("Discard your unsaved text changes?");
+  const update = (key: string, value: string, original: string) => {
+    setStatus("");
+    setDraft((saved) => {
+      const next = { ...saved };
+      if (value === original) delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  };
+  return (
+    <form aria-label="Website text" className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={async (event) => {
+      event.preventDefault();
+      const changes = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.replace(/\s+/g, " ").trim()]));
+      if (await onSave(changes)) { setDraft({}); setStatus("Text published."); }
+    }}>
+      <label className="block text-sm font-semibold">Page section
+        <select className="mt-1 block min-h-11 w-full rounded border border-border bg-background px-3 sm:w-auto" value={section}
+          disabled={busy} onChange={(event) => {
+            if (!confirmDiscard()) return;
+            setSection(event.target.value); setDraft({}); setStatus("");
+          }}>
+          {ordered.map((group) => <option key={group}>{group}</option>)}
+        </select>
+      </label>
+      <div className="space-y-4">
+        {rows.map(([key, , label, fallback]) => {
+          const current = copy[key] ?? fallback;
+          const value = draft[key] ?? current;
+          return (
+            <div key={key} className="space-y-1">
+              <label className="block text-sm font-semibold" htmlFor={key}>{label} <span className="font-normal text-muted-foreground">? {fallback.length > 64 ? `${fallback.slice(0, 61)}?` : fallback}</span></label>
+              <textarea id={key} value={value} rows={fallback.length > 100 ? 3 : 1} maxLength={MAX_WEBSITE_TEXT} required disabled={busy}
+                className="block min-h-11 w-full resize-y rounded border border-border bg-background px-3 py-2 text-sm"
+                onChange={(event) => update(key, event.target.value, current)} />
+              {value !== fallback && <button type="button" className="min-h-11 text-sm underline" disabled={busy} onClick={() => update(key, fallback, current)}>Restore original</button>}
+            </div>
+          );
+        })}
+      </div>
+      {dirty && (
+        <div className="rounded border border-border p-3">
+          <p className="text-sm font-semibold">Preview of changes</p>
+          <ul className="space-y-1 break-words text-sm">{Object.entries(draft).map(([key, value]) => <li key={key}>{value}</li>)}</ul>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" className={button} disabled={!dirty || busy}>Save text</button>
+        <button type="button" className={button} disabled={!dirty || busy} onClick={() => { setDraft({}); setStatus(""); }}>Cancel</button>
+        <span role="status" className="text-sm text-muted-foreground">{status}</span>
+      </div>
+    </form>
   );
 }
 

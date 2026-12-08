@@ -1,4 +1,5 @@
 import "server-only";
+import type { WebsiteCopy } from "@/lib/website-copy";
 import type { SiteReview } from "@/lib/site-reviews";
 import type { PrismaClient } from "@prisma/client";
 import { AdminIdSchema } from "@/lib/admin-validation";
@@ -81,6 +82,15 @@ export async function loadSpotVersions(): Promise<Record<string, string>> {
 
 export function readSiteReviews(options: ReadOptions = {}): Promise<SiteReview[]> {
   return readOnly(options, (tx) => tx.$queryRaw<SiteReview[]>`SELECT id::text, slot, reviewer, service, quote FROM site_reviews ORDER BY created_at, slot, id`);
+}
+
+export async function loadWebsiteCopy(): Promise<WebsiteCopy> {
+  try {
+    const rows = await readOnly({}, (tx) => tx.$queryRaw<{ key: string; value: string }[]>`SELECT key, value FROM website_copy`);
+    return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
+  } catch {
+    return {};
+  }
 }
 
 const META_COLUMNS = `id, "contentType", "byteSize", "contentHash", width, height`;

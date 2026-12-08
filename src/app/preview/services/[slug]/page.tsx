@@ -1,3 +1,4 @@
+import { loadWebsiteCopy } from "@/server/site-media";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -29,10 +30,10 @@ export default async function ServicePage({ params }: Props) {
   // The landing's category links (wash, detailing, graphene-coating) open that category on the services page.
   const category = categoryPage(slug);
   if (category) redirect(`${SERVICES_HOME}#${categoryAnchor(category.kind)}`);
-  const [catalog, status, versions] = await Promise.all([loadCatalog(), getLandingStatus(), loadSpotVersions()]);
+  const [copy, catalog, status, versions] = await Promise.all([loadWebsiteCopy(), loadCatalog(), getLandingStatus(), loadSpotVersions()]);
   // The catalog is down: the list page's "unavailable" notice, not a 404 for a service that may well exist.
-  if (!catalog.ok) return <><SpotVersions versions={versions} /><ServicesListPage versions={versions} catalog={null} status={status} /></>;
+  if (!catalog.ok) return <><SpotVersions versions={versions} /><ServicesListPage copy={copy} versions={versions} catalog={null} status={status} /></>;
   const service = catalog.data.services.find((s) => s.slug === slug);
   if (!service) notFound();
-  return <><SpotVersions versions={versions} /><ServiceDetailPage versions={versions} catalog={catalog.data} service={service} status={status} /></>;
+  return <><SpotVersions versions={versions} /><ServiceDetailPage copy={copy} versions={versions} catalog={catalog.data} service={service} status={status} /></>;
 }

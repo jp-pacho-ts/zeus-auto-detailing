@@ -1,4 +1,5 @@
 "use client";
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -6,8 +7,8 @@ import { brandConfig } from "@/config/brand";
 import { pagePhoto } from "./landing-photos";
 // LE 2026-11-21: each menu link carries a shop photo; hovering or focusing it crossfades the backdrop to that photo.
 // LE 2026-11-28: the links open their coming-soon pages (MENU_PAGES) instead of jumping to a section; About, Our work and Partnership have their own pages.
-const MENU_LINKS = [["/preview/about", "About", "menu.about"], ["/preview/services", "Services", "menu.services"], ["/preview/ourwork", "Our work", "menu.ourwork"], ["/preview/partners", "Partnership", "menu.partners"]] as const;
-export function LandingHeader({ logo, label, href }: { logo: string; label: string; href: string }) {
+const MENU_LINKS = [["/preview/about", "shared.hamburger-menu.about", "menu.about"], ["/preview/services", "shared.hamburger-menu.services", "menu.services"], ["/preview/ourwork", "shared.hamburger-menu.our-work", "menu.ourwork"], ["/preview/partners", "shared.hamburger-menu.partnership", "menu.partners"]] as const;
+export function LandingHeader({ copy, logo, label, href }: { copy?: WebsiteCopy; logo: string; label: string; href: string }) {
   const [open, setOpen] = useState(false);
   // Closing keeps the menu painted for its exit animation; reduced motion closes at once.
   const [closing, setClosing] = useState(false);
@@ -61,17 +62,17 @@ export function LandingHeader({ logo, label, href }: { logo: string; label: stri
     </button>
     <div id="landing-menu" className="landing-menu" hidden={!open && !closing} data-closing={closing && !open ? "" : undefined} onAnimationEnd={(e) => { if (e.target === e.currentTarget && !open) setClosing(false); }} onClick={(e) => { if ((e.target as Element).closest("a")) closeMenu(); }}>
       <div className="landing-menu-media" aria-hidden="true">{MENU_LINKS.map(([target, , photo], i) => <Image key={target} src={pagePhoto(photo).src} alt="" fill sizes="100vw" data-active={i === shot} style={{ objectPosition: pagePhoto(photo).position }} />)}</div>
-      <nav className="landing-menu-links" aria-label="Site">{MENU_LINKS.map(([target, text], i) => <a key={target} href={target} onMouseEnter={() => setShot(i)} onFocus={() => setShot(i)}>{text}</a>)}</nav>
+      <nav className="landing-menu-links" aria-label="Site">{MENU_LINKS.map(([target, key], i) => <a key={target} href={target} onMouseEnter={() => setShot(i)} onFocus={() => setShot(i)}>{websiteText(copy, key)}</a>)}</nav>
       <div className="landing-menu-side">
         <ul className="landing-menu-more" aria-label="Booking and contact">
-          <li><a href="/book/manage">Manage booking</a></li>
-          <li><a href={`tel:${brandConfig.contactPhone.replace(/\s/g, "")}`}>Call {brandConfig.displayPhone}</a></li>
-          <li><a href={brandConfig.facebookMessengerUrl}>Messenger</a></li>
-          <li><a href={brandConfig.instagram}>Instagram</a></li>
-          <li><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`} target="_blank" rel="noreferrer" aria-label="Get directions, opens Google Maps">Get directions<ArrowUpRight aria-hidden="true" /></a></li>
+          <li><a href="/book/manage">{websiteText(copy, "shared.hamburger-menu.manage-booking")}</a></li>
+          <li><a href={`tel:${brandConfig.contactPhone.replace(/\s/g, "")}`}>{websiteText(copy, "shared.hamburger-menu.call") + " "}{brandConfig.displayPhone}</a></li>
+          <li><a href={brandConfig.facebookMessengerUrl}>{websiteText(copy, "shared.hamburger-menu.messenger")}</a></li>
+          <li><a href={brandConfig.instagram}>{websiteText(copy, "shared.hamburger-menu.instagram")}</a></li>
+          <li><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(brandConfig.mapCoordinates)}`} target="_blank" rel="noreferrer" aria-label="Get directions, opens Google Maps">{websiteText(copy, "shared.hamburger-menu.get-directions")}<ArrowUpRight aria-hidden="true" /></a></li>
         </ul>
         <a className="landing-kbtn landing-k-outline" href={href}><span className="landing-k-label"><span>{label}</span></span><span className="landing-k-arrow"><ArrowRight aria-hidden="true" /></span></a>
       </div>
     </div>
-  </header><div className="landing-phone-bar" hidden={!pastHero || open || goldInView}><a className="landing-pill landing-gold" href={href}>{label}</a><a className="landing-pill landing-outline landing-manage" href="/book/manage">Manage booking</a></div></>;
+  </header><div className="landing-phone-bar" hidden={!pastHero || open || goldInView}><a className="landing-pill landing-gold" href={href}>{label}</a><a className="landing-pill landing-outline landing-manage" href="/book/manage">{websiteText(copy, "shared.hamburger-menu.manage-booking-2")}</a></div></>;
 }
