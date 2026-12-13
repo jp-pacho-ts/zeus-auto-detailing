@@ -53,6 +53,14 @@ export function floorToWholePesos(centavos: number): number {
   return centavos - (((centavos % 100) + 100) % 100);
 }
 
+/** A whole peso amount typed by a person ("500") to centavos. Null for centavos, signs, or more than 10 billion pesos. */
+export function wholePesosToCentavos(text: string): number | null {
+  const m = /^(0|[1-9][0-9]{0,10})$/.exec(text.trim());
+  if (!m) return null;
+  const value = Number(m[1]) * 100;
+  return value > 1_000_000_000_000 ? null : value;
+}
+
 /** 111334 to "₱1,113". The amount rounded down to the whole peso, printed without centavos. */
 export function formatWholePesos(centavos: number): string {
   return formatPesos(floorToWholePesos(centavos)).slice(0, -3);

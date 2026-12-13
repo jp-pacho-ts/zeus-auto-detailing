@@ -296,7 +296,8 @@ export const PayrollAdjustSchema = z
     staffId: Id,
     weekStart: LocalDateSchema,
     daysAbsent: z.number().int().min(0).max(6),
-    cashAdvanceCentavos: z.number().int().min(0).max(1_000_000_000_000),
+    // Weekly payroll is in whole pesos (CEO 2026-12-13): a cash advance carries no centavos.
+    cashAdvanceCentavos: z.number().int().min(0).max(1_000_000_000_000).multipleOf(100),
     advanceNotes: z.string().trim().max(250).optional().nullable(),
   })
   .strict();

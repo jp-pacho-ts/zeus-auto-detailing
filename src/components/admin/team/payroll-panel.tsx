@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatPesos, formatWholePesos } from "@/lib/commission";
+import { formatWholePesos, wholePesosToCentavos } from "@/lib/commission";
 import type {
   AdminPayrollStaffItem,
   AdminWeeklyPayroll,
@@ -116,7 +116,7 @@ export function PayrollPanel({
   function openAdvanceModal(item: AdminPayrollStaffItem) {
     setAdvanceModalStaff(item);
     const pesos = item.cashAdvanceCentavos
-      ? String(item.cashAdvanceCentavos / 100)
+      ? String(Math.floor(item.cashAdvanceCentavos / 100))
       : "1000";
     setAdvancePesos(pesos);
     setAdvanceNotes(item.advanceNotes ?? "");
@@ -126,9 +126,9 @@ export function PayrollPanel({
     e.preventDefault();
     if (!advanceModalStaff) return;
 
-    const numPesos = parseFloat(advancePesos);
-    if (isNaN(numPesos) || numPesos < 0) {
-      setError("Enter a valid peso amount for cash advance (0 or higher).");
+    const cashAdvanceCentavos = wholePesosToCentavos(advancePesos);
+    if (cashAdvanceCentavos === null) {
+      setError("Enter the cash advance in whole pesos (0 or higher, no centavos).");
       return;
     }
 
@@ -141,13 +141,13 @@ export function PayrollPanel({
           staffId: advanceModalStaff.staffId,
           weekStart,
           daysAbsent: advanceModalStaff.daysAbsent,
-          cashAdvanceCentavos: Math.round(numPesos * 100),
+          cashAdvanceCentavos,
           advanceNotes: advanceNotes.trim() || null,
         },
       });
       setAdvanceModalStaff(null);
       setNotice(
-        `Updated cash advance for ${advanceModalStaff.staffName} to ₱${numPesos.toLocaleString("en-PH")}.`,
+        `Updated cash advance for ${advanceModalStaff.staffName} to ${formatWholePesos(cashAdvanceCentavos)}.`,
       );
       await payrollResource.reload();
     } catch (e) {
@@ -303,7 +303,7 @@ export function PayrollPanel({
                   Total Base Salaries
                 </p>
                 <p className="mt-1 font-mono text-xl font-bold text-foreground">
-                  {formatPesos(data.totals.totalBaseSalaryCentavos)}
+                  {formatWholePesos(data.totals.totalBaseSalaryCentavos)}
                 </p>
               </div>
 
@@ -321,7 +321,7 @@ export function PayrollPanel({
                   Cash Advances Deducted
                 </p>
                 <p className="mt-1 font-mono text-xl font-bold text-rose-400">
-                  −{formatPesos(data.totals.totalCashAdvanceCentavos)}
+                  −{formatWholePesos(data.totals.totalCashAdvanceCentavos)}
                 </p>
               </div>
 
@@ -330,7 +330,7 @@ export function PayrollPanel({
                   Net Payout
                 </p>
                 <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-emerald-400">
-                  {formatPesos(data.totals.totalNetPayoutCentavos)}
+                  {formatWholePesos(data.totals.totalNetPayoutCentavos)}
                 </p>
               </div>
             </div>
@@ -390,7 +390,7 @@ export function PayrollPanel({
                             Base ({item.daysWorked}/6 days)
                           </p>
                           <p className="mt-0.5 font-mono text-base font-bold text-foreground">
-                            {formatPesos(item.baseSalaryCentavos)}
+                            {formatWholePesos(item.baseSalaryCentavos)}
                           </p>
                           <div className="mt-2 flex items-center gap-1">
                             <button
@@ -439,7 +439,7 @@ export function PayrollPanel({
                             Cash Advance (Bale)
                           </p>
                           <p className="mt-0.5 font-mono text-base font-bold text-rose-400">
-                            −{formatPesos(item.cashAdvanceCentavos)}
+                            −{formatWholePesos(item.cashAdvanceCentavos)}
                           </p>
                           <button
                             type="button"
@@ -461,7 +461,7 @@ export function PayrollPanel({
                             Net Payout
                           </p>
                           <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-emerald-400">
-                            {formatPesos(item.netPayoutCentavos)}
+                            {formatWholePesos(item.netPayoutCentavos)}
                           </p>
                           <div className="mt-2 flex items-center gap-1.5">
                             <button
@@ -588,7 +588,9 @@ export function PayrollPanel({
                 </span>
                 <input
                   type="number"
-                  step="any"
+                  step="1"
+                  min="0"
+                  inputMode="numeric"
                   value={advancePesos}
                   onChange={(e) => setAdvancePesos(e.target.value)}
                   placeholder="1000"
@@ -676,7 +678,7 @@ export function PayrollPanel({
                       Base Salary ({slipModalStaff.daysWorked}/6 days @ ₱200/day):
                     </span>
                     <span className="font-mono font-semibold text-foreground">
-                      {formatPesos(slipModalStaff.baseSalaryCentavos)}
+                      {formatWholePesos(slipModalStaff.baseSalaryCentavos)}
                     </span>
                   </div>
 
@@ -692,7 +694,7 @@ export function PayrollPanel({
                   <div className="flex justify-between border-t border-border/60 py-1 font-medium">
                     <span className="text-foreground">Gross Earnings:</span>
                     <span className="font-mono font-bold text-foreground">
-                      {formatPesos(slipModalStaff.grossPayCentavos)}
+                      {formatWholePesos(slipModalStaff.grossPayCentavos)}
                     </span>
                   </div>
 
@@ -701,14 +703,14 @@ export function PayrollPanel({
                       Less Cash Advance (Bale):
                     </span>
                     <span className="font-mono font-semibold text-rose-400">
-                      −{formatPesos(slipModalStaff.cashAdvanceCentavos)}
+                      −{formatWholePesos(slipModalStaff.cashAdvanceCentavos)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-border/80 pt-2 text-sm font-bold">
                     <span className="text-foreground">Net Take-Home Pay:</span>
                     <span className="font-mono text-base font-bold text-emerald-400">
-                      {formatPesos(slipModalStaff.netPayoutCentavos)}
+                      {formatWholePesos(slipModalStaff.netPayoutCentavos)}
                     </span>
                   </div>
                 </div>

@@ -101,11 +101,13 @@ export async function getWeeklyPayroll(
       const daysAbsent = adj ? Math.max(0, Math.min(6, adj.daysAbsent)) : 0;
       const daysWorked = 6 - daysAbsent;
       const dailyRateCentavos = adj ? adj.dailyRateCentavos : 20_000;
-      const baseSalaryCentavos = daysWorked * dailyRateCentavos;
+      // Every weekly payroll amount is whole pesos, rounded down (CEO 2026-12-13), so the net payout is whole too.
+      const baseSalaryCentavos = floorToWholePesos(daysWorked * dailyRateCentavos);
       const commissionEarnedCentavos = commMap.get(s.id) ?? 0;
       const grossPayCentavos = baseSalaryCentavos + commissionEarnedCentavos;
+      // An advance saved before whole pesos were enforced may still hold centavos.
       const cashAdvanceCentavos = adj
-        ? safeCentavos(adj.cashAdvanceCentavos)
+        ? floorToWholePesos(safeCentavos(adj.cashAdvanceCentavos))
         : 0;
       const netPayoutCentavos = grossPayCentavos - cashAdvanceCentavos;
 

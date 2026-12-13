@@ -1,7 +1,8 @@
 // P1-37: the percentage and money helpers. No database, no floating point.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basisPointsToPercent, floorToWholePesos, formatPesos, formatWholePesos, percentToBasisPoints, safeCentavos, signedPesosToCentavos } from "./commission";
+import { PayrollAdjustSchema } from "./admin-validation";
+import { basisPointsToPercent, floorToWholePesos, formatPesos, formatWholePesos, percentToBasisPoints, safeCentavos, signedPesosToCentavos, wholePesosToCentavos } from "./commission";
 
 test("a percentage string becomes exact basis points", () => {
   const cases: [string, number][] = [["0", 0], ["0.0", 0], ["0.00", 0], ["10", 1000], ["10.0", 1000], ["12.5", 1250], ["12.50", 1250], ["7.25", 725], ["0.01", 1], ["99.99", 9999], ["100", 10_000], ["100.0", 10_000], ["100.00", 10_000], [" 15 ", 1500], ["01", 100]];
@@ -49,6 +50,15 @@ test("a weekly commission drops its centavos: always down to the whole peso, nev
   assert.equal(formatWholePesos(82_399), "₱823");
   assert.equal(formatWholePesos(0), "₱0");
   assert.throws(() => floorToWholePesos(1.5), RangeError);
+});
+
+test("a cash advance is typed in whole pesos only, and the payroll refuses one with centavos", () => {
+  assert.deepEqual(["0", "500", " 1000 ", "10000000000"].map(wholePesosToCentavos), [0, 50_000, 100_000, 1_000_000_000_000]);
+  for (const bad of ["", "500.50", "500.", ".5", "-5", "+5", "1e3", "1,000", "abc", "007", "10000000001"])
+    assert.equal(wholePesosToCentavos(bad), null, bad);
+  const base = { staffId: "00000000-0000-4000-8000-000000000001", weekStart: "2026-12-07", daysAbsent: 0 };
+  assert.equal(PayrollAdjustSchema.safeParse({ ...base, cashAdvanceCentavos: 50_000 }).success, true);
+  assert.equal(PayrollAdjustSchema.safeParse({ ...base, cashAdvanceCentavos: 50_050 }).success, false);
 });
 
 test("signed peso amounts typed by a person convert to whole centavos exactly, and anything else is refused", () => {
