@@ -1,7 +1,7 @@
 // P1-37: the percentage and money helpers. No database, no floating point.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basisPointsToPercent, formatPesos, percentToBasisPoints, safeCentavos, signedPesosToCentavos } from "./commission";
+import { basisPointsToPercent, floorToWholePesos, formatPesos, formatWholePesos, percentToBasisPoints, safeCentavos, signedPesosToCentavos } from "./commission";
 
 test("a percentage string becomes exact basis points", () => {
   const cases: [string, number][] = [["0", 0], ["0.0", 0], ["0.00", 0], ["10", 1000], ["10.0", 1000], ["12.5", 1250], ["12.50", 1250], ["7.25", 725], ["0.01", 1], ["99.99", 9999], ["100", 10_000], ["100.0", 10_000], ["100.00", 10_000], [" 15 ", 1500], ["01", 100]];
@@ -41,6 +41,14 @@ test("centavos print as pesos with integer arithmetic only", () => {
   assert.equal(formatPesos(123_456), "₱1,234.56");
   assert.equal(formatPesos(100_000_000), "₱1,000,000.00");
   assert.equal(formatPesos(-250), "-₱2.50");
+});
+
+test("a weekly commission drops its centavos: always down to the whole peso, never up", () => {
+  assert.deepEqual([0, 99, 100, 111_334, 82_333, 82_367, 111_300, -50, -150].map(floorToWholePesos), [0, 0, 100, 111_300, 82_300, 82_300, 111_300, -100, -200]);
+  assert.equal(formatWholePesos(111_334), "₱1,113");
+  assert.equal(formatWholePesos(82_399), "₱823");
+  assert.equal(formatWholePesos(0), "₱0");
+  assert.throws(() => floorToWholePesos(1.5), RangeError);
 });
 
 test("signed peso amounts typed by a person convert to whole centavos exactly, and anything else is refused", () => {

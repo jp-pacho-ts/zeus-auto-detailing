@@ -5,7 +5,7 @@ import {
   PayrollPaidSchema,
   PayrollQuerySchema,
 } from "@/lib/admin-validation";
-import { safeCentavos } from "@/lib/commission";
+import { floorToWholePesos, safeCentavos } from "@/lib/commission";
 import { withStaffDb, type StaffTx } from "@/server/auth/db-admission";
 import type {
   AdminPayrollStaffItem,
@@ -91,7 +91,8 @@ export async function getWeeklyPayroll(
       GROUP BY e."staffId"
     `;
     const commMap = new Map(
-      commissionRows.map((c) => [c.staffId, safeCentavos(c.earned)]),
+      // The week's commission is paid in whole pesos, rounded down; the per-booking entries stay exact.
+      commissionRows.map((c) => [c.staffId, floorToWholePesos(safeCentavos(c.earned))]),
     );
 
     // 4. Build staff payroll items

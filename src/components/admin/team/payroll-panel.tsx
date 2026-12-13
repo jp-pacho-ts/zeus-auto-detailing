@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatPesos } from "@/lib/commission";
+import { formatPesos, formatWholePesos } from "@/lib/commission";
 import type {
   AdminPayrollStaffItem,
   AdminWeeklyPayroll,
@@ -312,7 +312,7 @@ export function PayrollPanel({
                   Total Commissions
                 </p>
                 <p className="mt-1 font-mono text-xl font-bold text-amber-400">
-                  +{formatPesos(data.totals.totalCommissionsCentavos)}
+                  +{formatWholePesos(data.totals.totalCommissionsCentavos)}
                 </p>
               </div>
 
@@ -426,7 +426,7 @@ export function PayrollPanel({
                             Commissions
                           </p>
                           <p className="mt-0.5 font-mono text-base font-bold text-amber-600 dark:text-amber-400">
-                            +{formatPesos(item.commissionEarnedCentavos)}
+                            +{formatWholePesos(item.commissionEarnedCentavos)}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             Earned this week
@@ -685,7 +685,7 @@ export function PayrollPanel({
                       Commissions Earned:
                     </span>
                     <span className="font-mono font-semibold text-amber-400">
-                      +{formatPesos(slipModalStaff.commissionEarnedCentavos)}
+                      +{formatWholePesos(slipModalStaff.commissionEarnedCentavos)}
                     </span>
                   </div>
 

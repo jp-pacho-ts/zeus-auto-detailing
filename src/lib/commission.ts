@@ -46,3 +46,14 @@ export function formatPesos(centavos: number): string {
   const pesos = Math.floor(abs / 100), cents = abs % 100;
   return `${sign}₱${pesos.toLocaleString("en-PH")}.${String(cents).padStart(2, "0")}`;
 }
+
+/** 111334 to 111300. Weekly payroll pays commission in whole pesos (CEO 2026-12-13): always rounded down, never up. */
+export function floorToWholePesos(centavos: number): number {
+  if (!Number.isSafeInteger(centavos)) throw new RangeError("An amount is too large to be shown exactly");
+  return centavos - (((centavos % 100) + 100) % 100);
+}
+
+/** 111334 to "₱1,113". The amount rounded down to the whole peso, printed without centavos. */
+export function formatWholePesos(centavos: number): string {
+  return formatPesos(floorToWholePesos(centavos)).slice(0, -3);
+}
