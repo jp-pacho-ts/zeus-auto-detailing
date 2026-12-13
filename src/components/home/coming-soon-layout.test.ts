@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { brandConfig } from "@/config/brand";
-import HomePage from "@/app/page";
+import { ComingSoon } from "@/components/home/coming-soon";
 import { comingSoonStyles } from "@/components/home/coming-soon.styles";
 
 // P1-46: the redone coming-soon layout. One message, one primary action (Call), social icons, a quiet address.
-const html = () => renderToStaticMarkup(HomePage());
+const html = () => renderToStaticMarkup(ComingSoon());
 const body = () => html().replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<script\b[\s\S]*?<\/script>/g, "");
 const phone = `tel:${brandConfig.contactPhone.replace(/\s+/g, "")}`;
 const INSTAGRAM = "https://www.instagram.com/zeus.otodetailing";

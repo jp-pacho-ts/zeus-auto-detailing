@@ -59,10 +59,14 @@ model VehicleCategory {
 }
 
 model Service {
+  expenseDeductionCentavos Int @default(0)
+  sizeDeductions            Json @default("{}")
   id                  String                  @id @default(uuid())
   name                String
   slug                String                  @unique
   description         String?
+  longDescription     String? // live, not release-versioned: the landing "View details" text (20261130000000)
+  durationLabel       String? // live, not release-versioned: the website's time line, e.g. "1–2 days" (20261208020000)
   category            ServiceKind
   durationMinutes     Int?
   price               Decimal?                @db.Decimal(10, 2)
@@ -74,8 +78,105 @@ model Service {
   bookings            Booking[]
   catalogVersions     CatalogServiceVersion[]
   recipes             ServiceRecipe[]
+  photos              ServicePhoto[]
 
   @@map("services")
+}
+
+// One COVER (position 0) and up to six GALLERY photos (1..6) per service; sanitized image bytes, immutable after insert.
+// Written only by the admin_service_photo_* functions; zeus_app reads (20261130000000).
+model ServicePhoto {
+  id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  serviceId        String
+  service          Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  kind             String
+  position         Int
+  caption          String?
+  contentType      String
+  byteSize         Int
+  width            Int
+  height           Int
+  contentHash      String
+  data             Bytes
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  createdByStaffId String
+  createdBy        Staff    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+
+  // The migration makes this unique DEFERRABLE INITIALLY DEFERRED (renumbering inside one statement).
+  @@unique([serviceId, kind, position], map: "service_photos_slot")
+  @@map("service_photos")
+}
+
+// Insert-only; zeus_app gets nothing on it.
+model ServiceMediaAuditEvent {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  action       String
+  actorStaffId String
+  actor        Staff    @relation(fields: [actorStaffId], references: [id], onDelete: Restrict)
+  serviceId    String
+  photoId      String?
+  kind         String?
+  newValue     String?
+  txId         BigInt   @default(dbgenerated("txid_current()"))
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([serviceId, createdAt])
+  @@map("service_media_audit_events")
+}
+
+// Website media CMS (20261205000000_site_media): uploads for named spots and galleries of the public pages. Written only by the
+// admin_site_media_* functions; zeus_app reads. A unique index outside Prisma keeps one published upload per spot.
+model SiteMedia {
+  id               String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slot             String
+  position         Int?
+  kind             String
+  contentType      String
+  byteSize         Int
+  originalSize     Int?
+  width            Int?
+  height           Int?
+  contentHash      String
+  alt              String?
+  caption          String?
+  crop             Json?
+  ready            Boolean         @default(false)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  createdByStaffId String
+  createdBy        Staff           @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  publishedAt      DateTime?       @db.Timestamptz(3)
+  parts            SiteMediaPart[]
+
+  // The migration makes this unique DEFERRABLE INITIALLY DEFERRED (renumbering inside one statement).
+  @@unique([slot, position], map: "site_media_slot_position")
+  @@map("site_media")
+}
+
+model SiteMediaPart {
+  mediaId String
+  media   SiteMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  variant String
+  part    Int
+  data    Bytes
+
+  @@id([mediaId, variant, part])
+  @@map("site_media_parts")
+}
+
+// Insert-only; zeus_app gets nothing on it.
+model SiteMediaAuditEvent {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  action       String
+  actorStaffId String
+  actor        Staff    @relation(fields: [actorStaffId], references: [id], onDelete: Restrict)
+  slot         String
+  mediaId      String?
+  newValue     String?
+  txId         BigInt   @default(dbgenerated("txid_current()"))
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([slot, createdAt])
+  @@map("site_media_audit_events")
 }
 
 model TimeSlot {
@@ -246,6 +347,10 @@ model Staff {
   containerAudits       BayContainerAuditEvent[]  @relation("ContainerAuditActor")
   shopSettingsSet       ShopSettings[]
   shopSettingsAudits    ShopSettingsAuditEvent[]
+  servicePhotosAdded    ServicePhoto[]
+  serviceMediaAudits    ServiceMediaAuditEvent[]
+  siteMediaAdded        SiteMedia[]
+  siteMediaAudits       SiteMediaAuditEvent[]
   commissionSettingsSet CommissionSettings[]
   adminAuditActed       AdminAuditEvent[]
   userAuditActed        UserAuditEvent[]          @relation("UserAuditActor")
@@ -1232,7 +1337,34 @@ enum ExpenseCategoryEventKind {
   SHOWN
 }
 
+model BookingDeductionOverride {
+  lineId String @id
+  amountCentavos Int
+
+  @@map("booking_deduction_overrides")
+}
+
+model ServiceCostSnapshot {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  seq BigInt @unique @default(autoincrement())
+  lineId String @unique
+  bookingId String
+  bookingReference String
+  serviceName String
+  amountCentavos Int
+  expenseDate DateTime @db.Date
+  categoryId String?
+  category ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  recorded Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId], map: "service_cost_snapshots_booking_idx")
+  @@index([expenseDate, seq], map: "service_cost_snapshots_date_idx")
+  @@map("service_cost_snapshots")
+}
+
 model ExpenseCategory {
+  serviceCosts ServiceCostSnapshot[]
   id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   name      String
   nameKey   String    @unique
@@ -1368,4 +1500,22 @@ model ServiceSizeCommission {
 
   @@id([serviceId, sizeCode])
   @@map("service_size_commissions")
+}
+
+model SiteReview {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slot      String?  @unique
+  reviewer  String?
+  service   String?
+  quote     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("site_reviews")
+}
+
+model WebsiteCopy {
+  key   String @id
+  value String
+
+  @@map("website_copy")
 }

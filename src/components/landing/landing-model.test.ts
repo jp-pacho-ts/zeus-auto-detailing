@@ -15,8 +15,25 @@ test("deep links require precisely one priced BASE VEHICLE line, quantity one an
   const lines = [{ serviceId: "wash", quantity: 1 }];
   assert.equal(bookingHref(catalog, size, lines), "/book?service=wash&vehicle=S");
   for (const changed of [[], [...lines, { serviceId: "extra", quantity: 1 }], [{ serviceId: "wash", quantity: 2 }]]) assert.equal(bookingHref(catalog, size, changed), "/book");
-  assert.equal(bookingHref(catalog, { ...size, code: "L" }, lines), "/book");
   assert.equal(bookingHref({ ...catalog, services: [{ ...service, unit: "PANEL" }] }, size, lines), "/book");
+});
+test("a size the link cannot preset still carries the service; the booking page asks for the size (and body type)", () => {
+  const lines = [{ serviceId: "wash", quantity: 1 }];
+  const withOffer = (onlineBooking: string) => ({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking }] }] } as BookingCatalog);
+  assert.equal(bookingHref(catalog, { ...size, code: "L" }, lines), "/book?service=wash");
+  assert.equal(bookingHref(withOffer("FOR_QUOTE"), size, lines), "/book?service=wash");
+  // Not bookable online for the chosen size: plain /book, as the card already says so.
+  assert.equal(bookingHref(withOffer("UNAVAILABLE"), size, lines), "/book");
+  assert.equal(bookingHref(catalog, { ...size, id: "other" }, lines), "/book");
+});
+test("with no size chosen, a priced main service still carries into booking; the customer picks the size there", () => {
+  const lines = [{ serviceId: "wash", quantity: 1 }];
+  assert.equal(bookingHref(catalog, undefined, lines), "/book?service=wash");
+  // Price-on-inspection services book online too (as the wizard allows); an add-on alone or a service closed to online booking does not.
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking: "FOR_QUOTE" }] }] } as BookingCatalog, undefined, lines), "/book?service=wash");
+  assert.equal(bookingHref(catalog, undefined, [{ serviceId: "extra", quantity: 1 }]), "/book");
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, offers: [{ ...service.offers[0], onlineBooking: "UNAVAILABLE" }] }] } as BookingCatalog, undefined, lines), "/book");
+  assert.equal(bookingHref({ ...catalog, services: [{ ...service, slug: "a b&c" }] }, undefined, lines), "/book?service=a%20b%26c");
 });
 test("orphan add-ons are removed; compatible add-ons stay; selection identity changes on every value", () => {
   assert.deepEqual(pruneSelection(catalog, [{ serviceId: "extra", quantity: 1 }]), []);
@@ -38,12 +55,10 @@ test("quote failures map to fixed public messages; a non-JSON body never shows p
   for (const status of [400, 409, 429, 500, 502, 503]) assert.doesNotMatch(quoteFailure(status, null, null).message, /call the shop|unexpected token|json/i);
 });
 test("every booking state gives one label and target, on pills and per-service arrows", () => {
-  assert.deepEqual(bookingAction("OPEN", "+630"), { label: "Book an appointment", href: "/book" });
-  assert.deepEqual(bookingAction("PAUSED", "+630"), { label: "Call to book", href: "tel:+630" });
-  assert.deepEqual(bookingAction("UNKNOWN", "+630"), { label: "Check online booking", href: "/book" });
+  assert.deepEqual(bookingAction(), { label: "Book now", href: "/book" });
   assert.deepEqual(serviceArrow(catalog, size, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
-  assert.deepEqual(serviceArrow(catalog, undefined, service, "OPEN", "+630"), { label: "Book Wash", href: "/book" });
-  assert.deepEqual(serviceArrow(catalog, { ...size, code: "XL" }, service, "OPEN", "+630"), { label: "Book Wash", href: "/book" });
+  assert.deepEqual(serviceArrow(catalog, undefined, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash" });
+  assert.deepEqual(serviceArrow(catalog, { ...size, code: "XL" }, service, "OPEN", "+630"), { label: "Book Wash", href: "/book?service=wash" });
   assert.deepEqual(serviceArrow(catalog, size, service, "PAUSED", "+630"), { label: "Call to book Wash", href: "tel:+630" });
   assert.deepEqual(serviceArrow(catalog, size, service, "UNKNOWN", "+630"), { label: "Book Wash", href: "/book?service=wash&vehicle=S" });
 });
@@ -66,25 +81,22 @@ test("CEO rule A (P1-89): with no size chosen, a price that differs by size read
   assert.equal(servicePrice(priced(offer("MOTOR", 200000), offer("S", 1170000)), { id: "S", code: "S", name: "Small" } as VehicleCategory), "₱11,700");
 });
 
-test("CEO option a (P1-89): the closing band scrolls only on laptop-height laptops; phones and short screens get the static band", () => {
+test("LuxAuto lifecycle keeps motion desktop-only and cleans up smooth scrolling on preference changes/unmount", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { bandScrolls } = require("./landing-model") as { bandScrolls?: (c: { phone: boolean; short: boolean }) => boolean };
-  assert.equal(typeof bandScrolls, "function");
-  assert.equal(bandScrolls!({ phone: false, short: false }), true);
-  assert.equal(bandScrolls!({ phone: true, short: false }), false);
-  assert.equal(bandScrolls!({ phone: false, short: true }), false);
-  assert.equal(bandScrolls!({ phone: true, short: true }), false);
+  const lifecycle = (require("node:fs") as typeof import("node:fs")).readFileSync("src/components/landing/landing-lifecycle.tsx", "utf8");
+  assert.match(lifecycle, /\(min-width: 768px\) and \(prefers-reduced-motion: no-preference\)/);
+  assert.match(lifecycle, /gsap\.ticker\.remove\(tick\); lenis\.destroy\(\)/);
+  assert.match(lifecycle, /media\.revert\(\)/);
+  assert.doesNotMatch(lifecycle, /pin:\s*true|document\.body\.style\.overflow/);
+  // Lenis scrolls by script, which ignores overflow:hidden: an open View details dialog must keep the wheel (20261130000000).
+  assert.match(lifecycle, /prevent: \(node\) => !!node\.closest\("[^"]*\bdialog\b[^"]*"\)/);
 });
 
-test("CEO option a (P1-89): at 767 px and below the band is natural height, with no sticky stage and no doors", () => {
+test("LuxAuto closing band uses document flow on every screen and never reintroduces doors or sticky traps", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const css = (require("node:fs") as typeof import("node:fs")).readFileSync("src/components/landing/landing.css", "utf8").replace(/\s+/g, "");
-  const start = css.indexOf("@media(max-width:767px){");
-  let depth = 0, end = start;
-  for (let i = css.indexOf("{", start); i < css.length; i++) { if (css[i] === "{") depth++; if (css[i] === "}" && --depth === 0) { end = i; break; } }
-  const phone = css.slice(start, end);
-  assert.match(phone, /\.landing-band\{height:auto\}/);
-  assert.match(phone, /\.landing-band-stage\{position:relative;height:auto/);
-  assert.match(phone, /\.landing-door\{display:none\}/);
-  assert.doesNotMatch(phone, /\.landing-band\{height:150vh\}/);
+  assert.match(css, /\.landing-band\{position:relative/);
+  assert.match(css, /\.landing-band-stage\{position:relative/);
+  assert.doesNotMatch(css, /\.landing-band[^{}]*\{[^}]*position:sticky|\.landing-door/);
+  assert.doesNotMatch(css, /\.landing-band\{[^}]*height:(150|200)vh/);
 });

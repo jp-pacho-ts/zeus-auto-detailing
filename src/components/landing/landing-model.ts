@@ -1,3 +1,4 @@
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import type { LandingStatus } from "@/server/landing/status";
 import type { BookingCatalog, CatalogSelection, ServicePackage, VehicleCategory, VehicleBodyType } from "@/types/catalog-contracts";
 
@@ -20,12 +21,16 @@ export function servicePrice(service: ServicePackage, size?: VehicleCategory, bo
   if ((size.code === "L" || size.code === "XL") && !body) return `from ${money(Math.min(amount, offer.pickupPriceCentavos ?? amount))}${unit}`;
   return money(amount) + unit;
 }
-// CEO option a (P1-89): the closing band scrolls (sticky stage, doors) only on laptop-width, laptop-height screens.
-export const bandScrolls = ({ phone, short }: { phone: boolean; short: boolean }) => !phone && !short;
 export function bookingHref(catalog: Pick<BookingCatalog, "services">, size: VehicleCategory | undefined, lines: CatalogSelection["lines"]): string {
   const line = lines[0], service = catalog.services.find((s) => s.id === line?.serviceId);
-  const eligible = lines.length === 1 && service?.type === "BASE" && service.unit === "VEHICLE" && line.quantity === 1 && size && ["MOTOR", "S", "M"].includes(size.code) && service.offers.some((o) => o.vehicleCategoryId === size.id && o.onlineBooking === "PRICED");
-  return eligible ? `/book?service=${encodeURIComponent(service.slug)}&vehicle=${size.code}` : "/book";
+  if (!(lines.length === 1 && service?.type === "BASE" && service.unit === "VEHICLE" && line.quantity === 1)) return "/book";
+  // Same bookable rule as the wizard's isBookable: price-on-inspection services book online too.
+  const offers = size ? service.offers.filter((o) => o.vehicleCategoryId === size.id) : service.offers;
+  if (!offers.some((o) => o.onlineBooking !== "UNAVAILABLE")) return "/book";
+  const href = `/book?service=${encodeURIComponent(service.slug)}`;
+  // Only a small, priced size is preset; otherwise (no size yet, Large/X-Large body type, price on inspection)
+  // the service alone is carried and the wizard asks for the size, then offers add-ons.
+  return size && ["MOTOR", "S", "M"].includes(size.code) && offers.some((o) => o.onlineBooking === "PRICED") ? `${href}&vehicle=${size.code}` : href;
 }
 export function pruneSelection(catalog: Pick<BookingCatalog, "services" | "addOnCompatibility">, lines: CatalogSelection["lines"]): CatalogSelection["lines"] {
   return lines.filter((l) => {
@@ -43,10 +48,9 @@ export function quoteFailure(status: number, answer: QuoteAnswer, retryAfter: st
   if (status === 503 || !answer) return { message: "Prices are unavailable right now." };
   return { message: answer.error?.message ?? "Could not get an estimate. Try again later." };
 }
-// Section 5.2: one label and target per booking state, shared by every gold pill.
-export function bookingAction(status: LandingStatus, phone: string): { label: string; href: string } {
-  if (status === "PAUSED") return { label: "Call to book", href: `tel:${phone}` };
-  return { label: status === "OPEN" ? "Book an appointment" : "Check online booking", href: "/book" };
+// LE revision: the landing action always opens booking. The booking route owns availability.
+export function bookingAction(copy?: WebsiteCopy): { label: string; href: string } {
+  return { label: websiteText(copy, "shared.hamburger-menu.book-now"), href: "/book" };
 }
 // 17.4: the card arrow books that one service; it never depends on the estimate selection.
 export function serviceArrow(catalog: Pick<BookingCatalog, "services">, size: VehicleCategory | undefined, service: Pick<ServicePackage, "id" | "name">, status: LandingStatus, phone: string): { label: string; href: string } {

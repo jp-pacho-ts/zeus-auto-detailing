@@ -41,7 +41,7 @@ export function customerEmailHtml(e: EmailBody): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${LINE};border-radius:12px;">
-<tr><td align="center" style="padding:32px 32px 8px;"><img src="${esc(e.origin)}/images/logo-light.png" width="160" alt="${esc(brandConfig.businessName)}" style="display:block;width:160px;max-width:60%;height:auto;border:0;"></td></tr>
+<tr><td align="center" style="padding:32px 32px 8px;"><img src="${esc(e.origin)}${esc(brandConfig.logoLightUrl)}" width="160" alt="${esc(brandConfig.businessName)}" style="display:block;width:160px;max-width:60%;height:auto;border:0;"></td></tr>
 <tr><td style="padding:16px 32px 0;">
 <h1 style="margin:0 0 8px;color:${INK};font-size:22px;line-height:1.3;font-weight:700;">${esc(e.heading)}</h1>
 <p style="margin:0;color:${MUTED};font-size:15px;line-height:1.6;">${esc(e.intro)}</p>

@@ -1,10 +1,11 @@
-﻿import { ComingSoon } from "@/components/home/coming-soon";
-import OriginalHomePage from "@/components/home/coming-soon-original";
-
-// P1-21: set true in a reviewed release to restore the complete original homepage.
-// Its server-controlled PAUSED/OPEN CTA is preserved; other routes are unaffected.
-const RESTORE_ORIGINAL_HOMEPAGE = false;
-
-export default function HomePage() {
-  return RESTORE_ORIGINAL_HOMEPAGE ? <OriginalHomePage /> : <ComingSoon />;
+import { loadWebsiteCopy } from "@/server/site-media";
+import { getLandingStatus } from "@/server/landing/status";
+import { getBookingCatalog } from "@/server/catalog";
+import { LandingPage } from "@/components/landing/landing-page";
+import { loadSpotVersions, readSiteReviews } from "@/server/site-media";
+import { SpotVersions } from "@/components/site-media-versions";
+export const dynamic = "force-dynamic";
+export default async function HomePage() {
+    const [copy, catalog, status, versions, reviews] = await Promise.all([loadWebsiteCopy(), getBookingCatalog(), getLandingStatus(), loadSpotVersions(), readSiteReviews().catch(() => [])]);
+    return <><SpotVersions versions={versions} /><LandingPage copy={copy} reviews={reviews} versions={versions} catalog={catalog.ok ? catalog.data : null} status={status} /></>;
 }

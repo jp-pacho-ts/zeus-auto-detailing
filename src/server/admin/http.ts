@@ -12,12 +12,12 @@ import { AdminServiceError } from "./errors";
 // are no-store and no-referrer. Parameters never carry PII (search and history use POST bodies).
 export type RouteContext<P> = { params: Promise<P> };
 
-export async function adminRoute<T>(request: NextRequest, run: (actor: StaffActor, body: unknown) => Promise<T>, status = 200): Promise<NextResponse> {
+export async function adminRoute<T>(request: NextRequest, run: (actor: StaffActor, body: unknown) => Promise<T>, status = 200, maxBodyBytes?: number): Promise<NextResponse> {
   try {
     let body: unknown = undefined;
     if (request.method !== "GET") {
       checkSameOrigin(request);
-      body = await readAdminJson(request, { allowEmpty: request.method === "DELETE" });
+      body = await readAdminJson(request, { allowEmpty: request.method === "DELETE", maxBytes: maxBodyBytes });
     }
     const session = assertStaff(await getStaffSessionFromRequest(request));
     const data = await run({ staffId: session.subject, role: session.role, sessionId: session.sessionId }, body);

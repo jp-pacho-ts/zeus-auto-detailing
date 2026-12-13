@@ -65,7 +65,14 @@ export interface ServicePackage {
   warrantyMonths: number | null;
   referenceUnitPriceCentavos: number | null; // panel source reference, not size confirmation
   offers: ServiceSizeOffer[]; // exactly one for each of the five sizes
+  // Admin-uploaded media (20261130000000), live rather than release-versioned: not part of any price or quote.
+  longDescription: string | null;
+  durationLabel: string | null; // the admin's time line, e.g. "1–2 days" (20261208020000); null = work it out from the offers
+  coverPhoto: PublicServicePhoto | null;
+  gallery: PublicServicePhoto[]; // up to six, in the admin's order
 }
+// The image URL, the admin's optional caption (also the alt text) and the stored pixel size.
+export interface PublicServicePhoto { src: string; caption: string | null; width: number; height: number }
 export interface BookingCatalog {
   catalogReleaseId: UUID;
   catalogVersion: string;

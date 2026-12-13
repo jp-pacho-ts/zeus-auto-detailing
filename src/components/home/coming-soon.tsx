@@ -1,3 +1,4 @@
+import { websiteText, type WebsiteCopy } from "@/lib/website-copy";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarCheck, Ticket } from "lucide-react";
@@ -21,7 +22,7 @@ function LocationIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>;
 }
 
-export function ComingSoon() {
+export function ComingSoon({ copy }: { copy?: WebsiteCopy } = {}) {
   const phone = `tel:${brandConfig.contactPhone.replace(/\s+/g, "")}`;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(brandConfig.locationFull)}`;
   // The pre-paint script must stay before the curtain and content so it runs before they first paint.
@@ -33,11 +34,11 @@ export function ComingSoon() {
         {/* The logo comes first in reading order and sits bottom right on the page (see the styles). */}
         <div className="zeus-hero-logo"><Image src={brandConfig.logoUrl} alt={brandConfig.businessName} width={715} height={275} priority sizes="(max-width: 800px) 135px, 160px" className="zeus-coming-soon__logo" /></div>
         <div className="zeus-hero-body">
-          <h1 id="coming-soon-title" aria-label="Coming soon">Coming<br />soon<span>.</span></h1>
-          <p className="zeus-lede">Our new website is on the way. The shop is open as usual.</p>
+          <h1 id="coming-soon-title" aria-label={`${websiteText(copy, "home.hero.coming")} ${websiteText(copy, "home.hero.soon")}`}>{websiteText(copy, "home.hero.coming")}<br />{websiteText(copy, "home.hero.soon")}<span>.</span></h1>
+          <p className="zeus-lede">{websiteText(copy, "home.hero.our-new-website-is-on-the")}</p>
           <div className="zeus-actions">
-            <Link className="zeus-btn zeus-btn--primary" href="/book" prefetch={false}><CalendarCheck aria-hidden="true" />Book now</Link>
-            <Link className="zeus-btn" href="/book/manage" prefetch={false}><Ticket aria-hidden="true" />Manage booking</Link>
+            <Link className="zeus-btn zeus-btn--primary" href="/book" prefetch={false}><CalendarCheck aria-hidden="true" />{websiteText(copy, "home.hero.book-now")}</Link>
+            <Link className="zeus-btn" href="/book/manage" prefetch={false}><Ticket aria-hidden="true" />{websiteText(copy, "home.hero.manage-booking")}</Link>
           </div>
         </div>
         <div className="zeus-hero-foot">

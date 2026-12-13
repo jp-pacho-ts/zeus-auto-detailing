@@ -1,11 +1,14 @@
 // Zod schemas for the admin queue and booking API (P1-07, PM decision D1). Every schema is
 // strict: unknown fields are refused. UUIDs are lowercased; money is integer centavos.
 import { z } from "zod";
+import { MAX_REVIEWER_NAME, MAX_REVIEW_QUOTE, MAX_REVIEW_SERVICE } from "./site-reviews";
 import { QueueCodeSchema } from "@/types/catalog-contracts";
 import { percentToBasisPoints } from "./commission";
 import { MAX_STOCK, pesosToCentavos } from "./supplies";
 import { expensePesosToCentavos, isReservedCategoryName } from "./expenses";
 import { LocalDateSchema } from "./validation";
+import { MAX_DURATION_LABEL, MAX_GALLERY_PHOTOS, MAX_LONG_DESCRIPTION, MAX_PHOTO_CAPTION } from "./service-photos";
+import { MAX_ALT, MAX_CAPTION, MAX_GALLERY_ITEMS, MAX_VIDEO_BYTES, siteGallery, siteSpot } from "./site-media";
 
 const Id = z
   .string()
@@ -273,6 +276,12 @@ export const CommissionListSchema = z
   .refine((v) => v.to >= v.from, { message: "The end day can't be before the start day.", path: ["to"] })
   .refine((v) => (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 <= 365, { message: "Choose a range of one year or less.", path: ["to"] });
 // A signed whole-centavo correction to one person's commission (never zero, at most 10 billion pesos), with a reason.
+export const BookingDeductionCorrectionSchema = z.object({
+  lineId: AdminIdSchema,
+  deductionCentavos: z.number().int().min(0).max(100_000_000),
+  expected: z.string().regex(/^[a-f0-9]{32}$/).optional(),
+}).strict();
+
 export const CommissionAdjustSchema = z
   .object({
     id: Id, // made by the browser once per form, so a retry after a lost response cannot record the adjustment twice
@@ -356,11 +365,13 @@ export const ExpenseRestoreSchema = z.object({ expectedRevision: Revision }).str
 export const ExpenseMonthSchema = z
   .object({
     month: z.string().regex(/^20[0-9]{2}-(0[1-9]|1[0-2])$/, "Use a month like 2026-11."),
+    from: LocalDateSchema.optional(),
+    to: LocalDateSchema.optional(),
     categoryId: Id.optional(),
     includeRemoved: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
     cursor: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{1,18}$/).refine((c) => LocalDateSchema.safeParse(c.split("_")[0]).success).optional(),
   })
-  .strict();
+  .strict().refine((v) => (!v.from && !v.to) || Boolean(v.from && v.to && v.from <= v.to && Date.parse(v.to) - Date.parse(v.from) <= 365 * 86400000), "Choose a complete date range of one year or less.");
 export const ExpenseTotalsSchema = z.object({ from: LocalDateSchema, to: LocalDateSchema }).strict().refine((v) => v.from <= v.to, "The first day must not be after the last day.");
 const ExpenseCategoryName = z.string().trim().min(1, "Enter a name.").max(40, "Use 40 characters or fewer.").refine((v) => !isReservedCategoryName(v), "That name is used by the automatic lines. Choose another.");
 export const ExpenseCategoryCreateSchema = z.object({ id: Id, name: ExpenseCategoryName }).strict();
@@ -401,6 +412,10 @@ export const EmailSwitchSchema = z
   .object({ expectedRevision: Revision, kind: z.enum(["confirmation", "reminder", "car_ready", "shop_alerts"]), enabled: z.boolean() })
   .strict();
 
+// P1-78: the notification preview takes only the kind; the test email takes an empty object, so no input can name a recipient.
+export const EmailPreviewQuerySchema = z.object({ kind: z.enum(["confirmation", "reminder", "car_ready", "turn_notice"]) }).strict();
+export const TestEmailSchema = z.object({}).strict();
+
 // P1-41: User management and password change
 export const UserRoleSchema = z.enum(["SUPERADMIN", "ADMIN"]);
 
@@ -425,6 +440,11 @@ export const UserUpdateSchema = z
   .strict();
 
 export const UserResetPasswordSchema = z.object({}).strict().optional().default({});
+
+// confirmEmail: the admin types the account's email to confirm; the database compares it to the stored one.
+export const UserDeleteSchema = z
+  .object({ expectedRevision: Revision, confirmEmail: z.string().trim().min(1, "Type the account's email to confirm.").max(120) })
+  .strict();
 
 export const UserChangePasswordSchema = z
   .object({
@@ -471,15 +491,82 @@ const SizeCommissionSchema = z.object({
   rateBp: z.number().int().min(0).max(10_000).nullable().optional(),
   fixedCentavos: z.number().int().min(0).max(100_000_000).nullable().optional(),
 }).strict();
+const DeductionAmount = z.number().int().min(0).max(100_000_000).optional();
 const SizeCommissionFields = {
+  sizeDeductions: z.object({ MOTOR: DeductionAmount, S: DeductionAmount, M: DeductionAmount, L: DeductionAmount, XL: DeductionAmount }).strict().optional(),
+  expenseDeductionCentavos: z.number().int().min(0).max(100_000_000).optional(),
   commissionMode: z.enum(["SIZE_PERCENT", "SIZE_FIXED"]).nullable().optional(),
   sizeCommissions: z.array(SizeCommissionSchema).max(5).optional(),
 };
+
+// Service photos and long descriptions (20261130000000). The same rules as service_media_text_ok in the database:
+// trimmed, an empty box is "none", no control character (the long description keeps line breaks and tabs).
+const SINGLE_LINE_CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+const MULTI_LINE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+export const LongDescriptionSchema = z.string().transform((s) => s.replace(/\r\n?/g, "\n").trim())
+  .refine((s) => s.length <= MAX_LONG_DESCRIPTION, `Keep the long description to ${MAX_LONG_DESCRIPTION} characters or fewer.`)
+  .refine((s) => !MULTI_LINE_CONTROL.test(s), "Remove the special characters from the long description.")
+  .transform((s) => s || null).nullable();
+// The website's time line (20261208020000), e.g. "About 45 min" or "1–2 days"; the same rule in services_duration_label.
+export const DurationLabelSchema = z.string().trim()
+  .max(MAX_DURATION_LABEL, `Keep the time to ${MAX_DURATION_LABEL} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), "Use one line of plain text for the time.")
+  .transform((s) => s || null).nullable();
+const PhotoCaptionSchema = z.string().trim()
+  .max(MAX_PHOTO_CAPTION, `Keep the caption to ${MAX_PHOTO_CAPTION} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), "Use one line of plain text for the caption.")
+  .transform((s) => s || null).nullable();
+export const ServicePhotoKindSchema = z.enum(["COVER", "GALLERY"]);
+export const ServicePhotoUploadSchema = z.object({
+  kind: ServicePhotoKindSchema,
+  caption: PhotoCaptionSchema.optional().default(null),
+  image: z.string().min(1, "Choose a photo.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Choose a JPEG, PNG or WebP photo."),
+}).strict();
+export const ServicePhotoCaptionSchema = z.object({ caption: PhotoCaptionSchema }).strict();
+export const ServiceGalleryOrderSchema = z.object({ photoIds: z.array(Id).max(MAX_GALLERY_PHOTOS) }).strict();
+
+// Website media CMS (src/lib/site-media.ts). Text: as the service photo caption; an empty box is "none".
+const siteText = (max: number, what: string) => z.string().trim()
+  .max(max, `Keep the ${what} to ${max} characters or fewer.`)
+  .refine((s) => !SINGLE_LINE_CONTROL.test(s), `Use one line of plain text for the ${what}.`)
+  .transform((s) => s || null).nullable();
+const reviewFields = {
+  reviewer: siteText(MAX_REVIEWER_NAME, "reviewer name").pipe(z.string()),
+  service: siteText(MAX_REVIEW_SERVICE, "service label"),
+  quote: siteText(MAX_REVIEW_QUOTE, "comment").pipe(z.string()),
+};
+export const SiteReviewSchema = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("add"), ...reviewFields }),
+  z.strictObject({ action: z.literal("edit"), id: z.uuid(), ...reviewFields }),
+  z.strictObject({ action: z.literal("delete"), id: z.uuid() }),
+]);
+const Base64Image = z.string().min(1, "Choose a photo.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Choose a JPEG, PNG or WebP photo.");
+// Where the crop sat on the original, in its pixels, and the zoom, kept so the admin can adjust it later.
+const CropNumber = z.number().finite().min(0).max(100_000).transform((n) => Math.round(n * 100) / 100);
+export const SiteImageUploadSchema = z.object({
+  slot: z.string().refine((s) => siteSpot(s)?.kind === "IMAGE" || siteGallery(s) !== undefined, "Choose a spot that takes a photo."),
+  image: Base64Image,
+  original: Base64Image.nullable().default(null),
+  copyOriginalFrom: Id.nullable().default(null),
+  crop: z.object({ x: CropNumber, y: CropNumber, w: CropNumber, h: CropNumber, zoom: z.number().finite().min(1).max(20).transform((n) => Math.round(n * 100) / 100) }).strict().nullable().default(null),
+  alt: siteText(MAX_ALT, "description").default(null),
+  caption: siteText(MAX_CAPTION, "caption").default(null),
+}).strict().refine((v) => !(v.original && v.copyOriginalFrom), { path: ["original"], message: "Send the original photo once." });
+export const SiteMediaMetaSchema = z.object({ alt: siteText(MAX_ALT, "description"), caption: siteText(MAX_CAPTION, "caption") }).strict();
+export const SiteVideoStartSchema = z.object({
+  slot: z.string().refine((s) => siteSpot(s)?.kind === "VIDEO", "Choose a spot that takes a video."),
+  byteSize: z.number().int().min(1, "Choose a video.").max(MAX_VIDEO_BYTES, "Use a video of 50 MB or less."),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/, "Choose the video again."),
+}).strict();
+export const SiteGalleryOrderSchema = z.object({ ids: z.array(Id).max(MAX_GALLERY_ITEMS) }).strict();
 
 export const ServiceUpdateSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a service name.").max(120),
     description: z.string().trim().max(1000).nullable().optional().default(null),
+    // Left out: the long description is not changed.
+    longDescription: LongDescriptionSchema.optional(),
+    durationLabel: DurationLabelSchema.optional(),
     category: CatalogServiceKindSchema,
     commissionRatePercent: Percent.nullable().optional(),
     ...SizeCommissionFields,
